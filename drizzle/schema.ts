@@ -45,7 +45,6 @@ export const contacts = pgTable("contacts", {
   status: contactStatusEnum("status").notNull().default("nuevo"),
   notes: text("notes"),
   emailSent: boolean("emailSent").notNull().default(false),
-  deletedAt: timestamp("deletedAt"), // Soft delete
   lastContactedAt: timestamp("lastContactedAt"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),

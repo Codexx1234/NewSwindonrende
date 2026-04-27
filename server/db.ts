@@ -275,19 +275,19 @@ export async function getAllContacts(
   pagination?: { page: number; limit: number }
 ) {
   return runQuery(async (db) => {
-    let query = db.select().from(contacts).where(sql`${contacts.deletedAt} IS NULL`);
+    let query = db.select().from(contacts);
     
     if (filters) {
-      const conditions = [sql`${contacts.deletedAt} IS NULL`];
+      const conditions = [];
       if (filters.status) {
         conditions.push(eq(contacts.status, filters.status));
       }
       if (filters.contactType) {
         conditions.push(eq(contacts.contactType, filters.contactType));
       }
-      if (conditions.length > 1) {
+      if (conditions.length > 0) {
         // @ts-ignore — drizzle dynamic where
-        query = query.where(and(...conditions.slice(1)));
+        query = query.where(and(...conditions));
       }
       if (filters.search) {
         const searchTerm = `%${filters.search.toLowerCase()}%`;
@@ -316,14 +316,14 @@ export async function getContactsCount(filters?: {
   search?: string;
 }) {
   return runQuery(async (db) => {
-    let conditions: any[] = [sql`${contacts.deletedAt} IS NULL`];
+    let conditions: any[] = [];
     
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
     if (filters?.contactType) conditions.push(eq(contacts.contactType, filters.contactType));
     
     const result = await db.select({ count: sql<number>`count(*)` })
       .from(contacts)
-      .where(conditions.length > 1 ? and(...conditions) : conditions[0]);
+      .where(conditions.length > 0 ? and(...conditions) : undefined);
     return result[0]?.count ?? 0;
   });
 }
@@ -366,10 +366,7 @@ export async function getContact(id: number) {
 
 export async function deleteContact(id: number) {
   return runQuery(async (db) => {
-    // Soft delete: marcar deletedAt en vez de eliminar físicamente
-    await db.update(contacts)
-      .set({ deletedAt: new Date(), updatedAt: new Date() })
-      .where(eq(contacts.id, id));
+    await db.delete(contacts).where(eq(contacts.id, id));
   });
 }
 

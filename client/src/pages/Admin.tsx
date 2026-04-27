@@ -50,7 +50,6 @@ import {
   HelpCircle,
   Users,
   TrendingUp,
-  Clock,
   CheckCircle,
   Plus,
   Pencil,
@@ -59,7 +58,6 @@ import {
   LogIn,
   Image as ImageIcon,
   Settings as SettingsIcon,
-  Calendar as CalendarIcon,
   Phone,
   Mail,
   Copy
@@ -84,7 +82,6 @@ import { cn } from '@/lib/utils';
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/admin/contacts', icon: MessageSquare, label: 'Contactos' },
-  { href: '/admin/appointments', icon: Clock, label: 'Reservas' },
   { href: '/admin/testimonials', icon: Star, label: 'Testimonios' },
   { href: '/admin/chatbot', icon: HelpCircle, label: 'Chatbot FAQs' },
   { href: '/admin/gallery', icon: ImageIcon, label: 'Galería' },
@@ -117,20 +114,17 @@ function SiteInfoDisplay() {
 function DashboardOverview() {
   const { user } = useAuth();
   const { data: contacts } = trpc.contacts.list.useQuery();
-  const { data: appointments } = trpc.appointments.list.useQuery();
   const { data: metrics } = trpc.metrics.getRecent.useQuery({ days: 7 });
   
   const stats = {
     total: contacts?.length || 0,
     nuevos: contacts?.filter(c => c.status === 'nuevo').length || 0,
-    reservas: appointments?.length || 0,
     whatsapp: metrics?.reduce((acc, m) => acc + (m.whatsappClicks || 0), 0) || 0,
   };
 
   const statCards = [
     { label: 'Total Contactos', value: stats.total, icon: Users, gradient: 'from-blue-500 to-blue-600', light: 'bg-blue-50 text-blue-600' },
     { label: 'Nuevos / Sin atender', value: stats.nuevos, icon: MessageSquare, gradient: 'from-amber-500 to-orange-500', light: 'bg-amber-50 text-amber-600' },
-    { label: 'Reservas Totales', value: stats.reservas, icon: CalendarIcon, gradient: 'from-purple-500 to-violet-600', light: 'bg-purple-50 text-purple-600' },
     { label: 'Clics WhatsApp', value: stats.whatsapp, icon: MessageCircle, gradient: 'from-green-500 to-emerald-600', light: 'bg-green-50 text-green-600' },
   ];
 
@@ -265,7 +259,7 @@ function DashboardOverview() {
               el.download = `reservas_${new Date().toISOString().split('T')[0]}.csv`; el.click();
               toast.success('Exportando reservas...');
             }}>
-              <CalendarIcon className="w-4 h-4 mr-2 text-purple-500" /> Exportar Reservas
+
             </Button>
           </CardContent>
         </Card>
