@@ -602,18 +602,44 @@ export async function getAllContentBlocks() {
 
 export async function updateContentBlock(key: string, value: string) {
   return runQuery(async (db) => {
-    await db.update(contentBlocks)
-      .set({ value, updatedAt: new Date() })
-      .where(eq(contentBlocks.key, key));
+    const existing = await db.select().from(contentBlocks).where(eq(contentBlocks.key, key)).limit(1);
+    if (existing.length > 0) {
+      await db.update(contentBlocks)
+        .set({ value, updatedAt: new Date() })
+        .where(eq(contentBlocks.key, key));
+    } else {
+      // Si no existe, lo insertamos con valores por defecto mínimos
+      // Nota: En un escenario real, 'page', 'section' y 'label' deberían venir del frontend o una config
+      await db.insert(contentBlocks).values({
+        key,
+        value,
+        page: 'general',
+        section: 'custom',
+        label: key,
+        defaultValue: value
+      });
+    }
   });
 }
 
 export async function bulkUpdateContentBlocks(updates: { key: string, value: string }[]) {
   return runQuery(async (db) => {
     for (const update of updates) {
-      await db.update(contentBlocks)
-        .set({ value: update.value, updatedAt: new Date() })
-        .where(eq(contentBlocks.key, update.key));
+      const existing = await db.select().from(contentBlocks).where(eq(contentBlocks.key, update.key)).limit(1);
+      if (existing.length > 0) {
+        await db.update(contentBlocks)
+          .set({ value: update.value, updatedAt: new Date() })
+          .where(eq(contentBlocks.key, update.key));
+      } else {
+        await db.insert(contentBlocks).values({
+          key: update.key,
+          value: update.value,
+          page: 'general',
+          section: 'custom',
+          label: update.key,
+          defaultValue: update.value
+        });
+      }
     }
   });
 }

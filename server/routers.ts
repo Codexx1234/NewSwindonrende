@@ -261,7 +261,7 @@ export const appRouter = router({
     }),
 
     listAll: adminProcedure.query(async () => {
-      return await db.getAllTestimonials();
+      return await db.getAllTestimonials(false);
     }),
 
     create: adminProcedure
@@ -456,7 +456,7 @@ export const appRouter = router({
     }),
 
     listAll: adminProcedure.query(async () => {
-      return await db.getAllGalleryImages();
+      return await db.getAllGalleryImages(false);
     }),
 
     create: adminProcedure
@@ -536,6 +536,31 @@ export const appRouter = router({
       .input(z.object({ message: z.string().min(1).max(500) }))
       .mutation(async ({ input }) => {
         const faqs = await db.getActiveFaqs();
+        
+        // Intentar matching manual por palabras clave si no hay API Key o si el LLM falla
+        const findFaqMatch = (userMsg: string) => {
+          const normalizedMsg = userMsg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          for (const faq of faqs) {
+            const keywords = (faq.keywords || "").split(",").map(k => k.trim().toLowerCase()).filter(k => k.length > 0);
+            const question = faq.question.toLowerCase();
+            
+            // Match por keywords explícitas
+            if (keywords.some(k => normalizedMsg.includes(k))) return faq.answer;
+            
+            // Match simple por palabras en la pregunta (mínimo 3 caracteres para evitar falsos positivos)
+            const questionWords = question.split(/\s+/).filter(w => w.length > 3);
+            if (questionWords.some(w => normalizedMsg.includes(w))) return faq.answer;
+          }
+          return null;
+        };
+
+        // Si no hay API Key configurada, usar el matching de FAQs directamente
+        if (!process.env.GEMINI_API_KEY) {
+          const match = findFaqMatch(input.message);
+          if (match) return { response: match };
+          return { response: "¡Hola! Para esa información específica, por favor escribinos al WhatsApp 15 3070-7350." };
+        }
+
         const faqContext = faqs.length > 0 
           ? faqs.map(f => `P: ${f.question}\nR: ${f.answer}`).join("\n\n")
           : "No hay preguntas frecuentes cargadas actualmente.";
@@ -561,11 +586,16 @@ export const appRouter = router({
           });
 
           const messageContent = response.choices[0]?.message?.content;
-          return { 
-            response: typeof messageContent === 'string' ? messageContent : "¡Hola! Consultanos por WhatsApp al 15 3070-7350." 
-          };
+          if (typeof messageContent === 'string' && !messageContent.includes("WhatsApp")) {
+             return { response: messageContent };
+          }
+          
+          // Si el LLM da una respuesta genérica o de fallback, intentamos match manual
+          const manualMatch = findFaqMatch(input.message);
+          return { response: manualMatch || (typeof messageContent === 'string' ? messageContent : "¡Hola! Consultanos por WhatsApp al 15 3070-7350.") };
         } catch (error) {
-          return { response: "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350." };
+          const manualMatch = findFaqMatch(input.message);
+          return { response: manualMatch || "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350." };
         }
       }),
 
@@ -623,8 +653,8 @@ export const appRouter = router({
 
     update: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin') {
-          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo super_admin puede editar contenidos' });
+        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden editar contenidos' });
         }
         return next({ ctx });
       })
@@ -639,8 +669,8 @@ export const appRouter = router({
 
     reset: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin') {
-          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo super_admin puede resetear contenidos' });
+        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
+          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden resetear contenidos' });
         }
         return next({ ctx });
       })

@@ -1367,35 +1367,54 @@ function SettingsManagement() {
     if (siteHours) setHours(siteHours || '');
   }, [adminEmail, sitePhone, siteEmail, siteAddress, siteHours]);
 
+  const utils = trpc.useUtils();
   const setSettingMutation = trpc.settings.set.useMutation({
-    onSuccess: () => {
-      toast.success('Configuración guardada');
-      refetchEmail();
-      refetchPhone();
-      refetchSiteEmail();
-      refetchAddress();
-      refetchHours();
+    onSuccess: (_, variables) => {
+      // Invalida la query específica que cambió
+      utils.settings.get.invalidate({ key: variables.key });
     },
   });
 
-  const handleSaveCalendar = () => {
+  const handleSaveCalendar = async () => {
     if (!email || !email.includes('@')) {
       toast.error('Por favor ingresa un correo válido');
       return;
     }
-    setSettingMutation.mutate({ key: 'google_admin_email', value: email });
+    try {
+      await setSettingMutation.mutateAsync({ key: 'google_admin_email', value: email });
+      toast.success('Email de administrador guardado');
+    } catch (error) {
+      toast.error('Error al guardar el email');
+    }
   };
 
-  const handleSaveSiteInfo = () => {
-    setSettingMutation.mutate({ key: 'site_phone', value: phone });
-    setSettingMutation.mutate({ key: 'site_email', value: sEmail });
-    setSettingMutation.mutate({ key: 'site_address', value: address });
-    setSettingMutation.mutate({ key: 'site_hours', value: hours });
+  const handleSaveSiteInfo = async () => {
+    try {
+      const updates = [
+        { key: 'site_phone', value: phone },
+        { key: 'site_email', value: sEmail },
+        { key: 'site_address', value: address },
+        { key: 'site_hours', value: hours },
+      ];
+      
+      await Promise.all(updates.map(u => setSettingMutation.mutateAsync(u)));
+      toast.success('Información del sitio guardada correctamente');
+    } catch (error) {
+      toast.error('Error al guardar la información del sitio');
+    }
   };
 
-  const toggleFeature = (key: string, currentValue: string) => {
+  const toggleFeature = async (key: string, currentValue: string) => {
     const newValue = currentValue === 'true' ? 'false' : 'true';
-    setSettingMutation.mutate({ key, value: newValue });
+    try {
+      await setSettingMutation.mutateAsync({ key, value: newValue });
+      toast.success('Estado de funcionalidad actualizado');
+      // Refetch específico para los switches
+      if (key === 'feature_chatbot') refetchChatbot();
+      if (key === 'feature_inscriptions') refetchInscriptions();
+    } catch (error) {
+      toast.error('Error al actualizar funcionalidad');
+    }
   };
 
   return (
