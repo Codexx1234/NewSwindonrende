@@ -4,7 +4,7 @@
  */
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { eq, desc, and, inArray } from "drizzle-orm";
+import { eq, desc, and, inArray, gte, sql } from "drizzle-orm";
 import {
   InsertUser, users,
   contacts, InsertContact, Contact,
@@ -273,6 +273,30 @@ export async function markContactEmailSent(id: number) {
   });
 }
 
+export async function getContactById(id: number) {
+  return runQuery(async (db) => {
+    const results = await db.select().from(contacts).where(eq(contacts.id, id)).limit(1);
+    return results[0] || null;
+  });
+}
+
+export async function updateContact(id: number, data: Partial<InsertContact>) {
+  return runQuery(async (db) => {
+    const results = await db.update(contacts).set({ ...data, updatedAt: new Date() }).where(eq(contacts.id, id)).returning();
+    return results[0];
+  });
+}
+
+export async function getContact(id: number) {
+  return getContactById(id);
+}
+
+export async function deleteContact(id: number) {
+  return runQuery(async (db) => {
+    await db.delete(contacts).where(eq(contacts.id, id));
+  });
+}
+
 // ==================== TESTIMONIALS ====================
 
 export async function getAllTestimonials(onlyActive = true) {
@@ -308,6 +332,10 @@ export async function deleteTestimonial(id: number) {
   });
 }
 
+export async function getActiveTestimonials() {
+  return getAllTestimonials(true);
+}
+
 // ==================== CHATBOT FAQS ====================
 
 export async function getAllChatbotFaqs(onlyActive = true) {
@@ -341,6 +369,26 @@ export async function deleteChatbotFaq(id: number) {
   return runQuery(async (db) => {
     await db.delete(chatbotFaqs).where(eq(chatbotFaqs.id, id));
   });
+}
+
+export async function getActiveFaqs() {
+  return getAllChatbotFaqs(true);
+}
+
+export async function getAllFaqs() {
+  return getAllChatbotFaqs(false);
+}
+
+export async function createFaq(faq: InsertChatbotFaq) {
+  return createChatbotFaq(faq);
+}
+
+export async function updateFaq(id: number, faq: Partial<InsertChatbotFaq>) {
+  return updateChatbotFaq(id, faq);
+}
+
+export async function deleteFaq(id: number) {
+  return deleteChatbotFaq(id);
 }
 
 // ==================== APPOINTMENTS ====================
@@ -389,6 +437,34 @@ export async function markReminderSent(id: number) {
   });
 }
 
+export async function getAppointmentById(id: number) {
+  return runQuery(async (db) => {
+    const results = await db.select().from(appointments).where(eq(appointments.id, id)).limit(1);
+    return results[0] || null;
+  });
+}
+
+export async function updateAppointment(id: number, data: Partial<InsertAppointment>) {
+  return runQuery(async (db) => {
+    const results = await db.update(appointments).set({ ...data, updatedAt: new Date() }).where(eq(appointments.id, id)).returning();
+    return results[0];
+  });
+}
+
+export async function deleteAppointment(id: number) {
+  return runQuery(async (db) => {
+    await db.delete(appointments).where(eq(appointments.id, id));
+  });
+}
+
+export async function checkAppointmentAvailability(date: Date) {
+  return runQuery(async (db) => {
+    // Implementación básica: una cita por hora
+    const results = await db.select().from(appointments).where(eq(appointments.appointmentDate, date)).limit(1);
+    return results.length === 0;
+  });
+}
+
 // ==================== METRICS ====================
 
 export async function trackMetric(type: keyof Omit<DailyMetric, "id" | "date" | "updatedAt">) {
@@ -415,11 +491,16 @@ export async function getMetrics(days = 30) {
   return runQuery(async (db) => {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
+    startDate.setHours(0, 0, 0, 0);
     
     return db.select().from(dailyMetrics)
-      // .where(dailyMetrics.date >= startDate)
+      .where(gte(dailyMetrics.date, startDate))
       .orderBy(desc(dailyMetrics.date));
   });
+}
+
+export async function getRecentMetrics(days = 30) {
+  return getMetrics(days);
 }
 
 // ==================== AUDIT LOGS ====================
@@ -471,6 +552,10 @@ export async function deleteGalleryImage(id: number) {
   });
 }
 
+export async function getActiveGalleryImages() {
+  return getAllGalleryImages(true);
+}
+
 // ==================== SETTINGS ====================
 
 export async function getSetting(key: string) {
@@ -495,6 +580,10 @@ export async function updateSetting(key: string, value: string) {
       await db.insert(settings).values({ key, value });
     }
   });
+}
+
+export async function setSetting(key: string, value: string) {
+  return updateSetting(key, value);
 }
 
 // ==================== CONTENT BLOCKS ====================
@@ -525,6 +614,24 @@ export async function bulkUpdateContentBlocks(updates: { key: string, value: str
       await db.update(contentBlocks)
         .set({ value: update.value, updatedAt: new Date() })
         .where(eq(contentBlocks.key, update.key));
+    }
+  });
+}
+
+export async function getContentBlockByKey(key: string) {
+  return runQuery(async (db) => {
+    const results = await db.select().from(contentBlocks).where(eq(contentBlocks.key, key)).limit(1);
+    return results[0] || null;
+  });
+}
+
+export async function resetContentBlock(key: string) {
+  return runQuery(async (db) => {
+    const block = await getContentBlockByKey(key);
+    if (block) {
+      await db.update(contentBlocks)
+        .set({ value: block.defaultValue, updatedAt: new Date() })
+        .where(eq(contentBlocks.key, key));
     }
   });
 }
