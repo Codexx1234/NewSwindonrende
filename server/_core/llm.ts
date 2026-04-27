@@ -75,7 +75,8 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new Error(`Gemini API error: ${response.status} - ${errorText}`);
+    console.error(`[LLM] Gemini API error: ${response.status}`, errorText);
+    throw new Error(`Gemini API error: ${response.status}`);
   }
 
   const data = await response.json() as {
