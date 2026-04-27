@@ -8,6 +8,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useScrollAnimation, useCounterAnimation } from '@/hooks/useScrollAnimation';
 import { useContent } from '@/hooks/useContent';
+import { InlineEditable } from '@/components/InlineEditable';
 import { TestimonialsCarousel } from '@/components/TestimonialsCarousel';
 import { ContactForm } from '@/components/ContactForm';
 import { GallerySection } from '@/components/GallerySection';
@@ -50,23 +51,23 @@ function HeroSection() {
           </div>
 
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 leading-[1.1] text-white">
-            {heroTitle}
+            <InlineEditable contentKey="hero_title" defaultValue="Aprendé inglés en NewSwindon" as="span" className="text-white" />
           </h1>
           <p className="text-xl text-blue-100/80 mb-10 max-w-xl leading-relaxed">
-            {heroSubtitle}
+            <InlineEditable contentKey="hero_subtitle" defaultValue="Instituto de inglés con más de tres décadas formando estudiantes de todas las edades. Grupos reducidos, profesores especializados y metodología efectiva." as="span" className="text-blue-100/80" />
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 mb-16">
             <Button asChild size="lg"
               className="bg-blue-400 hover:bg-blue-300 text-[#0f3460] font-bold text-base shadow-lg shadow-blue-400/30 px-8">
               <a href="#contacto">
-                {ctaPrimary}
+                <InlineEditable contentKey="hero_cta_primary" defaultValue="Inscribite ahora" as="span" />
                 <ArrowRight className="w-5 h-5 ml-2" />
               </a>
             </Button>
             <Button asChild size="lg" variant="outline"
               className="border-white/30 text-white hover:bg-white/10 bg-transparent text-base px-8">
-              <a href="#cursos">{ctaSecondary}</a>
+              <a href="#cursos"><InlineEditable contentKey="hero_cta_secondary" defaultValue="Ver cursos" as="span" /></a>
             </Button>
           </div>
 

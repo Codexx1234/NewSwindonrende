@@ -8,7 +8,7 @@ import * as db from "./db";
 import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
-import { sendEmail } from './_core/email';
+import { sendEmail, sendContactConfirmation, sendAdminNotification } from './_core/email';
 import { sdk } from './_core/sdk';
 
 // Admin-only procedure
@@ -156,7 +156,7 @@ export const appRouter = router({
         utmCampaign: z.string().optional(),
         referrer: z.string().optional(),
       }))
-      .mutation(async ({ input, ctx }) => {
+      .mutation(async ({ input }) => {
         if (input.honeypot) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: SPAM_DETECTED_ERR_MSG });
         }
@@ -168,21 +168,17 @@ export const appRouter = router({
         });
 
         if (contact) {
-          await sendEmail({
-            to: input.email,
-            subject: "¡Gracias por tu interés en NewSwindon!",
-            template: "student-confirmation",
-            context: {
-              fullName: input.fullName,
-            },
-          });
+          // 1. Auto-reply al usuario con plantilla bonita
+          await sendContactConfirmation(input.email, input.fullName);
 
+          // 2. Notificación al admin con plantilla completa
           const isEmpresa = input.contactType === "empresa";
-          // Determinar email del administrador (prioridad: settings.admin_email, settings.google_admin_email, settings.site_email, ENV.adminEmail, super_admin user, fallback)
+          
+          // Determinar email del administrador
           let adminEmail = await db.getSetting('admin_email');
           if (!adminEmail) adminEmail = await db.getSetting('google_admin_email');
           if (!adminEmail) adminEmail = await db.getSetting('site_email');
-          if (!adminEmail) adminEmail = ENV.adminEmail || process.env.LADMIN_EMAIL || null;
+          if (!adminEmail) adminEmail = ENV.adminEmail;
           if (!adminEmail) {
             const users = await db.getAllUsers();
             const superAdmin = users.find(u => u.role === 'super_admin') || users.find(u => u.role === 'admin');
@@ -191,22 +187,18 @@ export const appRouter = router({
 
           const toEmail = adminEmail || 'admin@newswindon.com';
 
-          await sendEmail({
-            to: toEmail,
-            subject: `Nuevo Contacto ${isEmpresa ? "Empresarial" : "Individual"}: ${input.fullName}`,
-            template: "admin-notification",
-            context: {
-              fullName: input.fullName,
-              email: input.email,
-              phone: input.phone || "No proporcionado",
-              contactType: isEmpresa ? "Empresa" : "Individual",
-              companyName: input.companyName || "N/A",
-              employeeCount: input.employeeCount || "N/A",
-              age: input.age || "N/A",
-              currentLevel: input.currentLevel || "N/A",
-              courseInterest: input.courseInterest || "N/A",
-              message: input.message || "Sin mensaje adicional",
-            },
+          await sendAdminNotification(toEmail, {
+            fullName: input.fullName,
+            email: input.email,
+            phone: input.phone,
+            contactType: isEmpresa ? "Empresa" : "Individual",
+            companyName: input.companyName,
+            employeeCount: input.employeeCount,
+            age: input.age,
+            currentLevel: input.currentLevel,
+            courseInterest: input.courseInterest,
+            message: input.message,
+            source: input.source || "Sitio web",
           });
 
           await db.updateContact(contact.id, { emailSent: true });
@@ -215,7 +207,7 @@ export const appRouter = router({
         await db.trackMetric('contactSubmissions');
         return { 
           success: true, 
-          message: "¡Gracias por contactarnos! Te responderemos a la brevedad.",
+          message: "¡Gracias por contactarnos! Te enviamos un email de confirmación y te responderemos a la brevedad.",
           contact 
         };
       }),
@@ -609,7 +601,12 @@ export const appRouter = router({
         value: z.string(),
       }))
       .mutation(async ({ input }) => {
-        await db.updateContentBlock(input.key, input.value);
+        // Sanitización básica: limitar largo y strip tags peligrosos
+        const sanitized = input.value
+          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+          .replace(/javascript:/gi, '')
+          .slice(0, 5000); // Max 5000 chars
+        await db.updateContentBlock(input.key, sanitized);
         return { success: true };
       }),
 

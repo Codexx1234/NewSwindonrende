@@ -1,54 +1,82 @@
-<h1 style="margin-top:0; color: #004a99;">Nuevo contacto: {{fullName}}</h1>
-<p style="color:#666;">Se ha recibido un nuevo formulario de contacto desde el sitio web. A continuación los detalles:</p>
+<h1 style="margin-top:0; color: #004a99; font-size: 24px;">📬 Nuevo contacto: {{fullName}}</h1>
 
-<div style="background-color:#f9fafb; padding:18px; border-radius:8px; margin:18px 0;">
-    <table class="data-table">
+<p style="color:#666; font-size: 15px;">
+    Se ha recibido un nuevo formulario de contacto desde el sitio web. 
+    <strong>Fecha:</strong> {{date}}
+</p>
+
+<div style="background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); padding: 20px; border-radius: 12px; margin: 20px 0; border: 1px solid #e2e8f0;">
+    <table class="data-table" style="width: 100%; border-collapse: collapse;">
         <tr>
-            <td class="label">Nombre</td>
-            <td class="value">{{fullName}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">👤 Nombre</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{fullName}}</td>
         </tr>
         <tr>
-            <td class="label">Email</td>
-            <td class="value"><a href="mailto:{{email}}">{{email}}</a></td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">📧 Email</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">
+                <a href="mailto:{{email}}" style="color: #004a99; text-decoration: none;">{{email}}</a>
+            </td>
         </tr>
+        {{#if phone}}
         <tr>
-            <td class="label">Teléfono</td>
-            <td class="value">{{phone}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">📱 Teléfono</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{phone}}</td>
         </tr>
+        {{/if}}
         <tr>
-            <td class="label">Tipo</td>
-            <td class="value">{{contactType}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">🏷️ Tipo</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">
+                <span style="background-color: {{#if isEmpresa}}#ede9fe; color: #7c3aed;{{else}}#dbeafe; color: #2563eb;{{/if}} padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;">
+                    {{contactType}}
+                </span>
+            </td>
         </tr>
         {{#if companyName}}
         <tr>
-            <td class="label">Empresa</td>
-            <td class="value">{{companyName}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">🏢 Empresa</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{companyName}}</td>
         </tr>
         {{/if}}
         {{#if employeeCount}}
         <tr>
-            <td class="label">Cantidad</td>
-            <td class="value">{{employeeCount}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">👥 Empleados</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{employeeCount}}</td>
+        </tr>
+        {{/if}}
+        {{#if age}}
+        <tr>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">🎂 Edad</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{age}}</td>
+        </tr>
+        {{/if}}
+        {{#if currentLevel}}
+        <tr>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">📊 Nivel</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{currentLevel}}</td>
         </tr>
         {{/if}}
         {{#if courseInterest}}
         <tr>
-            <td class="label">Interés</td>
-            <td class="value">{{courseInterest}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px;">📚 Interés</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; border-bottom: 1px solid #e2e8f0; font-size: 15px;">{{courseInterest}}</td>
         </tr>
         {{/if}}
+        {{#if message}}
         <tr>
-            <td class="label">Mensaje</td>
-            <td class="value">{{message}}</td>
+            <td class="label" style="font-weight: bold; color: #64748b; width: 140px; padding: 10px 0; font-size: 14px;">💬 Mensaje</td>
+            <td class="value" style="color: #1e293b; padding: 10px 0; font-size: 15px; font-style: italic;">"{{message}}"</td>
         </tr>
+        {{/if}}
     </table>
 </div>
 
-<div style="text-align:center; margin-top:16px;">
-    <a href="mailto:{{email}}" class="button">Responder por Email</a>
+<div style="text-align:center; margin-top: 24px;">
+    <a href="mailto:{{email}}" class="button" style="background-color:#004a99;">📧 Responder por Email</a>
     {{#if phone}}
-        <a href="https://wa.me/{{phone}}" class="button" style="background-color:#25d366; margin-left:10px;">WhatsApp</a>
+    <a href="https://wa.me/{{phoneRaw}}" class="button" style="background-color:#25D366; margin-left:10px;">💬 WhatsApp</a>
     {{/if}}
 </div>
 
-<p style="color:#888; font-size:13px; margin-top:18px;">Recibido desde: formulario web</p>
+<p style="color:#888; font-size: 13px; margin-top: 24px;">
+    📌 Recibido desde: <strong>{{source}}</strong> | Formulario web NewSwindon
+</p>

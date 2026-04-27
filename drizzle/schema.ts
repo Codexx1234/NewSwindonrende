@@ -45,6 +45,7 @@ export const contacts = pgTable("contacts", {
   status: contactStatusEnum("status").notNull().default("nuevo"),
   notes: text("notes"),
   emailSent: boolean("emailSent").notNull().default(false),
+  deletedAt: timestamp("deletedAt"), // Soft delete
   lastContactedAt: timestamp("lastContactedAt"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
@@ -141,6 +142,7 @@ export const gallery = pgTable("gallery", {
   displayOrder: integer("displayOrder").notNull().default(0),
   isActive: boolean("isActive").notNull().default(true),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 
 export type GalleryImage = typeof gallery.$inferSelect;
