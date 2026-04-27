@@ -12,6 +12,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { runMigrations } from "../db";
+import { seedComplete } from "../seed-complete";
 import { sendAppointmentReminders } from "../reminders";
 
 async function isPortAvailable(port: number): Promise<boolean> {
@@ -36,6 +37,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   // Run database migrations before starting the server
   await runMigrations().catch(err => console.error("Migration failed:", err));
+  await seedComplete().catch(err => console.error("Seeding failed:", err));
 
   const app = express();
   const server = createServer(app);
