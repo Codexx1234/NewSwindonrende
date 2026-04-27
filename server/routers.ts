@@ -13,7 +13,7 @@ import { sdk } from './_core/sdk';
 
 // Admin-only procedure
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== 'admin' && ctx.user.role !== 'super_admin') {
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Acceso denegado. Solo administradores.' });
   }
   return next({ ctx });
@@ -64,7 +64,7 @@ export const appRouter = router({
     }),
     // Superadmin only: User management
     listUsers: protectedProcedure.use(({ ctx, next }) => {
-      if (ctx.user.role !== 'super_admin') {
+      if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede ver usuarios.' });
       }
       return next({ ctx });
@@ -72,7 +72,7 @@ export const appRouter = router({
       return await db.getAllUsers();
     }),
     createUser: protectedProcedure.use(({ ctx, next }) => {
-      if (ctx.user.role !== 'super_admin') {
+      if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede crear usuarios.' });
       }
       return next({ ctx });
@@ -104,7 +104,7 @@ export const appRouter = router({
       return { success: true };
     }),
     deleteUser: protectedProcedure.use(({ ctx, next }) => {
-      if (ctx.user.role !== 'super_admin') {
+      if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
         throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede eliminar usuarios.' });
       }
       return next({ ctx });
@@ -456,7 +456,7 @@ export const appRouter = router({
     }),
 
     listAll: adminProcedure.query(async () => {
-      return await db.getAllGalleryImages(false);
+      return await db.getAllGalleryImages(falsefalse);
     }),
 
     create: adminProcedure
@@ -505,6 +505,31 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         await db.setSetting(input.key, input.value);
         return { success: true };
+      }),
+
+    runMaintenance: adminProcedure
+      .input(z.object({ mode: z.enum(['rules', 'ai']).default('rules') }))
+      .mutation(async ({ input }) => {
+        const { exec } = await import('child_process');
+        const { promisify } = await import('util');
+        const execAsync = promisify(exec);
+        
+        const scriptPath = input.mode === 'ai' ? 'scripts/ai-fixer.py' : 'scripts/manus-fixer.py';
+        
+        try {
+          const { stdout, stderr } = await execAsync(`python3 ${scriptPath} .`);
+          return { 
+            success: true, 
+            output: stdout,
+            errors: stderr
+          };
+        } catch (error: any) {
+          throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: `Error ejecutando mantenimiento: ${error.message}`,
+            cause: error
+          });
+        }
       }),
   }),
 
@@ -653,7 +678,7 @@ export const appRouter = router({
 
     update: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
+        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin' && ctx.user.role !== 'admin') {
           throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden editar contenidos' });
         }
         return next({ ctx });
@@ -669,7 +694,7 @@ export const appRouter = router({
 
     reset: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
+        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin' && ctx.user.role !== 'admin') {
           throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden resetear contenidos' });
         }
         return next({ ctx });

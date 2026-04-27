@@ -88,6 +88,7 @@ const navItems = [
   { href: '/admin/users', icon: Shield, label: 'Usuarios', admin: 'super_admin' },
   { href: '/admin/settings', icon: SettingsIcon, label: 'Ajustes' },
   { href: '/admin/content', icon: Pencil, label: 'Editar Contenidos', admin: 'super_admin' },
+  { href: '/admin/ai-doctor', icon: TrendingUp, label: 'AI Doctor' },
 ];
 
 function SiteInfoDisplay() {
@@ -626,7 +627,10 @@ function TestimonialsManagement() {
   });
 
   const utils = trpc.useUtils();
-  const { data: testimonials, isLoading } = trpc.testimonials.listAll.useQuery();
+  const { data: testimonials, isLoading } = trpc.testimonials.listAll.useQuery(undefined, {
+    staleTime: 0,
+    refetchOnWindowFocus: true
+  });
   const createMutation = trpc.testimonials.create.useMutation({
     onSuccess: () => {
       toast.success('Testimonio creado');
@@ -1660,6 +1664,109 @@ function AuditLogsManagement() {
   );
 }
 
+// AI Doctor Management
+function AIDoctorManagement() {
+  const [output, setOutput] = useState<string>('');
+  const [isExecuting, setIsExecuting] = useState(false);
+  
+  const runMutation = trpc.settings.runMaintenance.useMutation({
+    onSuccess: (data) => {
+      setOutput(data.output + (data.errors ? '\n\nERRORES:\n' + data.errors : ''));
+      toast.success('Diagnóstico finalizado');
+      setIsExecuting(false);
+    },
+    onError: (error) => {
+      setOutput('Error fatal: ' + error.message);
+      toast.error('Error al ejecutar el mantenimiento');
+      setIsExecuting(false);
+    }
+  });
+
+  const handleRun = (mode: 'rules' | 'ai') => {
+    setIsExecuting(true);
+    setOutput(`Iniciando ${mode === 'ai' ? 'IA Doctor' : 'Escaneo de Reglas'}...\nPor favor espera, esto puede tardar unos segundos...`);
+    runMutation.mutate({ mode });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-3xl font-bold tracking-tight">AI Doctor</h1>
+        <p className="text-muted-foreground">Autodiagnóstico y reparación inteligente del sistema.</p>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card className="border-none shadow-sm hover:shadow-md transition-all">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                <CheckCircle className="w-5 h-5" />
+              </div>
+              <CardTitle>Mantenimiento Rápido</CardTitle>
+            </div>
+            <CardDescription>
+              Escanea el código buscando errores de permisos y filtros conocidos.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={() => handleRun('rules')} 
+              disabled={isExecuting}
+              className="w-full bg-blue-600 hover:bg-blue-700"
+            >
+              {isExecuting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+              Ejecutar Reglas de Negocio
+            </Button>
+          </CardContent>
+        </Card>
+
+        <Card className="border-none shadow-sm hover:shadow-md transition-all border-l-4 border-l-purple-500">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <div className="p-2 bg-purple-50 text-purple-600 rounded-lg">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <CardTitle>IA Smart Fixer</CardTitle>
+            </div>
+            <CardDescription>
+              Usa inteligencia artificial para analizar lógica compleja y proponer mejoras automáticas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button 
+              onClick={() => handleRun('ai')} 
+              disabled={isExecuting}
+              variant="secondary"
+              className="w-full border-purple-200 hover:bg-purple-50 text-purple-700"
+            >
+              {isExecuting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Star className="mr-2 h-4 w-4" />}
+              Lanzar IA Doctor
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+
+      {output && (
+        <Card className="bg-slate-900 text-slate-100 font-mono text-xs overflow-hidden border-none shadow-2xl">
+          <CardHeader className="border-b border-slate-800 bg-slate-900/50 py-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-400">Consola de Salida</CardTitle>
+              <div className="flex gap-1.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-red-500/20" />
+                <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/20" />
+                <div className="w-2.5 h-2.5 rounded-full bg-green-500/20" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-6">
+            <pre className="whitespace-pre-wrap leading-relaxed">{output}</pre>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 // Appointments Management
 function AppointmentsManagement() {
   const utils = trpc.useUtils();
@@ -1832,6 +1939,7 @@ export default function Admin() {
     if (path === '/admin/audit') return <AuditLogsManagement />;
     if (path === '/admin/gallery') return <GalleryManagement />;
     if (path === '/admin/settings') return <SettingsManagement />;
+    if (path === '/admin/ai-doctor') return <AIDoctorManagement />;
     if (path === '/admin/content' && user?.role === 'super_admin') return <ContentManagement />;
     if (path === '/admin/users' && user?.role === 'super_admin') return <UserManagement />;
     return <DashboardOverview />;
