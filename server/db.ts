@@ -249,9 +249,36 @@ export async function createContact(contact: InsertContact) {
   });
 }
 
-export async function getAllContacts() {
+export async function getAllContacts(filters?: {
+  status?: Contact["status"];
+  contactType?: Contact["contactType"];
+  search?: string;
+}) {
   return runQuery(async (db) => {
-    return db.select().from(contacts).orderBy(desc(contacts.createdAt));
+    let query = db.select().from(contacts);
+    
+    if (filters) {
+      const conditions = [];
+      if (filters.status) {
+        conditions.push(eq(contacts.status, filters.status));
+      }
+      if (filters.contactType) {
+        conditions.push(eq(contacts.contactType, filters.contactType));
+      }
+      if (conditions.length > 0) {
+        // @ts-ignore — drizzle dynamic where
+        query = query.where(and(...conditions));
+      }
+      if (filters.search) {
+        const searchTerm = `%${filters.search.toLowerCase()}%`;
+        // @ts-ignore — dynamic search
+        query = query.where(
+          sql`LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm}`
+        );
+      }
+    }
+    
+    return query.orderBy(desc(contacts.createdAt));
   });
 }
 

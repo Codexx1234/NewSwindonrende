@@ -5,6 +5,7 @@ import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import * as db from "./db";
+import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import { sendEmail } from './_core/email';
@@ -13,7 +14,7 @@ import { sdk } from './_core/sdk';
 
 // Admin-only procedure
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== 'admin' && ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
+  if (ctx.user.role !== 'admin' && ctx.user.role !== 'super_admin') {
     throw new TRPCError({ code: 'FORBIDDEN', message: 'Acceso denegado. Solo administradores.' });
   }
   return next({ ctx });
@@ -456,12 +457,12 @@ export const appRouter = router({
     }),
 
     listAll: adminProcedure.query(async () => {
-      return await db.getAllGalleryImages(falsefalse);
+      return await db.getAllGalleryImages(false);
     }),
 
     create: adminProcedure
       .input(z.object({
-        url: z.string().url(),
+        url: z.string().min(1, "La URL de la imagen es obligatoria"),
         caption: z.string().optional(),
         displayOrder: z.number().default(0),
         isActive: z.boolean().default(true),
@@ -473,7 +474,7 @@ export const appRouter = router({
     update: adminProcedure
       .input(z.object({
         id: z.number(),
-        url: z.string().url().optional(),
+        url: z.string().min(1).optional(),
         caption: z.string().optional(),
         displayOrder: z.number().optional(),
         isActive: z.boolean().optional(),
@@ -562,30 +563,61 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const faqs = await db.getActiveFaqs();
         
-        // Intentar matching manual por palabras clave si no hay API Key o si el LLM falla
-        const findFaqMatch = (userMsg: string) => {
-          const normalizedMsg = userMsg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        // Matching inteligente de FAQs — prioridad máxima para respuestas configuradas por el admin
+        const findFaqMatch = (userMsg: string): string | null => {
+          const normalizedMsg = userMsg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ");
+          const msgWords = normalizedMsg.split(/\s+/).filter(w => w.length >= 2);
+          
+          let bestMatch: { answer: string; score: number } | null = null;
+          
           for (const faq of faqs) {
-            const keywords = (faq.keywords || "").split(",").map(k => k.trim().toLowerCase()).filter(k => k.length > 0);
-            const question = faq.question.toLowerCase();
+            let score = 0;
             
-            // Match por keywords explícitas
-            if (keywords.some(k => normalizedMsg.includes(k))) return faq.answer;
+            // 1. Match por keywords explícitas (máxima prioridad)
+            const keywords = (faq.keywords || "").split(",").map(k => k.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")).filter(k => k.length > 0);
+            for (const kw of keywords) {
+              if (normalizedMsg.includes(kw)) score += 10;
+            }
             
-            // Match simple por palabras en la pregunta (mínimo 3 caracteres para evitar falsos positivos)
-            const questionWords = question.split(/\s+/).filter(w => w.length > 3);
-            if (questionWords.some(w => normalizedMsg.includes(w))) return faq.answer;
+            // 2. Match por palabras en la pregunta
+            const questionWords = faq.question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 2);
+            let matchingWords = 0;
+            for (const qw of questionWords) {
+              if (msgWords.includes(qw)) matchingWords++;
+            }
+            if (questionWords.length > 0) {
+              score += (matchingWords / questionWords.length) * 5;
+            }
+            
+            // 3. Match por palabras en la respuesta (para preguntas muy específicas)
+            const answerWords = faq.answer.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3);
+            for (const aw of answerWords.slice(0, 20)) { // Solo primeras 20 palabras para eficiencia
+              if (msgWords.includes(aw)) score += 0.5;
+            }
+            
+            // Umbral de confianza: necesita al menos una keyword o 30% de palabras de la pregunta
+            if (score >= 1.5) {
+              if (!bestMatch || score > bestMatch.score) {
+                bestMatch = { answer: faq.answer, score };
+              }
+            }
           }
-          return null;
+          
+          return bestMatch ? bestMatch.answer : null;
         };
 
-        // Si no hay API Key configurada, usar el matching de FAQs directamente
-        if (!process.env.GEMINI_API_KEY) {
-          const match = findFaqMatch(input.message);
-          if (match) return { response: match };
-          return { response: "¡Hola! Para esa información específica, por favor escribinos al WhatsApp 15 3070-7350." };
+        // SIEMPRE intentar FAQ matching primero — respuestas configuradas por el admin tienen prioridad
+        const faqMatch = findFaqMatch(input.message);
+        if (faqMatch) {
+          return { response: faqMatch };
         }
 
+        // Si no hay match en FAQs y no hay LLM configurado, dar mensaje de contacto
+        if (!ENV.geminiApiKey) {
+          return { response: "¡Hola! Para esa información específica, por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto." };
+        }
+
+        // Fallback al LLM solo si no hay FAQ match y está configurado
         const faqContext = faqs.length > 0 
           ? faqs.map(f => `P: ${f.question}\nR: ${f.answer}`).join("\n\n")
           : "No hay preguntas frecuentes cargadas actualmente.";
@@ -599,7 +631,7 @@ export const appRouter = router({
         - Responde siempre en español de Argentina (usá el "voseo": vos, tenés, vení).
         - Sé amable, profesional y muy conciso.
         - Si el usuario pregunta algo que está en las PREGUNTAS FRECUENTES, usá esa información.
-        - Si no conocés la respuesta exacta, sugerí contactar por WhatsApp (15 3070-7350).
+        - Si no conocés la respuesta exacta, sugerí contactar por WhatsApp (15 3070-7350) o usar el formulario de contacto.
         - Máximo 3 oraciones por respuesta.`;
 
         try {
@@ -611,16 +643,13 @@ export const appRouter = router({
           });
 
           const messageContent = response.choices[0]?.message?.content;
-          if (typeof messageContent === 'string' && !messageContent.includes("WhatsApp")) {
+          if (typeof messageContent === 'string') {
              return { response: messageContent };
           }
           
-          // Si el LLM da una respuesta genérica o de fallback, intentamos match manual
-          const manualMatch = findFaqMatch(input.message);
-          return { response: manualMatch || (typeof messageContent === 'string' ? messageContent : "¡Hola! Consultanos por WhatsApp al 15 3070-7350.") };
+          return { response: "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto." };
         } catch (error) {
-          const manualMatch = findFaqMatch(input.message);
-          return { response: manualMatch || "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350." };
+          return { response: "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto." };
         }
       }),
 
@@ -678,7 +707,7 @@ export const appRouter = router({
 
     update: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin' && ctx.user.role !== 'admin') {
+        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
           throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden editar contenidos' });
         }
         return next({ ctx });
@@ -694,7 +723,7 @@ export const appRouter = router({
 
     reset: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin' && ctx.user.role !== 'admin') {
+        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
           throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden resetear contenidos' });
         }
         return next({ ctx });
