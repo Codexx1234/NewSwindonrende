@@ -17,7 +17,7 @@ export async function sendAppointmentReminders() {
   try {
     const upcomingAppointments = await db.select().from(appointments).where(
       and(
-        eq(appointments.status, "pendiente"),
+        eq(appointments.status, "confirmada"),
         eq(appointments.reminderSent, false),
         gte(appointments.appointmentDate, tomorrowStart),
         lte(appointments.appointmentDate, tomorrowEnd)

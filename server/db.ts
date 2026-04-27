@@ -566,7 +566,7 @@ export async function createGalleryImage(image: InsertGalleryImage) {
 export async function updateGalleryImage(id: number, image: Partial<InsertGalleryImage>) {
   return runQuery(async (db) => {
     const results = await db.update(gallery)
-      .set(image)
+      .set({ ...image, updatedAt: new Date() })
       .where(eq(gallery.id, id))
       .returning();
     return results[0];

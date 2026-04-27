@@ -48,9 +48,11 @@ function EmpresasHero() {
           <div className="flex flex-col sm:flex-row gap-4">
             <Button asChild size="lg"
               className="bg-blue-400 hover:bg-blue-300 text-[#0f3460] font-bold text-base shadow-lg shadow-blue-400/30 hover:shadow-blue-300/40 transition-all">
-              <a href="#contacto-empresas">
-                Solicitar propuesta gratuita
-                <ArrowRight className="w-4 h-4 ml-2" />
+              <a href="#contacto-empresas" className="cta-animate">
+                Solicitar propuesta
+                <span className="cta-arrow">
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </span>
               </a>
             </Button>
             <Button asChild size="lg" variant="outline"

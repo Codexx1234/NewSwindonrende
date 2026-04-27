@@ -171,10 +171,7 @@
   max-width: 1280px;
 }
 
-.flex {
-  min-width: 0;
-  min-height: 0;
-}
+/* Note: Removed global .flex override that broke Tailwind's flex utility */
 
 /* Animations */
 @keyframes fadeIn {
@@ -220,6 +217,56 @@
 
 .animate-slide-in-right {
   animation: slideInRight 0.6s ease-out forwards;
+}
+
+/* Backwards-compatible class names used across components */
+.fade-in-up {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.fade-in-up.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.slide-in-left {
+  opacity: 0;
+  transform: translateX(-30px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.slide-in-left.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.slide-in-right {
+  opacity: 0;
+  transform: translateX(30px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+.slide-in-right.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* CTA micro-interactions */
+.cta-animate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cta-arrow {
+  display: inline-block;
+  transition: transform 0.28s cubic-bezier(.2,.9,.2,1), opacity 0.2s ease;
+}
+.cta-animate:hover .cta-arrow {
+  transform: translateX(6px);
+}
+
+/* small subtle entrance for icons inside buttons */
+.btn-shine .cta-arrow {
+  transform: translateX(0);
 }
 
 /* Scroll animations */

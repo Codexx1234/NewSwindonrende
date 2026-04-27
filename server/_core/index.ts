@@ -14,7 +14,6 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { runMigrations } from "../db";
 import { seedComplete } from "../seed-complete";
-import { sendAppointmentReminders } from "../reminders";
 
 async function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -61,7 +60,8 @@ async function startServer() {
   registerOAuthRoutes(app);
 
   // Serve uploaded images statically (MUST be before Vite/static middleware)
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
+  // In dev, Vite serves from client/public/, so uploads go there. In prod, from dist/public/.
+  const uploadsDir = path.join(process.cwd(), "client", "public", "uploads");
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
@@ -85,7 +85,7 @@ async function startServer() {
       
       // Generar nombre único con extensión .webp
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
-      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      const uploadDir = path.join(process.cwd(), "client", "public", "uploads");
       const uploadPath = path.join(uploadDir, fileName);
 
       // Crear directorio de uploads si no existe
@@ -131,14 +131,6 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
-    
-    // Run reminders check every hour
-    setInterval(() => {
-      sendAppointmentReminders().catch(err => console.error("Reminder task failed:", err));
-    }, 60 * 60 * 1000);
-    
-    // Run once on start
-    sendAppointmentReminders().catch(err => console.error("Initial reminder task failed:", err));
   });
 }
 

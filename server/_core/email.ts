@@ -2,7 +2,10 @@ import nodemailer from 'nodemailer';
 import handlebars from 'handlebars';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { ENV as env } from './env';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 interface EmailOptions {
   to: string;
@@ -77,11 +80,11 @@ export const sendEmail = async (options: EmailOptions) => {
     const bodyHtml = contentTemplate({ ...options.context, currentYear: new Date().getFullYear() });
     
     const baseTemplate = handlebars.compile(baseTemplateSource);
-    const html = baseTemplate({ 
-      ...options.context, 
-      body: bodyHtml, 
+    const html = baseTemplate({
+      ...options.context,
+      body: bodyHtml,
       subject: options.subject,
-      currentYear: new Date().getFullYear() 
+      currentYear: new Date().getFullYear(),
     });
 
     const mailOptions = {
