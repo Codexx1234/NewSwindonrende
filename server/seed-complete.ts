@@ -125,6 +125,7 @@ export async function seedComplete() {
       { key: 'site_address', value: 'Carapachay, Buenos Aires, Argentina' },
       { key: 'site_hours', value: 'Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00' },
       { key: 'google_admin_email', value: '' },
+      { key: 'admin_email', value: '' },
     ];
 
     for (const setting of initialSettings) {

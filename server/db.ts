@@ -173,7 +173,8 @@ export async function runMigrations(): Promise<void> {
     caption TEXT,
     "displayOrder" INTEGER NOT NULL DEFAULT 0,
     "isActive" BOOLEAN NOT NULL DEFAULT true,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
   )`);
 
   await run(`CREATE TABLE IF NOT EXISTS settings (
@@ -194,6 +195,22 @@ export async function runMigrations(): Promise<void> {
     "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
     "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
   )`);
+
+  // Índices de performance
+  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" = false`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`);
 
   console.log("[Database] Migrations completed.");
 }
@@ -249,25 +266,28 @@ export async function createContact(contact: InsertContact) {
   });
 }
 
-export async function getAllContacts(filters?: {
-  status?: Contact["status"];
-  contactType?: Contact["contactType"];
-  search?: string;
-}) {
+export async function getAllContacts(
+  filters?: {
+    status?: Contact["status"];
+    contactType?: Contact["contactType"];
+    search?: string;
+  },
+  pagination?: { page: number; limit: number }
+) {
   return runQuery(async (db) => {
-    let query = db.select().from(contacts);
+    let query = db.select().from(contacts).where(sql`${contacts.deletedAt} IS NULL`);
     
     if (filters) {
-      const conditions = [];
+      const conditions = [sql`${contacts.deletedAt} IS NULL`];
       if (filters.status) {
         conditions.push(eq(contacts.status, filters.status));
       }
       if (filters.contactType) {
         conditions.push(eq(contacts.contactType, filters.contactType));
       }
-      if (conditions.length > 0) {
+      if (conditions.length > 1) {
         // @ts-ignore — drizzle dynamic where
-        query = query.where(and(...conditions));
+        query = query.where(and(...conditions.slice(1)));
       }
       if (filters.search) {
         const searchTerm = `%${filters.search.toLowerCase()}%`;
@@ -278,7 +298,33 @@ export async function getAllContacts(filters?: {
       }
     }
     
-    return query.orderBy(desc(contacts.createdAt));
+    query = query.orderBy(desc(contacts.createdAt));
+    
+    if (pagination) {
+      const limit = pagination.limit;
+      const offset = (pagination.page - 1) * limit;
+      query = query.limit(limit).offset(offset);
+    }
+    
+    return query;
+  });
+}
+
+export async function getContactsCount(filters?: {
+  status?: Contact["status"];
+  contactType?: Contact["contactType"];
+  search?: string;
+}) {
+  return runQuery(async (db) => {
+    let conditions: any[] = [sql`${contacts.deletedAt} IS NULL`];
+    
+    if (filters?.status) conditions.push(eq(contacts.status, filters.status));
+    if (filters?.contactType) conditions.push(eq(contacts.contactType, filters.contactType));
+    
+    const result = await db.select({ count: sql<number>`count(*)` })
+      .from(contacts)
+      .where(conditions.length > 1 ? and(...conditions) : conditions[0]);
+    return result[0]?.count ?? 0;
   });
 }
 
@@ -320,7 +366,10 @@ export async function getContact(id: number) {
 
 export async function deleteContact(id: number) {
   return runQuery(async (db) => {
-    await db.delete(contacts).where(eq(contacts.id, id));
+    // Soft delete: marcar deletedAt en vez de eliminar físicamente
+    await db.update(contacts)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(contacts.id, id));
   });
 }
 

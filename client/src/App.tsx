@@ -1,10 +1,10 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { PageTransition } from "./components/PageTransition";
 import Home from "./pages/Home";
@@ -12,7 +12,6 @@ const Empresas = lazy(() => import("./pages/Empresas"));
 const Admin = lazy(() => import("./pages/Admin"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 import { Navbar } from "./components/Navbar";
-import { useEffect, useState } from "react";
 import { trpc } from "./lib/trpc";
 import { Footer } from "./components/Footer";
 import { WhatsAppButton } from "./components/WhatsAppButton";
@@ -45,9 +44,18 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+function useScrollToTopOnRouteChange() {
+  const [location] = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  }, [location]);
+}
+
 function Router() {
   const trackPageView = trpc.metrics.trackPageView.useMutation();
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  useScrollToTopOnRouteChange();
 
   useEffect(() => {
     trackPageView.mutate();

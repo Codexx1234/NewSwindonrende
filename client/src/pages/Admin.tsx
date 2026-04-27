@@ -59,7 +59,10 @@ import {
   LogIn,
   Image as ImageIcon,
   Settings as SettingsIcon,
-  Calendar as CalendarIcon
+  Calendar as CalendarIcon,
+  Phone,
+  Mail,
+  Copy
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -475,6 +478,43 @@ function ContactsManagement() {
                     </TableCell>
                     <TableCell className="text-right pr-6">
                       <div className="flex justify-end gap-1">
+                        {contact.phone && (
+                          <a
+                            href={`tel:${contact.phone.replace(/\s/g, '')}`}
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors"
+                            title="Llamar"
+                          >
+                            <Phone className="h-4 w-4" />
+                          </a>
+                        )}
+                        {contact.phone && (
+                          <a
+                            href={`https://wa.me/${contact.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`¡Hola ${contact.fullName}! Te escribimos de NewSwindon. ¿En qué podemos ayudarte?`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-green-50 hover:text-green-600 transition-colors"
+                            title="WhatsApp"
+                          >
+                            <MessageCircle className="h-4 w-4" />
+                          </a>
+                        )}
+                        <a
+                          href={`mailto:${contact.email}`}
+                          className="inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition-colors"
+                          title="Enviar email"
+                        >
+                          <Mail className="h-4 w-4" />
+                        </a>
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(contact.email);
+                            toast.success('Email copiado al portapapeles');
+                          }}
+                          className="inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-slate-100 hover:text-slate-600 transition-colors"
+                          title="Copiar email"
+                        >
+                          <Copy className="h-4 w-4" />
+                        </button>
                         <Button 
                           variant="ghost" 
                           size="icon"
@@ -1382,7 +1422,7 @@ function GalleryManagement() {
 function SettingsManagement() {
   const { data: allSettings, refetch: refetchSettings } = trpc.settings.getAll.useQuery();
   
-  const adminEmail = allSettings?.google_admin_email;
+  const adminEmail = allSettings?.admin_email || allSettings?.google_admin_email;
   const sitePhone = allSettings?.site_phone;
   const siteEmail = allSettings?.site_email;
   const siteAddress = allSettings?.site_address;
@@ -1421,8 +1461,8 @@ function SettingsManagement() {
       return;
     }
     try {
-      await setSettingMutation.mutateAsync({ key: 'google_admin_email', value: email });
-      toast.success('Email de administrador guardado');
+      await setSettingMutation.mutateAsync({ key: 'admin_email', value: email });
+      toast.success('Email de notificaciones guardado');
     } catch (error) {
       toast.error('Error al guardar el email');
     }
@@ -1557,43 +1597,46 @@ function SettingsManagement() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <CalendarIcon className="w-5 h-5 text-primary" />
-            <CardTitle>Integración con Google Calendar</CardTitle>
+            <Mail className="w-5 h-5 text-primary" />
+            <CardTitle>Email de Notificaciones</CardTitle>
           </div>
           <CardDescription>
-            Define qué cuenta de Google recibirá las notificaciones y eventos de las reservas.
+            Configura qué email recibirá las notificaciones cuando alguien complete el formulario de contacto.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="admin-email">Correo Administrativo de Google</Label>
+            <Label htmlFor="admin-notify-email">Email destino de notificaciones</Label>
             <Input 
-              id="admin-email" 
+              id="admin-notify-email" 
               type="email" 
               value={email} 
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ejemplo@gmail.com"
             />
             <p className="text-xs text-muted-foreground">
-              Este es el correo donde se agendarán las entrevistas de nivelación.
+              Este email recibirá una notificación profesional con todos los datos del contacto cada vez que alguien envíe el formulario.
             </p>
           </div>
           <Button onClick={handleSaveCalendar} disabled={setSettingMutation.isPending}>
             {setSettingMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Guardar Configuración de Calendario
+            Guardar Email de Notificaciones
           </Button>
         </CardContent>
       </Card>
 
       <Card className="bg-muted/50 border-dashed">
         <CardHeader>
-          <CardTitle className="text-sm">Estado de la API</CardTitle>
+          <CardTitle className="text-sm">Estado del Servicio de Email</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2 text-sm">
-            <div className="w-2 h-2 rounded-full bg-yellow-500" />
-            <span>Pendiente de configuración de credenciales en el servidor (.env)</span>
+            <div className="w-2 h-2 rounded-full bg-green-500" />
+            <span>Resend configurado. Las notificaciones se envían automáticamente.</span>
           </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            El sistema envía: (1) confirmación al usuario con plantilla profesional, (2) notificación al admin con todos los datos del contacto.
+          </p>
         </CardContent>
       </Card>
     </div>

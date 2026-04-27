@@ -1,4 +1,4 @@
-import "dotenv/config";
+eldo que obo simport "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -44,8 +44,23 @@ async function startServer() {
 
   // Seguridad: Configuración de cabeceras HTTP con Helmet
   app.use(helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        imgSrc: ["'self'", "data:", "https:", "blob:"],
+        scriptSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
     crossOriginEmbedderPolicy: false,
+    hsts: {
+      maxAge: 31536000,
+      includeSubDomains: true,
+      preload: true,
+    },
   }));
 
   // Limitador de tasa global para prevenir abusos
@@ -76,12 +91,24 @@ async function startServer() {
       }
 
       // Validar que sea una imagen base64
-      const matches = image.match(/^data:image\/([a-zA-Z+]+);base64,(.+)$/);
+      const matches = image.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
       if (!matches || matches.length !== 3) {
         return res.status(400).json({ error: "Formato de imagen inválido" });
       }
 
+      const mimeType = `image/${matches[1]}`;
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (!allowedTypes.includes(mimeType)) {
+        return res.status(400).json({ error: "Tipo de imagen no permitido. Solo JPEG, PNG, WebP o GIF." });
+      }
+
       const buffer = Buffer.from(matches[2], "base64");
+      
+      // Validar tamaño máximo (10MB base64 ≈ 7.5MB binario)
+      const maxSize = 10 * 1024 * 1024;
+      if (buffer.length > maxSize) {
+        return res.status(400).json({ error: "La imagen es demasiado grande (máximo 7.5MB)" });
+      }
       
       // Generar nombre único con extensión .webp
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;

@@ -16,6 +16,8 @@ services:
         generateValue: true
       - key: VITE_APP_ID
         value: newswindon-prod
+      - key: RESEND_API_KEY
+        sync: false
 
 databases:
   - name: newswindon-db
