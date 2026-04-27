@@ -140,7 +140,9 @@ export function ImageUpload({ onUploadSuccess, currentUrl }: ImageUploadProps) {
               <p className="text-sm font-semibold">Haz clic o arrastra una imagen</p>
               <p className="text-xs text-muted-foreground mt-1">PNG, JPG o WEBP (máx. 5MB)</p>
             </div>
+          </div>
         )}
       </div>
+    </div>
   );
 }
