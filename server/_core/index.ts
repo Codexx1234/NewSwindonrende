@@ -3,6 +3,7 @@ import express from "express";
 import { createServer } from "http";
 import net from "net";
 import path from "path";
+import fs from "fs";
 import helmet from "helmet";
 import sharp from "sharp";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
@@ -75,7 +76,13 @@ async function startServer() {
       
       // Generar nombre único con extensión .webp
       const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
-      const uploadPath = path.join(process.cwd(), "public", "uploads", fileName);
+      const uploadDir = path.join(process.cwd(), "public", "uploads");
+      const uploadPath = path.join(uploadDir, fileName);
+
+      // Crear directorio de uploads si no existe
+      if (!fs.existsSync(uploadDir)) {
+        fs.mkdirSync(uploadDir, { recursive: true });
+      }
 
       // Optimizar imagen: Redimensionar (máx 1200px ancho) y convertir a WebP
       await sharp(buffer)

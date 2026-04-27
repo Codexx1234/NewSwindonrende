@@ -115,15 +115,103 @@ export async function seedComplete() {
       console.log('[Seed] FAQs already exist, skipping.');
     }
 
-    // 3. Seed Initial Settings (Enable Chatbot by default)
+    // 3. Seed Initial Settings
     const { settings } = await import('../drizzle/schema');
-    const chatbotSetting = await db.select().from(settings).where(sql`key = 'feature_chatbot'`).limit(1);
-    if (chatbotSetting.length === 0) {
-      console.log('[Seed] Enabling chatbot feature by default...');
-      await db.insert(settings).values({
-        key: 'feature_chatbot',
-        value: 'true'
-      });
+    const initialSettings = [
+      { key: 'feature_chatbot', value: 'true' },
+      { key: 'feature_inscriptions', value: 'true' },
+      { key: 'site_phone', value: '15 3070-7350' },
+      { key: 'site_email', value: 'swindoncollege2@gmail.com' },
+      { key: 'site_address', value: 'Carapachay, Buenos Aires, Argentina' },
+      { key: 'site_hours', value: 'Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00' },
+      { key: 'google_admin_email', value: '' },
+    ];
+
+    for (const setting of initialSettings) {
+      const existing = await db.select().from(settings).where(sql`key = ${setting.key}`).limit(1);
+      if (existing.length === 0) {
+        await db.insert(settings).values(setting);
+      }
+    }
+    console.log('[Seed] Settings initialized.');
+
+    // 4. Seed Content Blocks
+    const { contentBlocks } = await import('../drizzle/schema');
+    const initialContentBlocks = [
+      {
+        key: 'home_hero_title',
+        page: 'home',
+        section: 'hero',
+        label: 'Título Principal',
+        defaultValue: 'Bienvenido a NewSwindon',
+        value: null,
+      },
+      {
+        key: 'home_hero_subtitle',
+        page: 'home',
+        section: 'hero',
+        label: 'Subtítulo',
+        defaultValue: 'Instituto de Inglés con 35 años de experiencia',
+        value: null,
+      },
+      {
+        key: 'home_about_title',
+        page: 'home',
+        section: 'about',
+        label: 'Título de Acerca De',
+        defaultValue: 'Sobre NewSwindon',
+        value: null,
+      },
+      {
+        key: 'home_about_description',
+        page: 'home',
+        section: 'about',
+        label: 'Descripción',
+        defaultValue: 'Somos un instituto de inglés con más de 35 años de trayectoria, formando estudiantes de todas las edades.',
+        value: null,
+      },
+      {
+        key: 'home_courses_title',
+        page: 'home',
+        section: 'courses',
+        label: 'Título de Cursos',
+        defaultValue: 'Nuestros Cursos',
+        value: null,
+      },
+      {
+        key: 'home_testimonials_title',
+        page: 'home',
+        section: 'testimonials',
+        label: 'Título de Testimonios',
+        defaultValue: 'Lo que dicen nuestros alumnos',
+        value: null,
+      },
+      {
+        key: 'home_cta_title',
+        page: 'home',
+        section: 'cta',
+        label: 'Título de Llamada a Acción',
+        defaultValue: '¿Listo para comenzar?',
+        value: null,
+      },
+      {
+        key: 'home_cta_description',
+        page: 'home',
+        section: 'cta',
+        label: 'Descripción CTA',
+        defaultValue: 'Contáctanos hoy para una entrevista de nivel gratuita',
+        value: null,
+      },
+    ];
+
+    const existingBlocks = await db.select().from(contentBlocks).limit(1);
+    if (existingBlocks.length === 0) {
+      for (const block of initialContentBlocks) {
+        await db.insert(contentBlocks).values(block);
+      }
+      console.log(`[Seed] ${initialContentBlocks.length} content blocks inserted successfully.`);
+    } else {
+      console.log('[Seed] Content blocks already exist, skipping.');
     }
 
     console.log('[Seed] Database initialization completed.');

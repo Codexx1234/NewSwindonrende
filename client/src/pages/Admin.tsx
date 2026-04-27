@@ -280,11 +280,12 @@ function ContactsManagement() {
   const [editingContact, setEditingContact] = useState<any>(null);
   const [editFormData, setEditFormData] = useState<any>({});
 
-  const { data: contacts, isLoading, refetch } = trpc.contacts.list.useQuery(filters);
+  const utils = trpc.useUtils();
+  const { data: contacts, isLoading } = trpc.contacts.list.useQuery(filters);
   const updateStatusMutation = trpc.contacts.update.useMutation({
     onSuccess: () => {
       toast.success('Estado actualizado');
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
   });
   const updateContactMutation = trpc.contacts.update.useMutation({
@@ -292,7 +293,7 @@ function ContactsManagement() {
       toast.success('Contacto actualizado');
       setIsEditDialogOpen(false);
       setEditingContact(null);
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
     onError: (error) => {
       toast.error('Error al actualizar contacto');
@@ -301,7 +302,7 @@ function ContactsManagement() {
   const deleteMutation = trpc.contacts.delete.useMutation({
     onSuccess: () => {
       toast.success('Contacto eliminado');
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
   });
 
@@ -624,13 +625,14 @@ function TestimonialsManagement() {
     isActive: true,
   });
 
-  const { data: testimonials, isLoading, refetch } = trpc.testimonials.listAll.useQuery();
+  const utils = trpc.useUtils();
+  const { data: testimonials, isLoading } = trpc.testimonials.listAll.useQuery();
   const createMutation = trpc.testimonials.create.useMutation({
     onSuccess: () => {
       toast.success('Testimonio creado');
       setIsDialogOpen(false);
       resetForm();
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
   });
   const updateMutation = trpc.testimonials.update.useMutation({
@@ -638,13 +640,13 @@ function TestimonialsManagement() {
       toast.success('Testimonio actualizado');
       setIsDialogOpen(false);
       resetForm();
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
   });
   const deleteMutation = trpc.testimonials.delete.useMutation({
     onSuccess: () => {
       toast.success('Testimonio eliminado');
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
   });
 
@@ -863,13 +865,14 @@ function ChatbotManagement() {
     isActive: true,
   });
 
-  const { data: faqs, isLoading, refetch } = trpc.chatbot.listAll.useQuery();
+  const utils = trpc.useUtils();
+  const { data: faqs, isLoading } = trpc.chatbot.listAll.useQuery();
   const createMutation = trpc.chatbot.createFaq.useMutation({
     onSuccess: () => {
       toast.success('FAQ creada');
       setIsDialogOpen(false);
       resetForm();
-      refetch();
+      utils.chatbot.listAll.invalidate();
     },
   });
   const updateMutation = trpc.chatbot.updateFaq.useMutation({
@@ -877,13 +880,13 @@ function ChatbotManagement() {
       toast.success('FAQ actualizada');
       setIsDialogOpen(false);
       resetForm();
-      refetch();
+      utils.chatbot.listAll.invalidate();
     },
   });
   const deleteMutation = trpc.chatbot.deleteFaq.useMutation({
     onSuccess: () => {
       toast.success('FAQ eliminada');
-      refetch();
+      utils.chatbot.listAll.invalidate();
     },
   });
 
@@ -1155,13 +1158,14 @@ function GalleryManagement() {
     isActive: true,
   });
 
-  const { data: images, isLoading, refetch } = trpc.gallery.listAll.useQuery();
+  const utils = trpc.useUtils();
+  const { data: images, isLoading } = trpc.gallery.listAll.useQuery();
   const createMutation = trpc.gallery.create.useMutation({
     onSuccess: () => {
       toast.success('Imagen añadida');
       setIsDialogOpen(false);
       resetForm();
-      refetch();
+      utils.gallery.listAll.invalidate();
     },
   });
   const updateMutation = trpc.gallery.update.useMutation({
@@ -1169,13 +1173,13 @@ function GalleryManagement() {
       toast.success('Imagen actualizada');
       setIsDialogOpen(false);
       resetForm();
-      refetch();
+      utils.gallery.listAll.invalidate();
     },
   });
   const deleteMutation = trpc.gallery.delete.useMutation({
     onSuccess: () => {
       toast.success('Imagen eliminada');
-      refetch();
+      utils.gallery.listAll.invalidate();
     },
   });
 
@@ -1639,11 +1643,12 @@ function AuditLogsManagement() {
 
 // Appointments Management
 function AppointmentsManagement() {
-  const { data: appointments, isLoading, refetch } = trpc.appointments.list.useQuery();
+  const utils = trpc.useUtils();
+  const { data: appointments, isLoading } = trpc.appointments.list.useQuery();
   const updateStatusMutation = trpc.appointments.updateStatus.useMutation({
     onSuccess: () => {
       toast.success('Estado de reserva actualizado');
-      refetch();
+      utils.testimonials.listAll.invalidate();
     },
   });
 
