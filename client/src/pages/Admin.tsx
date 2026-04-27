@@ -638,6 +638,9 @@ function TestimonialsManagement() {
       resetForm();
       utils.testimonials.listAll.invalidate();
     },
+    onError: (err) => {
+      toast.error(err.message || 'Error al crear el testimonio');
+    },
   });
   const updateMutation = trpc.testimonials.update.useMutation({
     onSuccess: () => {
@@ -646,11 +649,17 @@ function TestimonialsManagement() {
       resetForm();
       utils.testimonials.listAll.invalidate();
     },
+    onError: (err) => {
+      toast.error(err.message || 'Error al actualizar el testimonio');
+    },
   });
   const deleteMutation = trpc.testimonials.delete.useMutation({
     onSuccess: () => {
       toast.success('Testimonio eliminado');
       utils.testimonials.listAll.invalidate();
+    },
+    onError: (err) => {
+      toast.error(err.message || 'Error al eliminar el testimonio');
     },
   });
 
@@ -1171,6 +1180,9 @@ function GalleryManagement() {
       resetForm();
       utils.gallery.listAll.invalidate();
     },
+    onError: (err) => {
+      toast.error(err.message || 'Error al añadir la imagen');
+    },
   });
   const updateMutation = trpc.gallery.update.useMutation({
     onSuccess: () => {
@@ -1179,11 +1191,17 @@ function GalleryManagement() {
       resetForm();
       utils.gallery.listAll.invalidate();
     },
+    onError: (err) => {
+      toast.error(err.message || 'Error al actualizar la imagen');
+    },
   });
   const deleteMutation = trpc.gallery.delete.useMutation({
     onSuccess: () => {
       toast.success('Imagen eliminada');
       utils.gallery.listAll.invalidate();
+    },
+    onError: (err) => {
+      toast.error(err.message || 'Error al eliminar la imagen');
     },
   });
 
@@ -1376,6 +1394,10 @@ function SettingsManagement() {
     onSuccess: (_, variables) => {
       // Invalida la query específica que cambió
       utils.settings.get.invalidate({ key: variables.key });
+      toast.success('Configuración guardada correctamente');
+    },
+    onError: (err) => {
+      toast.error(err.message || 'Error al guardar la configuración');
     },
   });
 

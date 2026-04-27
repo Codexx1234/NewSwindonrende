@@ -139,19 +139,35 @@ export async function seedComplete() {
     const { contentBlocks } = await import('../drizzle/schema');
     const initialContentBlocks = [
       {
-        key: 'home_hero_title',
+        key: 'hero_title',
         page: 'home',
         section: 'hero',
         label: 'Título Principal',
-        defaultValue: 'Bienvenido a NewSwindon',
+        defaultValue: 'Aprendé inglés en NewSwindon',
         value: null,
       },
       {
-        key: 'home_hero_subtitle',
+        key: 'hero_subtitle',
         page: 'home',
         section: 'hero',
         label: 'Subtítulo',
-        defaultValue: 'Instituto de Inglés con 35 años de experiencia',
+        defaultValue: 'Instituto de inglés con más de tres décadas formando estudiantes de todas las edades. Grupos reducidos, profesores especializados y metodología efectiva.',
+        value: null,
+      },
+      {
+        key: 'hero_cta_primary',
+        page: 'home',
+        section: 'hero',
+        label: 'CTA Primario',
+        defaultValue: 'Inscribite ahora',
+        value: null,
+      },
+      {
+        key: 'hero_cta_secondary',
+        page: 'home',
+        section: 'hero',
+        label: 'CTA Secundario',
+        defaultValue: 'Ver cursos',
         value: null,
       },
       {
@@ -211,7 +227,26 @@ export async function seedComplete() {
       }
       console.log(`[Seed] ${initialContentBlocks.length} content blocks inserted successfully.`);
     } else {
-      console.log('[Seed] Content blocks already exist, skipping.');
+      // FIX: Actualizar claves viejas a las nuevas
+      const keyMappings: Record<string, string> = {
+        'home_hero_title': 'hero_title',
+        'home_hero_subtitle': 'hero_subtitle',
+      };
+      for (const [oldKey, newKey] of Object.entries(keyMappings)) {
+        const existing = await db.select().from(contentBlocks).where(sql`key = ${oldKey}`).limit(1);
+        if (existing.length > 0) {
+          await db.update(contentBlocks).set({ key: newKey }).where(sql`key = ${oldKey}`);
+          console.log(`[Seed] Key updated: ${oldKey} -> ${newKey}`);
+        }
+      }
+      // Insertar bloques nuevos que no existan
+      for (const block of initialContentBlocks) {
+        const existing = await db.select().from(contentBlocks).where(sql`key = ${block.key}`).limit(1);
+        if (existing.length === 0) {
+          await db.insert(contentBlocks).values(block);
+          console.log(`[Seed] Inserted missing content block: ${block.key}`);
+        }
+      }
     }
 
     console.log('[Seed] Database initialization completed.');
