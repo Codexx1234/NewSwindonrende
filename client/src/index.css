@@ -303,6 +303,27 @@
   left: 100%;
 }
 
+/* Icon container - consistent icon styling across the site */
+.icon-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background-color: oklch(0.50 0.15 210 / 0.1);
+  color: var(--primary);
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.group:hover .icon-container,
+a:hover .icon-container {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: scale(1.08);
+}
+
 /* Chatbot Styles */
 .chatbot-container {
   position: fixed;

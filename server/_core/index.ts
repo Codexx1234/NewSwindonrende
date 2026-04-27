@@ -45,7 +45,7 @@ async function startServer() {
 
   // Seguridad: Configuración de cabeceras HTTP con Helmet
   app.use(helmet({
-    contentSecurityPolicy: false, // Desactivado para facilitar la carga de recursos externos si es necesario
+    contentSecurityPolicy: false,
     crossOriginEmbedderPolicy: false,
   }));
 
@@ -55,9 +55,18 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
   // OAuth callback under /api/oauth/callback
   app.use("/api/oauth", authRateLimiter);
   registerOAuthRoutes(app);
+
+  // Serve uploaded images statically (MUST be before Vite/static middleware)
+  const uploadsDir = path.join(process.cwd(), "public", "uploads");
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  app.use("/uploads", express.static(uploadsDir));
+
   // File Upload Endpoint (Protegido con Rate Limit)
   app.post("/api/upload", authRateLimiter, async (req, res) => {
     try {
@@ -105,6 +114,7 @@ async function startServer() {
       createContext,
     })
   );
+
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

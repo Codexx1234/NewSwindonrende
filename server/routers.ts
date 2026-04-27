@@ -267,9 +267,9 @@ export const appRouter = router({
 
     create: adminProcedure
       .input(z.object({
-        authorName: z.string().min(2),
+        authorName: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
         authorRole: z.string().optional(),
-        content: z.string().min(10),
+        content: z.string().min(5, "El testimonio debe tener al menos 5 caracteres"),
         rating: z.number().min(1).max(5).optional(),
         isActive: z.boolean().optional(),
         displayOrder: z.number().optional(),
@@ -281,9 +281,9 @@ export const appRouter = router({
     update: adminProcedure
       .input(z.object({
         id: z.number(),
-        authorName: z.string().min(2).optional(),
+        authorName: z.string().min(2, "El nombre debe tener al menos 2 caracteres").optional(),
         authorRole: z.string().optional(),
-        content: z.string().min(10).optional(),
+        content: z.string().min(5, "El testimonio debe tener al menos 5 caracteres").optional(),
         rating: z.number().min(1).max(5).optional(),
         isActive: z.boolean().optional(),
         displayOrder: z.number().optional(),
@@ -659,8 +659,8 @@ export const appRouter = router({
 
     createFaq: adminProcedure
       .input(z.object({
-        question: z.string().min(5),
-        answer: z.string().min(10),
+        question: z.string().min(5, "La pregunta debe tener al menos 5 caracteres"),
+        answer: z.string().min(10, "La respuesta debe tener al menos 10 caracteres"),
         category: z.string().optional(),
         isActive: z.boolean().optional(),
         displayOrder: z.number().optional(),
@@ -672,8 +672,8 @@ export const appRouter = router({
     updateFaq: adminProcedure
       .input(z.object({
         id: z.number(),
-        question: z.string().min(5).optional(),
-        answer: z.string().min(10).optional(),
+        question: z.string().min(5, "La pregunta debe tener al menos 5 caracteres").optional(),
+        answer: z.string().min(10, "La respuesta debe tener al menos 10 caracteres").optional(),
         category: z.string().optional(),
         isActive: z.boolean().optional(),
         displayOrder: z.number().optional(),

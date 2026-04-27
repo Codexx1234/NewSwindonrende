@@ -1,0 +1,17 @@
+{
+  "name": "NewSwindon - Academia de Inglés",
+  "short_name": "NewSwindon",
+  "description": "Academia de inglés con 35 años de trayectoria en Carapachay, Buenos Aires. Clases para todas las edades.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1a6b6b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+

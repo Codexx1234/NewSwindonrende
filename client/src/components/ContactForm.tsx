@@ -21,13 +21,13 @@ import { useScrollAnimation } from '@/hooks/useScrollAnimation';
 import { useTracking } from '@/hooks/useTracking';
 
 const contactSchema = z.object({
-  fullName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres'),
+  fullName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(100, 'El nombre no puede exceder 100 caracteres'),
   email: z.string().email('Ingresá un email válido'),
-  phone: z.string().optional(),
+  phone: z.string().max(20, 'El teléfono no puede exceder 20 caracteres').optional(),
   age: z.string().optional(),
   currentLevel: z.string().optional(),
   courseInterest: z.string().optional(),
-  message: z.string().optional(),
+  message: z.string().max(1000, 'El mensaje no puede exceder 1000 caracteres').optional(),
   companyName: z.string().optional(),
   employeeCount: z.string().optional(),
   honeypot: z.string().max(0).optional(),
