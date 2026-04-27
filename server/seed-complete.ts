@@ -1,5 +1,6 @@
 import { getDb } from './db';
 import { users, chatbotFaqs } from '../drizzle/schema';
+import { sql } from 'drizzle-orm';
 import { hashPassword } from './passwordUtils';
 import { ENV } from './_core/env';
 
@@ -84,22 +85,22 @@ export async function seedComplete() {
 
   try {
     // 1. Seed Admin User
-    const adminEmail = ENV.initialAdminEmail;
-    const existingAdmin = await db.select().from(users).where(users.email.eq(adminEmail)).limit(1);
+    const adminEmail = ENV.initialAdminEmail || 'admin@newswindon.com';
+    const allUsers = await db.select().from(users).limit(1);
     
-    if (existingAdmin.length === 0) {
+    if (allUsers.length === 0) {
       console.log(`[Seed] Creating initial admin: ${adminEmail}`);
       await db.insert(users).values({
         openId: `admin_${Date.now()}`,
         name: 'Administrator',
         email: adminEmail,
-        password: hashPassword(ENV.initialAdminPassword),
+        password: hashPassword(ENV.initialAdminPassword || 'admin1234'),
         role: 'super_admin',
         loginMethod: 'local',
       });
       console.log('[Seed] Admin user created successfully.');
     } else {
-      console.log('[Seed] Admin user already exists, skipping.');
+      console.log('[Seed] Users already exist, skipping admin creation.');
     }
 
     // 2. Seed FAQs
@@ -112,6 +113,17 @@ export async function seedComplete() {
       console.log(`[Seed] ${initialFaqs.length} FAQs inserted successfully.`);
     } else {
       console.log('[Seed] FAQs already exist, skipping.');
+    }
+
+    // 3. Seed Initial Settings (Enable Chatbot by default)
+    const { settings } = await import('../drizzle/schema');
+    const chatbotSetting = await db.select().from(settings).where(sql`key = 'feature_chatbot'`).limit(1);
+    if (chatbotSetting.length === 0) {
+      console.log('[Seed] Enabling chatbot feature by default...');
+      await db.insert(settings).values({
+        key: 'feature_chatbot',
+        value: 'true'
+      });
     }
 
     console.log('[Seed] Database initialization completed.');
