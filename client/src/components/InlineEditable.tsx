@@ -73,7 +73,7 @@ export function InlineEditable({
 
   if (isEditing) {
     return (
-      <span className={cn('relative inline-block w-full', className)}>
+      <div className={cn('relative inline-block w-full', className)}>
         {multiline && (
           <textarea
             ref={textareaRef}
@@ -117,11 +117,12 @@ export function InlineEditable({
             <X className="w-3 h-3" />
           </button>
         </span>
+      </div>
     );
   }
 
   return (
-    <span className="relative group inline-block">
+    <div className="relative group inline-block">
       <Tag className={cn('transition-all', className)}>{content}</Tag>
       <button
         onClick={() => setIsEditing(true)}
@@ -130,6 +131,6 @@ export function InlineEditable({
       >
         <Pencil className="w-3 h-3" />
       </button>
-    </span>
+    </div>
   );
 }

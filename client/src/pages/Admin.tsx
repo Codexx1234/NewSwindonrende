@@ -287,7 +287,7 @@ function ContactsManagement() {
   const updateStatusMutation = trpc.contacts.update.useMutation({
     onSuccess: () => {
       toast.success('Estado actualizado');
-      utils.testimonials.listAll.invalidate();
+      utils.contacts.list.invalidate();
     },
   });
   const updateContactMutation = trpc.contacts.update.useMutation({
@@ -295,7 +295,7 @@ function ContactsManagement() {
       toast.success('Contacto actualizado');
       setIsEditDialogOpen(false);
       setEditingContact(null);
-      utils.testimonials.listAll.invalidate();
+      utils.contacts.list.invalidate();
     },
     onError: (error) => {
       toast.error('Error al actualizar contacto');
@@ -304,7 +304,7 @@ function ContactsManagement() {
   const deleteMutation = trpc.contacts.delete.useMutation({
     onSuccess: () => {
       toast.success('Contacto eliminado');
-      utils.testimonials.listAll.invalidate();
+      utils.contacts.list.invalidate();
     },
   });
 
@@ -1380,13 +1380,15 @@ function GalleryManagement() {
 
 // Settings Management
 function SettingsManagement() {
-  const { data: adminEmail, refetch: refetchEmail } = trpc.settings.get.useQuery({ key: 'google_admin_email' });
-  const { data: sitePhone, refetch: refetchPhone } = trpc.settings.get.useQuery({ key: 'site_phone' });
-  const { data: siteEmail, refetch: refetchSiteEmail } = trpc.settings.get.useQuery({ key: 'site_email' });
-  const { data: siteAddress, refetch: refetchAddress } = trpc.settings.get.useQuery({ key: 'site_address' });
-  const { data: siteHours, refetch: refetchHours } = trpc.settings.get.useQuery({ key: 'site_hours' });
-  const { data: featureChatbot, refetch: refetchChatbot } = trpc.settings.get.useQuery({ key: 'feature_chatbot' });
-  const { data: featureInscriptions, refetch: refetchInscriptions } = trpc.settings.get.useQuery({ key: 'feature_inscriptions' });
+  const { data: allSettings, refetch: refetchSettings } = trpc.settings.getAll.useQuery();
+  
+  const adminEmail = allSettings?.google_admin_email;
+  const sitePhone = allSettings?.site_phone;
+  const siteEmail = allSettings?.site_email;
+  const siteAddress = allSettings?.site_address;
+  const siteHours = allSettings?.site_hours;
+  const featureChatbot = allSettings?.feature_chatbot;
+  const featureInscriptions = allSettings?.feature_inscriptions;
   
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -1400,13 +1402,12 @@ function SettingsManagement() {
     if (siteEmail) setSEmail(siteEmail || '');
     if (siteAddress) setAddress(siteAddress || '');
     if (siteHours) setHours(siteHours || '');
-  }, [adminEmail, sitePhone, siteEmail, siteAddress, siteHours]);
+  }, [allSettings]);
 
   const utils = trpc.useUtils();
   const setSettingMutation = trpc.settings.set.useMutation({
-    onSuccess: (_, variables) => {
-      // Invalida la query específica que cambió
-      utils.settings.get.invalidate({ key: variables.key });
+    onSuccess: () => {
+      utils.settings.getAll.invalidate();
       toast.success('Configuración guardada correctamente');
     },
     onError: (err) => {
@@ -1448,9 +1449,7 @@ function SettingsManagement() {
     try {
       await setSettingMutation.mutateAsync({ key, value: newValue });
       toast.success('Estado de funcionalidad actualizado');
-      // Refetch específico para los switches
-      if (key === 'feature_chatbot') refetchChatbot();
-      if (key === 'feature_inscriptions') refetchInscriptions();
+      refetchSettings();
     } catch (error) {
       toast.error('Error al actualizar funcionalidad');
     }
@@ -1809,7 +1808,7 @@ function AppointmentsManagement() {
   const updateStatusMutation = trpc.appointments.updateStatus.useMutation({
     onSuccess: () => {
       toast.success('Estado de reserva actualizado');
-      utils.testimonials.listAll.invalidate();
+      utils.appointments.list.invalidate();
     },
   });
 

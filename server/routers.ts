@@ -9,7 +9,6 @@ import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import { sendEmail } from './_core/email';
-import { CalendarService } from './_core/calendar';
 import { sdk } from './_core/sdk';
 
 // Admin-only procedure
@@ -84,7 +83,12 @@ export const appRouter = router({
       password: z.string().min(6),
       role: z.enum(['admin', 'super_admin']).default('admin'),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      // Solo super_admin puede crear otros super_admin
+      if (input.role === 'super_admin' && ctx.user.role !== 'super_admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede crear otros superadmins.' });
+      }
+
       const existing = await db.getUserByEmail(input.email);
       if (existing) {
         throw new TRPCError({ code: 'CONFLICT', message: 'El email ya está registrado.' });
@@ -111,7 +115,20 @@ export const appRouter = router({
       return next({ ctx });
     })
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const targetUser = await db.getAllUsers().then(users => users.find(u => u.id === input.id));
+      if (!targetUser) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'Usuario no encontrado.' });
+      }
+      // No se puede eliminar a uno mismo
+      if (input.id === ctx.user.id) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'No podés eliminar tu propio usuario.' });
+      }
+      // Solo super_admin puede eliminar a otros super_admin
+      if (targetUser.role === 'super_admin' && ctx.user.role !== 'super_admin') {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede eliminar otros superadmins.' });
+      }
+
       await db.deleteUser(input.id);
       return { success: true };
     }),
@@ -161,8 +178,21 @@ export const appRouter = router({
           });
 
           const isEmpresa = input.contactType === "empresa";
+          // Determinar email del administrador (prioridad: settings.admin_email, settings.google_admin_email, settings.site_email, ENV.adminEmail, super_admin user, fallback)
+          let adminEmail = await db.getSetting('admin_email');
+          if (!adminEmail) adminEmail = await db.getSetting('google_admin_email');
+          if (!adminEmail) adminEmail = await db.getSetting('site_email');
+          if (!adminEmail) adminEmail = ENV.adminEmail || process.env.LADMIN_EMAIL || null;
+          if (!adminEmail) {
+            const users = await db.getAllUsers();
+            const superAdmin = users.find(u => u.role === 'super_admin') || users.find(u => u.role === 'admin');
+            if (superAdmin?.email) adminEmail = superAdmin.email;
+          }
+
+          const toEmail = adminEmail || 'admin@newswindon.com';
+
           await sendEmail({
-            to: process.env.ADMIN_EMAIL || "admin@newswindon.com",
+            to: toEmail,
             subject: `Nuevo Contacto ${isEmpresa ? "Empresarial" : "Individual"}: ${input.fullName}`,
             template: "admin-notification",
             context: {
@@ -302,154 +332,6 @@ export const appRouter = router({
       }),
   }),
 
-  // ==================== APPOINTMENT ROUTES ====================
-  appointments: router({
-    book: publicProcedure
-      .input(z.object({
-        fullName: z.string().min(2, "Nombre demasiado corto").max(100),
-        email: z.string().email("Email inválido"),
-        phone: z.string().min(8).max(20),
-        appointmentDate: z.date(),
-        appointmentType: z.enum(["entrevista_nivel", "consulta_general", "empresa"]).default("entrevista_nivel"),
-        notes: z.string().max(500).optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const date = new Date(input.appointmentDate);
-        const day = date.getDay();
-        const hour = date.getHours();
-        
-        let isWorkingHour = false;
-        if (day >= 1 && day <= 4) {
-          if (hour >= 10 && hour < 20) isWorkingHour = true;
-        }
-
-        if (!isWorkingHour) {
-          throw new TRPCError({ 
-            code: 'BAD_REQUEST', 
-            message: 'El horario seleccionado está fuera de la jornada laboral (Lunes a Jueves de 10 a 20hs).' 
-          });
-        }
-
-        if (date.getMinutes() !== 0) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: 'Las citas solo pueden agendarse en intervalos de 1 hora.'
-          });
-        }
-
-        const isAvailable = await db.checkAppointmentAvailability(date);
-        if (!isAvailable) {
-          throw new TRPCError({
-            code: 'CONFLICT',
-            message: 'El horario seleccionado ya está ocupado.'
-          });
-        }
-
-        const appointment = await db.createAppointment(input);
-        await db.trackMetric('appointmentBookings');
-        
-        await sendEmail({
-          to: input.email,
-          subject: "Confirmación de tu cita en NewSwindon",
-          template: "appointment-confirmation",
-          context: {
-            fullName: input.fullName,
-            appointmentDate: input.appointmentDate.toLocaleString('es-AR'),
-            appointmentType: input.appointmentType,
-            phone: input.phone,
-          },
-        });
-
-        await sendEmail({
-          to: process.env.ADMIN_EMAIL || "admin@newswindon.com",
-          subject: `Nueva Cita Agendada: ${input.fullName}`,
-          template: "admin-notification",
-          context: {
-            fullName: input.fullName,
-            email: input.email,
-            phone: input.phone,
-            contactType: "Cita / Reserva",
-            message: `Tipo de cita: ${input.appointmentType}. Fecha: ${input.appointmentDate.toLocaleString('es-AR')}. Notas: ${input.notes || "Sin notas"}`,
-          },
-        });
-
-        await CalendarService.createEvent({
-          fullName: input.fullName,
-          email: input.email,
-          phone: input.phone,
-          appointmentType: input.appointmentType,
-          date: input.appointmentDate,
-          hour: `${input.appointmentDate.getHours()}:00`,
-          appointmentId: appointment.id,
-        });
-
-        return { success: true, appointment };
-      }),
-
-    list: adminProcedure.query(async () => {
-      return await db.getAllAppointments();
-    }),
-
-    updateStatus: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        status: z.enum(["pendiente", "confirmada", "cancelada", "completada"]),
-      }))
-      .mutation(async ({ input, ctx }) => {
-        const appointment = await db.getAppointmentById(input.id);
-        if (!appointment) {
-          throw new TRPCError({ code: 'NOT_FOUND', message: 'Cita no encontrada' });
-        }
-
-        await db.updateAppointment(input.id, { status: input.status });
-
-        await db.createAuditLog({
-          userId: ctx.user.id,
-          action: 'UPDATE_APPOINTMENT_STATUS',
-          entityType: 'appointment',
-          entityId: input.id,
-          details: `Status changed to ${input.status}`,
-          ipAddress: ctx.req.ip,
-        });
-
-        if (input.status === 'cancelada') {
-          await CalendarService.deleteEvent(input.id, (appointment as any).googleCalendarEventId);
-          await sendEmail({
-            to: appointment.email,
-            subject: "Tu cita en NewSwindon ha sido cancelada",
-            template: "appointment-confirmation", // Fallback or specific cancellation template
-            context: {
-              fullName: appointment.fullName,
-              isCancellation: true
-            }
-          });
-        }
-
-        return { success: true };
-      }),
-
-    delete: adminProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input, ctx }) => {
-        const appointment = await db.getAppointmentById(input.id);
-        if (!appointment) {
-          throw new TRPCError({ code: 'NOT_FOUND', message: 'Cita no encontrada' });
-        }
-
-        await db.deleteAppointment(input.id);
-        
-        await db.createAuditLog({
-          userId: ctx.user.id,
-          action: 'DELETE_APPOINTMENT',
-          entityType: 'appointment',
-          entityId: input.id,
-          ipAddress: ctx.req.ip,
-        });
-
-        return { success: true };
-      }),
-  }),
-
   // ==================== GALLERY ROUTES ====================
   gallery: router({
     list: publicProcedure.query(async () => {
@@ -499,6 +381,16 @@ export const appRouter = router({
       .input(z.object({ key: z.string() }))
       .query(async ({ input }) => {
         return await db.getSetting(input.key);
+      }),
+
+    getAll: publicProcedure
+      .query(async () => {
+        const settings = await db.getAllSettings();
+        const result: Record<string, string> = {};
+        for (const s of settings) {
+          result[s.key] = s.value;
+        }
+        return result;
       }),
 
     set: adminProcedure

@@ -1,42 +1,54 @@
-<h1>Nueva Consulta Recibida</h1>
-<p>Se ha recibido un nuevo formulario de contacto desde el sitio web. Aquí están los detalles del interesado:</p>
+<h1 style="margin-top:0; color: #004a99;">Nuevo contacto: {{fullName}}</h1>
+<p style="color:#666;">Se ha recibido un nuevo formulario de contacto desde el sitio web. A continuación los detalles:</p>
 
-<table class="data-table">
-    <tr>
-        <td class="label">Nombre</td>
-        <td class="value">{{fullName}}</td>
-    </tr>
-    <tr>
-        <td class="label">Email</td>
-        <td class="value"><a href="mailto:{{email}}">{{email}}</a></td>
-    </tr>
-    <tr>
-        <td class="label">Teléfono</td>
-        <td class="value">{{phone}}</td>
-    </tr>
-    <tr>
-        <td class="label">Tipo</td>
-        <td class="value">{{contactType}}</td>
-    </tr>
-    {{#if companyName}}
-    <tr>
-        <td class="label">Empresa</td>
-        <td class="value">{{companyName}}</td>
-    </tr>
-    {{/if}}
-    {{#if courseInterest}}
-    <tr>
-        <td class="label">Interés</td>
-        <td class="value">{{courseInterest}}</td>
-    </tr>
-    {{/if}}
-    <tr>
-        <td class="label">Mensaje</td>
-        <td class="value">{{message}}</td>
-    </tr>
-</table>
-
-<div style="text-align: center; margin-top: 30px;">
-    <a href="mailto:{{email}}" class="button">Responder por Email</a>
-    <a href="https://wa.me/{{phone}}" class="button" style="background-color: #25d366; margin-left: 10px;">WhatsApp</a>
+<div style="background-color:#f9fafb; padding:18px; border-radius:8px; margin:18px 0;">
+    <table class="data-table">
+        <tr>
+            <td class="label">Nombre</td>
+            <td class="value">{{fullName}}</td>
+        </tr>
+        <tr>
+            <td class="label">Email</td>
+            <td class="value"><a href="mailto:{{email}}">{{email}}</a></td>
+        </tr>
+        <tr>
+            <td class="label">Teléfono</td>
+            <td class="value">{{phone}}</td>
+        </tr>
+        <tr>
+            <td class="label">Tipo</td>
+            <td class="value">{{contactType}}</td>
+        </tr>
+        {{#if companyName}}
+        <tr>
+            <td class="label">Empresa</td>
+            <td class="value">{{companyName}}</td>
+        </tr>
+        {{/if}}
+        {{#if employeeCount}}
+        <tr>
+            <td class="label">Cantidad</td>
+            <td class="value">{{employeeCount}}</td>
+        </tr>
+        {{/if}}
+        {{#if courseInterest}}
+        <tr>
+            <td class="label">Interés</td>
+            <td class="value">{{courseInterest}}</td>
+        </tr>
+        {{/if}}
+        <tr>
+            <td class="label">Mensaje</td>
+            <td class="value">{{message}}</td>
+        </tr>
+    </table>
 </div>
+
+<div style="text-align:center; margin-top:16px;">
+    <a href="mailto:{{email}}" class="button">Responder por Email</a>
+    {{#if phone}}
+        <a href="https://wa.me/{{phone}}" class="button" style="background-color:#25d366; margin-left:10px;">WhatsApp</a>
+    {{/if}}
+</div>
+
+<p style="color:#888; font-size:13px; margin-top:18px;">Recibido desde: formulario web</p>
