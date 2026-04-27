@@ -1,21 +1,13 @@
 # Robots.txt for NewSwindon - Academia de Inglés
 # https://newswindon.com
 
+# Global rules
 User-agent: *
-Allow: /
-
-# Sitemap location
-Sitemap: https://newswindon.com/sitemap.xml
-
-# Crawl-delay for respectful crawling
-Crawl-delay: 1
-
-# Disallow admin and API routes
 Disallow: /admin
 Disallow: /api/
 Disallow: /_*
 
-# Allow important resources
+Allow: /
 Allow: /assets/
 Allow: /*.js$
 Allow: /*.css$
@@ -23,6 +15,11 @@ Allow: /*.png$
 Allow: /*.jpg$
 Allow: /*.svg$
 Allow: /*.webp$
+
+Crawl-delay: 1
+
+Host: https://newswindon.com
+Sitemap: https://newswindon.com/sitemap.xml
 
 # Google specific
 User-agent: Googlebot
@@ -43,3 +40,4 @@ Disallow: /
 
 User-agent: MJ12bot
 Disallow: /
+

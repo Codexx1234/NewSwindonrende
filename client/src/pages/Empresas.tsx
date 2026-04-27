@@ -316,7 +316,7 @@ function ContactSection() {
               ].map(({ href, icon: Icon, label, value }) => (
                 <motion.a key={label} href={href} whileHover={{ x: 4 }}
                   className="flex items-center gap-4 p-4 rounded-xl bg-card border hover:border-primary/40 transition-colors group">
-                  <div className="icon-container group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <div className="icon-container">
                     <Icon className="w-5 h-5" />
                   </div>
                   <div>

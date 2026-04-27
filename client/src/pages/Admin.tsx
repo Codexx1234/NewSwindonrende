@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/_core/hooks/useAuth';
 import { getLoginUrl } from '@/const';
@@ -685,6 +686,10 @@ function TestimonialsManagement() {
       toast.error('Por favor completa los campos obligatorios');
       return;
     }
+    if (formData.content.length < 5) {
+      toast.error('El testimonio debe tener al menos 5 caracteres');
+      return;
+    }
     if (editingTestimonial) {
       updateMutation.mutate({ id: editingTestimonial.id, ...formData });
     } else {
@@ -922,6 +927,14 @@ function ChatbotManagement() {
   const handleSubmit = () => {
     if (!formData.question || !formData.answer) {
       toast.error('Por favor completa los campos obligatorios');
+      return;
+    }
+    if (formData.question.length < 5) {
+      toast.error('La pregunta debe tener al menos 5 caracteres');
+      return;
+    }
+    if (formData.answer.length < 10) {
+      toast.error('La respuesta debe tener al menos 10 caracteres');
       return;
     }
     if (editingFaq) {
