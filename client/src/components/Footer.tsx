@@ -1,97 +1,108 @@
-import { Link } from 'wouter';
-import { Phone, Mail, MapPin, Clock, Facebook, Instagram, Linkedin } from 'lucide-react';
-import { trpc } from '@/lib/trpc';
+import { Link } from "wouter";
+import {
+  BookMarked,
+  Clock3,
+  Facebook,
+  Instagram,
+  Linkedin,
+  Mail,
+  MapPin,
+  Phone,
+  Sparkles,
+} from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 export function Footer() {
-  const { data: phone } = trpc.settings.get.useQuery({ key: 'site_phone' });
-  const { data: email } = trpc.settings.get.useQuery({ key: 'site_email' });
-  const { data: address } = trpc.settings.get.useQuery({ key: 'site_address' });
-  const { data: hours } = trpc.settings.get.useQuery({ key: 'site_hours' });
-  
-  const displayPhone = phone || '15 3070-7350';
-  const displayEmail = email || 'swindoncollege2@gmail.com';
-  const displayAddress = address || 'Carapachay, Buenos Aires, Argentina';
-  const displayHours = hours || 'Lunes a Viernes: 9:00 - 21:00';
+  const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
+  const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
+  const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
+  const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
+
+  const displayPhone = phone || "15 3070-7350";
+  const displayEmail = email || "swindoncollege2@gmail.com";
+  const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
+  const displayHours = hours || "Lunes a Viernes: 9:00 - 21:00";
   const currentYear = new Date().getFullYear();
 
   const handleNavClick = (href: string) => {
-    if (href.startsWith('/#')) {
-      const elementId = href.substring(2);
-      const element = document.getElementById(elementId);
-      if (element) {
-        element.scrollIntoView({ behavior: 'smooth' });
-      }
+    if (!href.startsWith("/#")) return;
+
+    const elementId = href.substring(2);
+    const element = document.getElementById(elementId);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+      return;
     }
+
+    window.setTimeout(() => {
+      const delayedElement = document.getElementById(elementId);
+      if (delayedElement) {
+        delayedElement.scrollIntoView({ behavior: "smooth" });
+      }
+    }, 220);
   };
 
   return (
-    <footer className="bg-foreground text-background">
-      {/* Main Footer */}
+    <footer className="mt-10 overflow-hidden bg-[#102235] text-white">
       <div className="container py-12 md:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
-          {/* Brand Column */}
-          <div className="lg:col-span-1">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-xl">N</span>
+        <div className="grid gap-10 lg:grid-cols-[1.2fr_0.85fr_0.85fr_1fr]">
+          <div>
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-amber-300">
+                <BookMarked className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="font-bold text-xl">NewSwindon</h3>
-                <p className="text-sm text-background/70">Academia de Inglés</p>
+                <h3 className="text-2xl text-white">NewSwindon</h3>
+                <p className="text-xs uppercase tracking-[0.18em] text-white/55">
+                  English Academy
+                </p>
               </div>
             </div>
-            <p className="text-background/80 text-sm leading-relaxed mb-4">
-              35 años formando estudiantes de todas las edades. Especialistas en preparación 
-              para exámenes Cambridge y capacitación empresarial.
+
+            <p className="mt-5 max-w-md text-sm leading-7 text-white/70">
+              Una identidad mas academica, mas clara y mejor ordenada para contar la misma propuesta educativa con mas presencia visual.
             </p>
-            <div className="flex gap-3">
-              <a 
-                href="https://facebook.com/newswindon" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-background/10 flex items-center justify-center hover:bg-primary transition-colors"
-                aria-label="Facebook"
-              >
-                <Facebook className="w-5 h-5" />
-              </a>
-              <a 
-                href="https://instagram.com/newswindon" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-background/10 flex items-center justify-center hover:bg-primary transition-colors"
-                aria-label="Instagram"
-              >
-                <Instagram className="w-5 h-5" />
-              </a>
-              <a 
-                href="https://linkedin.com/company/newswindon" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-background/10 flex items-center justify-center hover:bg-primary transition-colors"
-                aria-label="LinkedIn"
-              >
-                <Linkedin className="w-5 h-5" />
-              </a>
+
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/80">
+              <Sparkles className="h-4 w-4 text-amber-300" />
+              35 anos acompanando trayectorias
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              {[
+                { href: "https://facebook.com/newswindon", icon: Facebook, label: "Facebook" },
+                { href: "https://instagram.com/newswindon", icon: Instagram, label: "Instagram" },
+                { href: "https://linkedin.com/company/newswindon", icon: Linkedin, label: "LinkedIn" },
+              ].map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={item.label}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white/80 transition-colors hover:bg-[var(--accent)] hover:text-white"
+                >
+                  <item.icon className="h-4 w-4" />
+                </a>
+              ))}
             </div>
           </div>
 
-          {/* Quick Links */}
           <div>
-            <h4 className="font-semibold text-lg mb-4">Enlaces Rápidos</h4>
-            <ul className="space-y-3">
+            <h4 className="text-lg text-white">Navegacion</h4>
+            <ul className="mt-4 space-y-3 text-sm text-white/70">
               {[
-                { href: '/', label: 'Inicio' },
-                { href: '/#cursos', label: 'Cursos' },
-                { href: '/#nosotros', label: 'Nosotros' },
-                { href: '/empresas', label: 'Empresas' },
-                { href: '/#testimonios', label: 'Testimonios' },
-                { href: '/#contacto', label: 'Contacto' },
+                { href: "/", label: "Inicio" },
+                { href: "/#cursos", label: "Programas" },
+                { href: "/#nosotros", label: "Metodo" },
+                { href: "/empresas", label: "Empresas" },
+                { href: "/#contacto", label: "Contacto" },
               ].map((link) => (
                 <li key={link.href}>
-                  <Link 
+                  <Link
                     href={link.href}
                     onClick={() => handleNavClick(link.href)}
-                    className="text-background/80 hover:text-primary transition-colors text-sm"
+                    className="transition-colors hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -100,64 +111,51 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Services */}
           <div>
-            <h4 className="font-semibold text-lg mb-4">Nuestros Cursos</h4>
-            <ul className="space-y-3 text-sm text-background/80">
-              <li>Inglés para Niños (desde 3 años)</li>
-              <li>Inglés para Jóvenes y Adultos</li>
-              <li>Preparación Cambridge (FCE, CPE)</li>
-              <li>Taller de Conversación</li>
-              <li>Ingreso a Profesorado</li>
-              <li>Capacitación Empresarial</li>
+            <h4 className="text-lg text-white">Propuesta</h4>
+            <ul className="mt-4 space-y-3 text-sm text-white/70">
+              <li>Ingles para ninos, jovenes y adultos</li>
+              <li>Preparacion Cambridge</li>
+              <li>Talleres de conversacion</li>
+              <li>Ingreso a profesorados</li>
+              <li>Capacitacion empresarial</li>
             </ul>
           </div>
 
-          {/* Contact Info */}
           <div>
-            <h4 className="font-semibold text-lg mb-4">Contacto</h4>
-            <ul className="space-y-4">
-              <li>
-                <a 
-                  href={`tel:${displayPhone.replace(/\s/g, '')}`} 
-                  className="flex items-start gap-3 text-background/80 hover:text-primary transition-colors"
-                >
-                  <Phone className="w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{displayPhone}</span>
+            <h4 className="text-lg text-white">Contacto</h4>
+            <ul className="mt-4 space-y-4 text-sm text-white/70">
+              <li className="flex items-start gap-3">
+                <Phone className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-300" />
+                <a href={`tel:${displayPhone.replace(/\s/g, "")}`} className="hover:text-white">
+                  {displayPhone}
                 </a>
               </li>
-              <li>
-                <a 
-                  href={`mailto:${displayEmail}`} 
-                  className="flex items-start gap-3 text-background/80 hover:text-primary transition-colors"
-                >
-                  <Mail className="w-5 h-5 mt-0.5 flex-shrink-0" />
-                  <span className="text-sm">{displayEmail}</span>
+              <li className="flex items-start gap-3">
+                <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-300" />
+                <a href={`mailto:${displayEmail}`} className="hover:text-white">
+                  {displayEmail}
                 </a>
               </li>
-              <li className="flex items-start gap-3 text-background/80">
-                <MapPin className="w-5 h-5 mt-0.5 flex-shrink-0" />
-                <span className="text-sm">{displayAddress}</span>
+              <li className="flex items-start gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-300" />
+                <span>{displayAddress}</span>
               </li>
-              <li className="flex items-start gap-3 text-background/80">
-                <Clock className="w-5 h-5 mt-0.5 flex-shrink-0" />
-                <span className="text-sm">{displayHours}</span>
+              <li className="flex items-start gap-3">
+                <Clock3 className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-300" />
+                <span>{displayHours}</span>
               </li>
             </ul>
           </div>
         </div>
       </div>
 
-      {/* Bottom Bar */}
-      <div className="border-t border-background/10">
-        <div className="container py-6">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-background/60">
-            <p>© {currentYear} NewSwindon - Academia de Inglés. Todos los derechos reservados.</p>
-            <div className="flex gap-6">
-              <span>Sin matrícula</span>
-              <span>•</span>
-              <span>Sin derecho de examen</span>
-            </div>
+      <div className="border-t border-white/10">
+        <div className="container flex flex-col gap-3 py-5 text-sm text-white/55 md:flex-row md:items-center md:justify-between">
+          <p>© {currentYear} NewSwindon. Todos los derechos reservados.</p>
+          <div className="flex gap-4">
+            <span>Sin matricula</span>
+            <span>Sin derecho de examen</span>
           </div>
         </div>
       </div>
