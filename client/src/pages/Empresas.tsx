@@ -188,7 +188,7 @@ function EmpresasHero() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-slate-950/40 text-white backdrop-blur-md">
+            <span className="section-kicker border-white/18 bg-slate-950/52 text-white backdrop-blur-md">
               <Building2 className="h-4 w-4 text-amber-200" />
               Formación para empresas
             </span>
@@ -221,7 +221,7 @@ function EmpresasHero() {
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-white/18 bg-slate-950/48 px-4 py-3 backdrop-blur-md"
+                  className="rounded-2xl border border-white/20 bg-slate-950/58 px-4 py-3 backdrop-blur-md"
                 >
                   {item}
                 </div>
@@ -287,11 +287,11 @@ function ServicesSection() {
             Programas
           </span>
           <h2 className="mt-4 text-3xl text-slate-900 md:text-5xl">
-            Formación para empresas, más escaneable y más clara
+            Formación en inglés pensada para necesidades reales de trabajo
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
-            La propuesta se organiza en bloques concretos para que cada empresa identifique
-            rápido qué necesita, qué incluye y cómo se sostiene.
+            Cada programa parte del uso real del idioma dentro de la empresa y se adapta al
+            sector, al rol y a los objetivos de cada equipo.
           </p>
         </div>
 
@@ -300,7 +300,7 @@ function ServicesSection() {
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="section-shell relative overflow-hidden border-slate-900/5 bg-gradient-to-br from-[#102235] via-[#17324d] to-[#224b72] p-5 text-white md:p-6"
+            className="section-shell relative overflow-hidden border-slate-900/5 bg-[linear-gradient(160deg,#0d2236_0%,#163552_52%,#1f4f79_100%)] p-5 text-white md:p-6"
           >
             <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-amber-300/15 blur-3xl" />
             <div className="absolute -bottom-10 left-[-20px] h-36 w-36 rounded-full bg-sky-300/10 blur-3xl" />
@@ -319,7 +319,7 @@ function ServicesSection() {
                   <featuredProgram.icon className="h-6 w-6" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-300">
+                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-200">
                     {featuredProgram.eyebrow}
                   </p>
                   <h3 className="mt-2 text-3xl font-bold text-white md:text-4xl">
@@ -336,10 +336,10 @@ function ServicesSection() {
                 {featuredProgram.bullets.map((bullet) => (
                   <div
                     key={bullet}
-                    className="flex items-start gap-3 rounded-2xl border border-white/12 bg-slate-950/28 px-4 py-2.5 backdrop-blur-sm"
+                    className="flex items-start gap-3 rounded-2xl border border-white/14 bg-slate-950/46 px-4 py-2.5 backdrop-blur-sm"
                   >
                     <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
-                    <p className="mb-0 text-sm text-white/95">{bullet}</p>
+                    <p className="mb-0 text-sm text-white">{bullet}</p>
                   </div>
                 ))}
               </div>
@@ -489,28 +489,28 @@ function ProcessSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section className="page-band py-12 md:py-14">
+    <section className="page-band py-10 md:py-12">
       <div className="container">
-        <div ref={ref} className={cn("mb-8 max-w-3xl fade-in-up", isVisible && "visible")}>
+        <div ref={ref} className={cn("mb-6 max-w-3xl fade-in-up", isVisible && "visible")}>
           <span className="section-kicker">
             <TrendingUp className="h-4 w-4" />
             Implementación
           </span>
           <h2 className="mt-4 text-3xl text-slate-900 md:text-5xl">
-            Un proceso corto, claro y fácil de seguir
+            Un proceso claro para implementar la capacitación con orden
           </h2>
           <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
-            Reemplazamos la lógica de timeline por una grilla compacta de cuatro pasos para
-            que el recorrido se lea rápido también en mobile.
+            Relevamos la necesidad, definimos el alcance y sostenemos el seguimiento para que
+            el programa pueda ponerse en marcha sin fricción innecesaria.
           </p>
         </div>
 
-        <div className="mb-5 grid gap-3 md:grid-cols-4">
+        <div className="mb-4 grid gap-3 md:grid-cols-4">
           {[
-            "Un interlocutor claro desde el inicio",
-            "Objetivos definidos antes de comenzar",
-            "Clases alineadas al contexto real",
-            "Reportes y ajustes durante el recorrido",
+            "Relevamiento inicial con foco en la necesidad real",
+            "Propuesta definida antes de empezar",
+            "Implementación alineada a la operación del equipo",
+            "Seguimiento con devoluciones útiles",
           ].map((item) => (
             <div
               key={item}
@@ -521,7 +521,7 @@ function ProcessSection() {
           ))}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {process.map((item, index) => (
             <motion.article
               key={item.step}
@@ -529,7 +529,7 @@ function ProcessSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.08 }}
-              className="section-shell p-5 md:p-6"
+              className="section-shell p-4 md:p-5"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-lg shadow-slate-900/10">
@@ -540,12 +540,12 @@ function ProcessSection() {
                 </span>
               </div>
 
-              <span className="mt-5 inline-flex text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
+              <span className="mt-4 inline-flex text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
                 {item.phase}
               </span>
               <h3 className="mt-3 text-2xl text-slate-900">{item.title}</h3>
-              <p className="mt-3 text-sm leading-7 text-slate-700">{item.description}</p>
-              <div className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/92 px-4 py-3 text-sm font-semibold text-amber-900">
+              <p className="mt-3 text-sm leading-6 text-slate-700">{item.description}</p>
+              <div className="mt-4 rounded-2xl border border-amber-200/80 bg-amber-50/92 px-4 py-3 text-sm font-semibold text-amber-900">
                 {item.outcome}
               </div>
             </motion.article>
@@ -567,11 +567,11 @@ function ContactSection() {
   const displayHours = hours || "Lunes a Viernes: 9:00 - 20:00";
 
   return (
-    <section id="contacto-empresas" className="page-band py-12 md:py-14">
+    <section id="contacto-empresas" className="page-band py-10 md:py-12">
       <div className="container">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell h-full p-6 md:p-7">
+            <div className="section-shell h-full p-5 md:p-6">
               <span className="section-kicker">
                 <Mail className="h-4 w-4" />
                 Conversemos
@@ -584,7 +584,7 @@ function ContactSection() {
                 objetivos, modalidad y alcance del programa.
               </p>
 
-              <div className="mt-7 space-y-4">
+              <div className="mt-6 space-y-3">
                 {[
                   {
                     href: `tel:${displayPhone.replace(/\s/g, "")}`,
