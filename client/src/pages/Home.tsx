@@ -294,11 +294,16 @@ function LearningPathways() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.12 });
 
   return (
-    <section id="cursos" className="page-band py-20 md:py-24">
-      <div className="container">
+    <section id="cursos" className="page-band py-20 md:py-24 relative overflow-hidden">
+      {/* Decorative elements */}
+      <div className="deco-circle deco-circle-1" />
+      <div className="deco-circle deco-circle-2" />
+      <div className="deco-circle deco-circle-3" />
+      
+      <div className="container relative z-10">
         <div
           ref={ref}
-          className={cn("mb-12 max-w-3xl fade-in-up", isVisible && "visible")}
+          className={cn("mb-16 max-w-3xl fade-in-up text-center mx-auto", isVisible && "visible")}
         >
           <span className="section-kicker">
             <BookOpen className="h-4 w-4" />
@@ -307,30 +312,81 @@ function LearningPathways() {
           <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
             Trayectos por etapa: desde primeros pasos hasta certificaciones
           </h2>
-          <p className="mt-5 max-w-2xl text-lg text-slate-600">
+          <p className="mt-5 max-w-2xl text-lg text-slate-600 mx-auto">
             Programas diseñados por edad y objetivo: comenzá desde nivel inicial, fortalecé tu comunicación o preparate para exámenes internacionales.
           </p>
         </div>
 
+        {/* Featured course - larger, centered */}
+        <div className="mb-12">
+          <motion.article
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="course-card max-w-4xl mx-auto p-8 md:p-10 relative overflow-hidden"
+          >
+            <div className="absolute top-0 right-0 w-64 h-64 opacity-10">
+              <img
+                src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=400&q=80"
+                alt=""
+                className="w-full h-full object-cover rounded-bl-full"
+              />
+            </div>
+            <div className="relative z-10">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1e3a5f] to-[#0f3460] text-white shadow-lg">
+                  <BookOpen className="h-8 w-8" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#1e3a5f]">
+                    Adolescentes y adultos
+                  </p>
+                  <h3 className="text-3xl font-bold text-slate-900">Inglés General</h3>
+                </div>
+              </div>
+              <p className="mt-6 text-lg text-slate-700 max-w-2xl">
+                Cursos para jóvenes y adultos de todos los niveles, con enfoque comunicativo y práctico. Desarrollá las cuatro habilidades: speaking, listening, reading y writing.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                {["Todos los niveles", "Enfoque comunicativo", "Horarios flexibles"].map((chip) => (
+                  <span
+                    key={chip}
+                    className="rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700"
+                  >
+                    {chip}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </motion.article>
+        </div>
+
+        {/* Other courses in a staggered grid */}
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {learningTracks.map((track, index) => (
+          {learningTracks.filter(t => t.title !== "Inglés General").map((track, index) => (
             <motion.article
               key={track.title}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.07 }}
-              className="course-card overflow-hidden"
+              transition={{ delay: index * 0.08 }}
+              className="course-card group"
             >
-              <div className={cn("inline-flex rounded-2xl bg-gradient-to-r p-[1px]", track.accent)}>
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white">
-                  <track.icon className="h-6 w-6 text-[var(--primary)]" />
+              <div className="relative">
+                <div className={cn("inline-flex rounded-2xl bg-gradient-to-r p-[1px]", track.accent)}>
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white">
+                    <track.icon className="h-6 w-6 text-[var(--primary)]" />
+                  </div>
                 </div>
+                {/* Decorative corner accent */}
+                <div className={cn("absolute -top-1 -right-1 w-8 h-8 rounded-full opacity-20 bg-gradient-to-br", track.accent)} />
               </div>
               <p className="mt-5 text-sm font-semibold uppercase tracking-[0.16em] text-slate-600">
                 {track.audience}
               </p>
-              <h3 className="mt-2 text-2xl text-slate-900">{track.title}</h3>
+              <h3 className="mt-2 text-2xl text-slate-900 group-hover:text-[var(--accent)] transition-colors">
+                {track.title}
+              </h3>
               <p className="mt-3 text-slate-700">{track.description}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 {track.chips.map((chip) => (
