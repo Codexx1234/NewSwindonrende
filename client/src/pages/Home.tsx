@@ -31,63 +31,63 @@ const heroImage =
 const learningTracks = [
   {
     icon: Users,
-    title: "Primeros pasos",
+    title: "Inglés para Niños",
     audience: "Infancias y preadolescentes",
     description:
-      "Aprendizaje ludico, grupos chicos y acompanamiento cercano para que hablar ingles se vuelva natural desde el inicio.",
-    chips: ["Desde 3 años", "Juegos y proyectos", "Ritmo acompanado"],
+      "Desde los 3 años, con metodología lúdica y grupos reducidos para un aprendizaje natural y divertido.",
+    chips: ["Desde 3 años", "Metodología lúdica", "Grupos reducidos"],
     accent: "from-sky-500 to-cyan-500",
     soft: "bg-sky-50 text-sky-700 border-sky-200",
   },
   {
     icon: BookOpen,
-    title: "Trayecto academico",
+    title: "Inglés General",
     audience: "Adolescentes y adultos",
     description:
-      "Cursos generales con foco en comunicacion, comprension y seguridad real para estudiar, viajar y trabajar.",
-    chips: ["Todos los niveles", "Metodo comunicativo", "Horarios flexibles"],
-    accent: "from-[#17324d] to-[#31557b]",
-    soft: "bg-slate-100 text-slate-700 border-slate-200",
+      "Cursos para jóvenes y adultos de todos los niveles, con enfoque comunicativo y práctico.",
+    chips: ["Todos los niveles", "Enfoque comunicativo", "Horarios flexibles"],
+    accent: "from-[#1e3a5f] to-[#0f3460]",
+    soft: "bg-blue-50 text-blue-700 border-blue-200",
   },
   {
     icon: Award,
-    title: "Metas certificadas",
+    title: "Exámenes Cambridge",
     audience: "Cambridge y profesorados",
     description:
-      "Preparacion orientada a objetivos concretos, con seguimiento docente y herramientas pensadas para rendir con confianza.",
-    chips: ["FCE y CPE", "Ingreso a profesorados", "Seguimiento personalizado"],
+      "Preparación intensiva para First Certificate (FCE) y Proficiency (CPE) con alto índice de aprobación.",
+    chips: ["First Certificate", "Proficiency", "95% aprobación"],
     accent: "from-amber-500 to-orange-500",
     soft: "bg-amber-50 text-amber-700 border-amber-200",
   },
   {
     icon: MessageSquare,
-    title: "Fluidez aplicada",
+    title: "Taller de Conversación",
     audience: "Conversacion y practica real",
     description:
-      "Espacios para ganar soltura, vocabulario y confianza a traves de situaciones actuales y expresion activa.",
-    chips: ["Speaking intensivo", "Grupos reducidos", "Temas actuales"],
+      "Práctica intensiva para ganar fluidez y confianza al hablar inglés en contextos reales.",
+    chips: ["Práctica intensiva", "Grupos pequeños", "Temas actuales"],
     accent: "from-rose-500 to-orange-400",
     soft: "bg-rose-50 text-rose-700 border-rose-200",
   },
   {
-    icon: Building2,
-    title: "Formacion para empresas",
-    audience: "Equipos y profesionales",
+    icon: GraduationCap,
+    title: "Ingreso a Profesorado",
+    audience: "Cambridge y profesorados",
     description:
-      "Capacitacion in-company y programas a medida para quienes necesitan ingles con impacto laboral real.",
-    chips: ["Business English", "Planes a medida", "Resultados medibles"],
-    accent: "from-emerald-500 to-teal-500",
-    soft: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  },
-  {
-    icon: Globe,
-    title: "Recursos y apoyo",
-    audience: "Aula expandida",
-    description:
-      "Material multimedial, apoyo adicional y una propuesta que combina calidez humana con herramientas actuales.",
-    chips: ["Campus y recursos", "Acompaniamiento", "Practica extra"],
+      "Preparación completa para el ingreso a carreras de profesorado y traductorado de inglés.",
+    chips: ["Profesorado", "Traductorado", "Preparación integral"],
     accent: "from-violet-500 to-fuchsia-500",
     soft: "bg-violet-50 text-violet-700 border-violet-200",
+  },
+  {
+    icon: Building2,
+    title: "Inglés Corporativo",
+    audience: "Equipos y profesionales",
+    description:
+      "Programas personalizados para empresas. Más de 30 años de experiencia in-company.",
+    chips: ["In-company", "A medida", "30+ años"],
+    accent: "from-emerald-500 to-teal-500",
+    soft: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
 ];
 
@@ -218,27 +218,27 @@ function HeroSection() {
           >
             <div className="absolute right-0 top-0 h-28 w-28 rounded-full bg-amber-300/20 blur-3xl" />
             <div className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-sky-300/10 blur-2xl" />
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-600">
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-700">
               NewSwindon
             </p>
-            <h2 className="mt-3 text-3xl text-slate-900">Senales de confianza</h2>
+            <h2 className="mt-3 text-3xl text-slate-900">Señales de confianza</h2>
             <div className="mt-6 grid grid-cols-2 gap-4">
                 {[
                   ["35+", "años de trayectoria"],
                   ["1000+", "estudiantes formados"],
-                  ["50+", "empresas acompanadas"],
-                  ["4.9", "valoracion promedio"],
+                  ["50+", "empresas acompañadas"],
+                  ["4.9", "valoración promedio"],
                 ].map(([value, label]) => (
                 <div
                   key={label}
                   className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-5"
                 >
                   <div className="text-3xl font-extrabold text-amber-300">{value}</div>
-                    <div className="mt-1 text-sm text-slate-700">{label}</div>
+                    <div className="mt-1 text-sm text-slate-600 font-medium">{label}</div>
                 </div>
               ))}
             </div>
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-6 text-slate-700">
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-6 text-slate-800">
               Sin matrícula. Evaluaciones internas sin costo. Un enfoque que pone la experiencia educativa y el progreso del alumno al frente.
             </div>
           </motion.div>
@@ -336,11 +336,11 @@ function LearningPathways() {
                   <track.icon className="h-6 w-6 text-[var(--primary)]" />
                 </div>
               </div>
-              <p className="mt-5 text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <p className="mt-5 text-sm font-semibold uppercase tracking-[0.16em] text-slate-600">
                 {track.audience}
               </p>
               <h3 className="mt-2 text-2xl text-slate-900">{track.title}</h3>
-              <p className="mt-3 text-slate-600">{track.description}</p>
+              <p className="mt-3 text-slate-700">{track.description}</p>
               <div className="mt-5 flex flex-wrap gap-2">
                 {track.chips.map((chip) => (
                   <span
@@ -504,7 +504,7 @@ function BenefitsSection() {
                 <benefit.icon className="h-5 w-5" />
               </div>
               <h3 className="mt-5 text-2xl text-slate-900">{benefit.title}</h3>
-              <p className="mt-3 text-slate-600">{benefit.description}</p>
+              <p className="mt-3 text-slate-700">{benefit.description}</p>
             </motion.div>
           ))}
         </div>
@@ -528,7 +528,7 @@ function EmpresasCTA() {
         >
           <div className="grid gap-8 px-6 py-8 md:px-10 md:py-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
             <div>
-              <span className="section-kicker border-white/15 bg-white/10 text-slate-900">
+              <span className="section-kicker border-white/15 bg-white/10 text-white">
                 <Building2 className="h-4 w-4 text-amber-300" />
                 Empresas
               </span>
@@ -545,7 +545,7 @@ function EmpresasCTA() {
                 {[
                   ["50+", "empresas"],
                   ["500+", "profesionales"],
-                  ["30+", "años de relacion"],
+                  ["30+", "años de relación"],
                   ["100%", "programas a medida"],
                 ].map(([value, label]) => (
                   <div
@@ -553,7 +553,7 @@ function EmpresasCTA() {
                     className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-center"
                   >
                     <div className="text-2xl font-extrabold text-amber-300">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-200/80">
+                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-700 font-medium">
                       {label}
                     </div>
                   </div>

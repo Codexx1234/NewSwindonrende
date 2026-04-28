@@ -31,7 +31,7 @@ const services = [
     icon: Briefcase,
     title: "Business English",
     description:
-      "Entrenamiento para reuniones, presentaciones, negociacion y comunicacion profesional.",
+      "Entrenamiento para reuniones, presentaciones, negociaciones y comunicación profesional.",
   },
   {
     icon: Globe,
@@ -43,23 +43,23 @@ const services = [
     icon: Users,
     title: "Clases grupales",
     description:
-      "Equipos pequenos, objetivos comunes y dinamica de clase sostenida.",
+      "Equipos pequeños, objetivos comunes y dinámica de clase sostenida.",
   },
   {
     icon: Target,
     title: "Coaching individual",
     description:
-      "Trayectos uno a uno para puestos clave, lideres y necesidades puntuales.",
+      "Trayectos uno a uno para puestos clave, líderes y necesidades puntuales.",
   },
   {
     icon: TrendingUp,
     title: "Seguimiento y reportes",
     description:
-      "Diagnostico inicial, objetivos y avances visibles para RRHH y coordinacion.",
+      "Diagnóstico inicial, objetivos y avances visibles para RRHH y coordinación.",
   },
   {
     icon: Award,
-    title: "Preparacion certificada",
+    title: "Preparación certificada",
     description:
       "Programas orientados a evaluaciones internacionales y metas concretas.",
   },
@@ -265,7 +265,7 @@ function ServicesSection() {
                 <service.icon className="h-5 w-5" />
               </div>
               <h3 className="mt-5 text-2xl text-slate-900">{service.title}</h3>
-              <p className="mt-3 text-slate-600">{service.description}</p>
+              <p className="mt-3 text-slate-700">{service.description}</p>
             </motion.article>
           ))}
         </div>
