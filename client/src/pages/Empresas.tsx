@@ -247,7 +247,7 @@ function ServicesSection() {
             Soluciones a medida para equipos que necesitan avanzar de verdad
           </h2>
           <p className="mt-5 text-lg text-slate-600">
-            La pagina ahora presenta cada servicio con una lectura mucho mas directa, sin quitar nada de lo importante.
+            Programas diseñados para cada necesidad: desde inglés business hasta preparación certificada, con seguimiento y reportes para RRHH.
           </p>
         </div>
 
@@ -287,13 +287,13 @@ function WhyChooseUs() {
           >
             <span className="section-kicker">
               <Handshake className="h-4 w-4" />
-              Por que elegirnos
+              Por qué elegirnos
             </span>
             <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-              La relacion de largo plazo se convierte en un argumento visual fuerte
+              Socios de aprendizaje corporativo
             </h2>
             <p className="mt-5 text-lg text-slate-600">
-              Tomamos lo que la pagina ya contaba sobre confianza y permanencia, y lo convertimos en una seccion mas clara, academica y creible.
+              Más de 30 años de experiencia formando equipos en empresas de todos los tamaños, con programas diseñados para generar impacto real en la comunicación profesional.
             </p>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -327,7 +327,7 @@ function WhyChooseUs() {
                 {[
                   ["30+", "años"],
                   ["50+", "empresas"],
-                  ["500+", "alumnos"],
+                  ["500+", "profesionales"],
                   ["100%", "dedicación"],
                 ].map(([value, label]) => (
                   <div
@@ -335,25 +335,11 @@ function WhyChooseUs() {
                     className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-center"
                   >
                     <div className="text-2xl font-extrabold text-amber-300">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-200/80">
+                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-300">
                       {label}
                     </div>
                   </div>
                 ))}
-              </div>
-            </div>
-
-            <div className="section-shell p-6">
-              <div className="feature-tile flex gap-4">
-                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
-                  <CalendarClock className="h-5 w-5" />
-                </div>
-                <div>
-                  <h4 className="text-lg text-slate-900">Implementacion flexible</h4>
-                  <p className="mb-0 text-sm text-slate-600">
-                    El contenido se reorganizo para dejar muy visible la adaptacion horaria, de modalidad y de objetivos.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
@@ -378,10 +364,10 @@ function ProcessSection() {
             Proceso
           </span>
           <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-            Como trabajamos
+            Cómo trabajamos
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-            Ordenamos el recorrido en cuatro pasos para que la propuesta se lea rapido y con confianza.
+            Un proceso estructurado en cuatro etapas para garantizar resultados medibles y sostenidos en el tiempo.
           </p>
         </div>
 
@@ -442,10 +428,10 @@ function ContactSection() {
                 Contacto
               </span>
               <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-                Solicita una propuesta
+                Solicitá una propuesta
               </h2>
               <p className="mt-5 text-lg text-slate-600">
-                El cierre de la pagina ahora deja bien visibles los datos utiles y el formulario para empresas, sin ruido innecesario.
+                Completá el formulario y te contactaremos para diseñar un programa a medida de tus necesidades.
               </p>
 
               <div className="mt-8 space-y-4">
@@ -453,7 +439,7 @@ function ContactSection() {
                   {
                     href: `tel:${displayPhone.replace(/\s/g, "")}`,
                     icon: Phone,
-                    label: "Telefono directo",
+                    label: "Teléfono directo",
                     value: displayPhone,
                   },
                   {
@@ -486,7 +472,7 @@ function ContactSection() {
                   </div>
                   <div>
                     <p className="mb-0 text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
-                      Horario de atencion
+                      Horario de atención
                     </p>
                     <p className="mb-0 text-base font-semibold text-slate-900">{displayHours}</p>
                   </div>

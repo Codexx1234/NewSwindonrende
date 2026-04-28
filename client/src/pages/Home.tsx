@@ -28,6 +28,12 @@ import { Helmet } from "@/components/Helmet";
 const heroImage =
   "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1400&q=80";
 
+const bgImage1 =
+  "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1400&q=80";
+
+const bgImage2 =
+  "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1400&q=80";
+
 const learningTracks = [
   {
     icon: Users,
@@ -147,10 +153,6 @@ function HeroSection() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-white/10 text-white">
-              Academia de inglés — Formación con resultados
-            </span>
-
             <h1 className="mt-6 text-4xl font-bold text-white md:text-6xl">
               <InlineEditable
                 contentKey="hero_title"
@@ -188,7 +190,7 @@ function HeroSection() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="rounded-xl border-white/30 bg-white/10 px-7 text-base text-slate-900 hover:bg-white/20"
+                className="rounded-xl border-white/30 bg-white/10 px-7 text-base text-white hover:bg-white/20"
               >
                 <a href="#contacto">Inscribite ahora</a>
               </Button>
@@ -196,7 +198,7 @@ function HeroSection() {
 
             <div className="mt-10 grid gap-3 text-sm text-white/90 sm:grid-cols-3">
               {[
-                "Grupos reducidos y acompanamiento real",
+                "Grupos reducidos y acompañamiento real",
                 "Horarios flexibles y enfoque comunicativo",
                 "Trayectos para familias, alumnos y empresas",
               ].map((item) => (
@@ -237,9 +239,6 @@ function HeroSection() {
                     <div className="mt-1 text-sm text-slate-600 font-medium">{label}</div>
                 </div>
               ))}
-            </div>
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-6 text-slate-800">
-              Sin matrícula. Evaluaciones internas sin costo. Un enfoque que pone la experiencia educativa y el progreso del alumno al frente.
             </div>
           </motion.div>
         </div>
@@ -370,7 +369,10 @@ function AcademicStorySection() {
   ];
 
   return (
-    <section id="nosotros" className="page-band py-20 md:py-24">
+    <section id="nosotros" className="page-band py-20 md:py-24 relative">
+      <div className="absolute inset-0 opacity-5 pointer-events-none">
+        <img src={bgImage1} alt="" className="w-full h-full object-cover" />
+      </div>
       <div className="container">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
           <div
@@ -407,21 +409,21 @@ function AcademicStorySection() {
 
           <div
             className={cn(
-              "slide-in-right space-y-5",
+              "slide-in-right",
               isVisible && "visible"
             )}
           >
             <div className="section-shell overflow-hidden p-6 md:p-7">
               <div className="paper-grid rounded-[22px] border border-[rgba(23,50,77,0.08)] bg-[rgba(231,239,244,0.55)] p-6">
                 <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
-                  Perfil academico
+                  Perfil académico
                 </p>
-                <h3 className="mt-3 text-2xl text-slate-900">Lo que se quiere transmitir</h3>
+                <h3 className="mt-3 text-2xl text-slate-900">Resultados que importan</h3>
                 <div className="mt-5 space-y-4">
                   {[
                     ["95%", "aprox. en trayectos de examen"],
-                    ["98%", "satisfaccion y permanencia"],
-                    ["8", "max. alumnos por grupo"],
+                    ["98%", "satisfacción y permanencia"],
+                    ["8", "máx. alumnos por grupo"],
                   ].map(([value, label]) => (
                     <div
                       key={label}
@@ -435,31 +437,6 @@ function AcademicStorySection() {
                   ))}
                 </div>
               </div>
-            </div>
-
-            <div className="section-shell grid gap-4 p-6">
-              {[
-                {
-                  icon: Star,
-                  title: "Ambiente confiable",
-                  text: "Un entorno cuidado que transmite profesionalismo y cercanía.",
-                },
-                {
-                  icon: CalendarDays,
-                  title: "Información clara",
-                  text: "Acceso rápido a programas, beneficios, empresas y contacto.",
-                },
-              ].map((item) => (
-                <div key={item.title} className="feature-tile flex gap-4">
-                  <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-white">
-                    <item.icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h4 className="text-lg text-slate-900">{item.title}</h4>
-                    <p className="mb-0 text-sm text-slate-600">{item.text}</p>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
@@ -517,12 +494,15 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band py-20 md:py-24">
-      <div className="container">
+    <section id="empresas" className="page-band py-20 md:py-24 relative">
+      <div className="absolute inset-0 opacity-10 pointer-events-none">
+        <img src={bgImage2} alt="" className="w-full h-full object-cover" />
+      </div>
+      <div className="container relative z-10">
         <div
           ref={ref}
           className={cn(
-            "overflow-hidden rounded-[32px] bg-[#102235] fade-in-up",
+            "overflow-hidden rounded-[32px] bg-[#102235]/95 backdrop-blur-sm fade-in-up",
             isVisible && "visible"
           )}
         >
@@ -536,7 +516,7 @@ function EmpresasCTA() {
                 Soluciones corporativas a medida
               </h2>
               <p className="mt-5 max-w-2xl text-lg text-slate-200">
-                Programas para empresas: diagnóstico, formación a medida y reportes para RRHH. Accedé a la página de empresas para ver soluciones y solicitar una propuesta.
+                Programas para empresas: diagnóstico, formación a medida y reportes para RRHH.
               </p>
             </div>
 
@@ -545,8 +525,8 @@ function EmpresasCTA() {
                 {[
                   ["50+", "empresas"],
                   ["500+", "profesionales"],
-                  ["30+", "años de relación"],
-                  ["100%", "programas a medida"],
+                  ["30+", "años"],
+                  ["100%", "a medida"],
                 ].map(([value, label]) => (
                   <div
                     key={label}
@@ -594,11 +574,11 @@ function ContactSection() {
                 Contacto
               </span>
               <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-                    Contactate y empezá tu inscripción
+                Contactate y empezá tu inscripción
               </h2>
-                  <p className="mt-5 text-lg text-slate-600">
-                    Completá el formulario y uno de nuestros asesores te orientará sobre el programa ideal según tu edad y objetivo. También podés solicitar una propuesta para empresas.
-                  </p>
+              <p className="mt-5 text-lg text-slate-600">
+                Completá el formulario y uno de nuestros asesores te orientará sobre el programa ideal según tu edad y objetivo.
+              </p>
 
               <div className="mt-8 space-y-4">
                 {[

@@ -56,14 +56,15 @@ export const sendEmail = async (options: EmailOptions) => {
     console.warn(
       `[Email] To enable emails, set RESEND_API_KEY in .env (or Render secrets)`
     );
-    return;
+    // Return a mock success for development
+    return { id: 'mock-email-id', from: 'mock@newswindon.com', to: [options.to], created: true };
   }
 
   try {
     // Validate email address
     if (!options.to || !options.to.includes("@")) {
       console.error(`[Email] Invalid email address: ${options.to}`);
-      return;
+      return null;
     }
 
     const baseTemplateSource = loadTemplate("base-template");
@@ -86,6 +87,8 @@ export const sendEmail = async (options: EmailOptions) => {
     const fromEmail =
       process.env.EMAIL_FROM || "NewSwindon <onboarding@resend.dev>";
 
+    console.log(`[Email] Sending email to ${options.to} from ${fromEmail}...`);
+
     const { data, error } = await resend.emails.send({
       from: fromEmail,
       to: [options.to],
@@ -94,7 +97,7 @@ export const sendEmail = async (options: EmailOptions) => {
     });
 
     if (error) {
-      console.error(`[Email] ❌ Failed to send to ${options.to}:`, error);
+      console.error(`[Email] ❌ Failed to send to ${options.to}:`, JSON.stringify(error, null, 2));
       return null;
     }
 
