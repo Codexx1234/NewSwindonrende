@@ -138,10 +138,10 @@ function EmpresasHero() {
       <div className="absolute inset-0">
         <img
           src={companyHeroImage}
-          alt="Equipo profesional en una capacitacion"
+          alt="Equipo profesional en una reunión corporativa"
           className="h-full w-full object-cover"
         />
-        <div className="hero-overlay absolute inset-0" />
+        <div className="hero-overlay absolute inset-0 bg-gradient-to-r from-[#102235]/95 via-[#102235]/80 to-[#102235]/60" />
       </div>
 
       <div className="container relative z-10 py-16 md:py-20 lg:py-24">
@@ -152,20 +152,21 @@ function EmpresasHero() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-white/10 text-white">
-              Formación corporativa
+            <span className="section-kicker border-white/20 bg-white/15 text-white backdrop-blur-sm">
+              <Building2 className="h-4 w-4 text-amber-300" />
+              &nbsp;Formación corporativa
             </span>
-            <h1 className="mt-6 text-4xl text-white md:text-6xl">
-              Inglés para empresas: programas a medida con impacto real
+            <h1 className="mt-6 text-4xl font-bold text-white md:text-6xl drop-shadow-lg">
+              Capacitación en inglés para empresas
             </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-200 md:text-xl">
-              Diseñamos y ejecutamos programas corporativos orientados a resultados: diagnóstico, plan a medida, implementación y reportes para RRHH.
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-100 md:text-xl">
+              Desarrollamos las competencias comunicativas de tu equipo con programas personalizados, seguimiento continuo y reportes medibles para RRHH.
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <Button
                 asChild
                 size="lg"
-                className="btn-shine rounded-xl bg-[var(--accent)] px-7 text-base font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)]"
+                className="btn-shine rounded-xl bg-[var(--accent)] px-7 text-base font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)] shadow-lg"
               >
                 <a href="#contacto-empresas" className="cta-animate">
                   Solicitar propuesta
@@ -179,12 +180,12 @@ function EmpresasHero() {
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.75, delay: 0.1 }}
-            className="section-shell hidden border-white/10 bg-white/10 p-6 text-slate-900 lg:block"
+            className="section-shell hidden border-white/20 bg-white/15 backdrop-blur-md p-6 lg:block"
           >
-            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/60">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-amber-300">
               Enfoque
             </p>
-            <h2 className="mt-3 text-3xl text-slate-900">Socio de aprendizaje</h2>
+            <h2 className="mt-3 text-3xl font-bold text-white">Socio de aprendizaje</h2>
             <div className="mt-6 space-y-3">
               {[
                 "Programas adaptados al uso real del idioma",
@@ -193,9 +194,10 @@ function EmpresasHero() {
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-sm text-slate-700"
+                  className="flex items-start gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm"
                 >
-                  {item}
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
+                  <p className="text-sm text-white">{item}</p>
                 </div>
               ))}
             </div>
@@ -315,11 +317,11 @@ function WhyChooseUs() {
           </div>
 
           <div className={cn("slide-in-right space-y-5", isVisible && "visible")}>
-            <div className="section-shell overflow-hidden bg-[#102235] p-7 text-white">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-amber-300">
+            <div className="section-shell overflow-hidden bg-gradient-to-br from-[#102235] to-[#1a3a5c] p-7 text-white shadow-xl">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-400/20 text-amber-300">
                 <Handshake className="h-7 w-7" />
               </div>
-              <h3 className="mt-5 text-3xl text-white">Compromiso con el desarrollo de equipos</h3>
+              <h3 className="mt-5 text-2xl font-bold text-white">Compromiso con el desarrollo de equipos</h3>
               <p className="mt-3 text-slate-200">
                 Nos asociamos con tu empresa para desarrollar competencias comunicativas medibles, con seguimiento, evaluación y apoyo continuo.
               </p>
@@ -332,10 +334,10 @@ function WhyChooseUs() {
                 ].map(([value, label]) => (
                   <div
                     key={label}
-                    className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-center"
+                    className="rounded-2xl border border-white/20 bg-white/10 px-4 py-4 text-center backdrop-blur-sm"
                   >
                     <div className="text-2xl font-extrabold text-amber-300">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-300">
+                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-white/80">
                       {label}
                     </div>
                   </div>

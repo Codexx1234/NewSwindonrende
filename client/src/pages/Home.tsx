@@ -26,7 +26,7 @@ import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
 
 const heroImage =
-  "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1400&q=80";
+  "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80";
 
 const bgImage1 =
   "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1400&q=80";
@@ -177,22 +177,14 @@ function HeroSection() {
                 size="lg"
                 className="btn-shine rounded-xl bg-[var(--accent)] px-7 text-base font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)]"
               >
-                <a href="#cursos" className="cta-animate">
+                <a href="#contacto" className="cta-animate">
                   <InlineEditable
                     contentKey="hero_cta_primary"
-                    defaultValue="Ver programas"
+                    defaultValue="Inscribite ahora"
                     as="span"
                   />
                   <ArrowRight className="cta-arrow h-5 w-5" />
                 </a>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="rounded-xl border-white/30 bg-white/10 px-7 text-base text-white hover:bg-white/20"
-              >
-                <a href="#contacto">Inscribite ahora</a>
               </Button>
             </div>
 
