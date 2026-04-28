@@ -18,6 +18,10 @@ services:
         value: newswindon-prod
       - key: RESEND_API_KEY
         sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
 
 databases:
   - name: newswindon-db

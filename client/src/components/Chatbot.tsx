@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react';
-import { MessageCircle, X, Send, Bot, User } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bot, MessageCircle, Send, User, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -15,14 +15,15 @@ interface Message {
 
 const INITIAL_MESSAGE: Message = {
   id: 'welcome',
-  content: '¡Hola! 👋 Soy el asistente virtual de NewSwindon. ¿En qué puedo ayudarte? Podés preguntarme sobre nuestros cursos, horarios, precios o cualquier otra consulta.',
+  content:
+    '¡Hola! Soy el asistente virtual de NewSwindon. Puedo ayudarte con cursos, edades, exámenes Cambridge, propuestas para empresas y formas de contacto.',
   role: 'assistant',
   timestamp: new Date(),
 };
 
 const QUICK_QUESTIONS = [
   '¿Qué cursos ofrecen?',
-  '¿Desde qué edad?',
+  '¿Desde qué edad se puede empezar?',
   '¿Preparan para Cambridge?',
   '¿Tienen capacitación para empresas?',
 ];
@@ -32,15 +33,16 @@ export function Chatbot() {
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const chatMutation = trpc.chatbot.ask.useMutation();
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    messagesEndRef.current?.scrollIntoView({
+      behavior: messages.length > 1 ? 'smooth' : 'auto',
+      block: 'end',
+    });
   }, [messages]);
 
   useEffect(() => {
@@ -66,7 +68,7 @@ export function Chatbot() {
 
     try {
       const response = await chatMutation.mutateAsync({ message: text });
-      
+
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         content: String(response.response) || 'Lo siento, no pude procesar tu consulta.',
@@ -75,20 +77,22 @@ export function Chatbot() {
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
-    } catch (error) {
+    } catch {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        content: 'Disculpá, hubo un error al procesar tu consulta. Por favor, intentá de nuevo o contactanos por WhatsApp.',
+        content:
+          'Disculpá, hubo un error al procesar tu consulta. Intentá de nuevo o escribinos por WhatsApp.',
         role: 'assistant',
         timestamp: new Date(),
       };
+
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
       setIsTyping(false);
     }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -97,108 +101,112 @@ export function Chatbot() {
 
   return (
     <>
-      {/* Chat Toggle Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'fixed bottom-20 right-6 z-[100] w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all duration-300',
-          'bg-primary text-primary-foreground hover:scale-110',
+          'fixed bottom-20 right-6 z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300',
+          'bg-[linear-gradient(135deg,var(--primary),#21476d)] hover:scale-110 hover:shadow-[0_24px_44px_rgba(11,26,40,0.34)]',
           isOpen && 'rotate-90'
         )}
         aria-label={isOpen ? 'Cerrar chat' : 'Abrir chat'}
       >
-        {isOpen ? <X className="w-6 h-6" /> : <MessageCircle className="w-6 h-6" />}
+        {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </button>
 
-      {/* Chat Window */}
-      <div
-        className={cn(
-          'chatbot-container',
-          isOpen ? 'open' : 'closed'
-        )}
-        style={{ bottom: '160px', zIndex: 90 }}
-      >
-        {/* Header */}
-        <div className="gradient-primary text-white p-4 relative">
-          <button 
+      <div className={cn('chatbot-container', isOpen ? 'open' : 'closed')} style={{ bottom: '160px', zIndex: 90 }}>
+        <div className="gradient-primary relative border-b border-white/10 px-5 py-4 text-white">
+          <button
             onClick={() => setIsOpen(false)}
-            className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors"
+            className="absolute right-4 top-4 rounded-full border border-white/12 bg-white/10 p-2 text-white/82 transition-colors hover:bg-white/16 hover:text-white"
+            aria-label="Cerrar chat"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-              <Bot className="w-5 h-5" />
+
+          <div className="flex items-start gap-3 pr-12">
+            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-white/12 bg-white/12 shadow-inner shadow-black/10">
+              <Bot className="h-5 w-5" />
             </div>
-            <div>
-              <h3 className="font-semibold">Asistente NewSwindon</h3>
-              <p className="text-xs text-white/80">Responde al instante</p>
+
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-semibold tracking-tight">Asistente NewSwindon</h3>
+                <span className="dark-glass-chip px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
+                  En línea
+                </span>
+              </div>
+
+              <p className="mb-0 mt-1 text-sm leading-5 text-white/88">
+                Responde rápido sobre cursos, edades, exámenes y opciones para empresas.
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Messages */}
-        <ScrollArea className="h-[300px] p-4" ref={scrollRef}>
-          <div className="space-y-4">
+        <ScrollArea className="h-[312px] bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4">
+          <div className="space-y-4 pb-1">
             {messages.map((message) => (
               <div
                 key={message.id}
-                className={cn(
-                  'flex gap-2',
-                  message.role === 'user' ? 'justify-end' : 'justify-start'
-                )}
+                className={cn('flex gap-2', message.role === 'user' ? 'justify-end' : 'justify-start')}
               >
                 {message.role === 'assistant' && (
-                  <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <Bot className="w-4 h-4 text-primary" />
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(23,50,77,0.08)] bg-white shadow-sm">
+                    <Bot className="h-4 w-4 text-primary" />
                   </div>
                 )}
+
                 <div
                   className={cn(
-                    'max-w-[80%] rounded-2xl px-4 py-2 text-sm',
+                    'max-w-[82%] rounded-[20px] px-4 py-3 text-sm leading-6 shadow-sm',
                     message.role === 'user'
-                      ? 'bg-primary text-primary-foreground rounded-br-md'
-                      : 'bg-muted text-foreground rounded-bl-md'
+                      ? 'rounded-br-md bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_14px_30px_-22px_rgba(15,41,66,0.9)]'
+                      : 'rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[var(--foreground)]'
                   )}
                 >
-                  {message.content}
+                  <p className="m-0 whitespace-pre-wrap">{message.content}</p>
                 </div>
+
                 {message.role === 'user' && (
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
-                    <User className="w-4 h-4 text-primary-foreground" />
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--primary)] shadow-sm">
+                    <User className="h-4 w-4 text-primary-foreground" />
                   </div>
                 )}
               </div>
             ))}
 
-            {/* Typing indicator */}
             {isTyping && (
-              <div className="flex gap-2 justify-start">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Bot className="w-4 h-4 text-primary" />
+              <div className="flex justify-start gap-2">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(23,50,77,0.08)] bg-white shadow-sm">
+                  <Bot className="h-4 w-4 text-primary" />
                 </div>
-                <div className="bg-muted rounded-2xl rounded-bl-md px-4 py-3">
+
+                <div className="rounded-2xl rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white px-4 py-3 shadow-sm">
                   <div className="flex gap-1">
-                    <span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                    <span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                    <span className="w-2 h-2 bg-primary/50 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" style={{ animationDelay: '0ms' }} />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" style={{ animationDelay: '150ms' }} />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" style={{ animationDelay: '300ms' }} />
                   </div>
                 </div>
               </div>
             )}
+
+            <div ref={messagesEndRef} />
           </div>
         </ScrollArea>
 
-        {/* Quick Questions */}
         {messages.length <= 2 && (
-          <div className="px-4 pb-2">
-            <p className="text-xs text-muted-foreground mb-2">Preguntas frecuentes:</p>
-            <div className="flex flex-wrap gap-1">
+          <div className="border-t border-[rgba(23,50,77,0.08)] bg-white/68 px-4 py-3 backdrop-blur-sm">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+              Preguntas frecuentes
+            </p>
+
+            <div className="flex flex-wrap gap-2">
               {QUICK_QUESTIONS.map((question) => (
                 <button
                   key={question}
                   onClick={() => handleSend(question)}
-                  className="text-xs px-2 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                  className="rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)]"
                 >
                   {question}
                 </button>
@@ -207,25 +215,31 @@ export function Chatbot() {
           </div>
         )}
 
-        {/* Input */}
-        <div className="p-4 border-t">
+        <div className="border-t border-[rgba(23,50,77,0.08)] bg-white/88 p-4 backdrop-blur-sm">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+            Escribí tu consulta
+          </p>
+
           <div className="flex gap-2">
             <Input
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onKeyDown={handleKeyDown}
               placeholder="Escribí tu consulta..."
               disabled={isTyping}
-              className="flex-1"
+              aria-label="Mensaje para el asistente"
+              className="input-focus h-11 flex-1 rounded-xl border-[rgba(23,50,77,0.12)] px-4 text-sm shadow-none"
             />
+
             <Button
               onClick={() => handleSend()}
               disabled={!input.trim() || isTyping}
               size="icon"
-              className="flex-shrink-0"
+              aria-label="Enviar mensaje"
+              className="h-11 w-11 flex-shrink-0 rounded-xl border border-[rgba(15,41,66,0.08)] bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_16px_32px_-22px_rgba(15,41,66,0.95)] hover:bg-[linear-gradient(135deg,var(--primary),#28527a)] hover:shadow-[0_20px_36px_-22px_rgba(15,41,66,0.95)] disabled:border-transparent disabled:bg-[var(--muted)] disabled:text-[var(--muted-foreground)] disabled:shadow-none"
             >
-              <Send className="w-4 h-4" />
+              <Send className="h-4 w-4" />
             </Button>
           </div>
         </div>

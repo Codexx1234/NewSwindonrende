@@ -169,7 +169,10 @@ export const appRouter = router({
 
         if (contact) {
           // 1. Auto-reply al usuario con plantilla bonita
-          await sendContactConfirmation(input.email, input.fullName);
+          const confirmationResult = await sendContactConfirmation(
+            input.email,
+            input.fullName
+          );
 
           // 2. Notificación al admin con plantilla completa
           const isEmpresa = input.contactType === "empresa";
@@ -187,11 +190,11 @@ export const appRouter = router({
 
           const toEmail = adminEmail || 'admin@newswindon.com';
 
-          await sendAdminNotification(toEmail, {
+          const adminNotificationResult = await sendAdminNotification(toEmail, {
             fullName: input.fullName,
             email: input.email,
             phone: input.phone,
-            contactType: isEmpresa ? "Empresa" : "Individual",
+            contactType: isEmpresa ? "empresa" : "individual",
             companyName: input.companyName,
             employeeCount: input.employeeCount,
             age: input.age,
@@ -201,7 +204,9 @@ export const appRouter = router({
             source: input.source || "Sitio web",
           });
 
-          await db.updateContact(contact.id, { emailSent: true });
+          await db.updateContact(contact.id, {
+            emailSent: Boolean(confirmationResult && adminNotificationResult),
+          });
         }
 
         await db.trackMetric('contactSubmissions');

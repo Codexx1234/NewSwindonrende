@@ -4,7 +4,7 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import { PageTransition } from "./components/PageTransition";
 import Home from "./pages/Home";
@@ -18,7 +18,6 @@ import { WhatsAppButton } from "./components/WhatsAppButton";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { ReadingProgress } from "./components/ReadingProgress";
 import { Chatbot } from "./components/Chatbot";
-import { ThemeTransition } from "./components/ThemeTransition";
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   const { data: featureChatbot } = trpc.settings.get.useQuery({ key: 'feature_chatbot' });
@@ -46,14 +45,20 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
 
 function useScrollToTopOnRouteChange() {
   const [location] = useLocation();
+  const hasNavigatedRef = useRef(false);
+
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    if (!hasNavigatedRef.current) {
+      hasNavigatedRef.current = true;
+      return;
+    }
+
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
   }, [location]);
 }
 
 function Router() {
   const trackPageView = trpc.metrics.trackPageView.useMutation();
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
 
   useScrollToTopOnRouteChange();
 
@@ -61,16 +66,11 @@ function Router() {
     trackPageView.mutate();
   }, []);
 
-  useEffect(() => {
-    // Mark that initial load is complete after first render
-    setIsInitialLoad(false);
-  }, []);
-
   return (
     <AnimatePresence mode="wait">
       <Switch>
         <Route path="/">
-          <PageTransition key="home" skipInitialAnimation={isInitialLoad}>
+          <PageTransition key="home" skipInitialAnimation>
             <PublicLayout>
               <Home />
             </PublicLayout>
@@ -121,7 +121,6 @@ function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
-        <ThemeTransition />
         <TooltipProvider>
           <Toaster />
           <Router />

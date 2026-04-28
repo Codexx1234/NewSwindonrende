@@ -8,17 +8,14 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
-  Globe,
   GraduationCap,
   HeartHandshake,
   MessageSquare,
   Phone,
-  Star,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimation";
-import { InlineEditable } from "@/components/InlineEditable";
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import { ContactForm } from "@/components/ContactForm";
 import { GallerySection } from "@/components/GallerySection";
@@ -34,64 +31,70 @@ const bgImage1 =
 const bgImage2 =
   "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1400&q=80";
 
-const learningTracks = [
+const learningJourney = [
   {
     icon: Users,
-    title: "Inglés para Niños",
-    audience: "Infancias y preadolescentes",
+    stage: "Empezar temprano",
+    title: "Ingles para ninos",
+    audience: "Desde los 3 anos",
     description:
-      "Desde los 3 años, con metodología lúdica y grupos reducidos para un aprendizaje natural y divertido.",
-    chips: ["Desde 3 años", "Metodología lúdica", "Grupos reducidos"],
+      "Clases ludicas y grupos reducidos para que el idioma se incorpore con naturalidad y confianza.",
+    chips: ["Desde 3 anos", "Aprendizaje ludico", "Acompanamiento cercano"],
     accent: "from-sky-500 to-cyan-500",
     soft: "bg-sky-50 text-sky-700 border-sky-200",
   },
   {
     icon: BookOpen,
-    title: "Inglés General",
+    stage: "Construir una base solida",
+    title: "Ingles general",
     audience: "Adolescentes y adultos",
     description:
-      "Cursos para jóvenes y adultos de todos los niveles, con enfoque comunicativo y práctico.",
+      "Cursos por nivel con foco en speaking, listening, reading y writing para avanzar con ritmo sostenido.",
     chips: ["Todos los niveles", "Enfoque comunicativo", "Horarios flexibles"],
     accent: "from-[#1e3a5f] to-[#0f3460]",
     soft: "bg-blue-50 text-blue-700 border-blue-200",
   },
   {
-    icon: Award,
-    title: "Exámenes Cambridge",
-    audience: "Cambridge y profesorados",
-    description:
-      "Preparación intensiva para First Certificate (FCE) y Proficiency (CPE) con alto índice de aprobación.",
-    chips: ["First Certificate", "Proficiency", "95% aprobación"],
-    accent: "from-amber-500 to-orange-500",
-    soft: "bg-amber-50 text-amber-700 border-amber-200",
-  },
-  {
     icon: MessageSquare,
-    title: "Taller de Conversación",
-    audience: "Conversacion y practica real",
+    stage: "Hablar con soltura",
+    title: "Taller de conversacion",
+    audience: "Practica real y grupos pequenos",
     description:
-      "Práctica intensiva para ganar fluidez y confianza al hablar inglés en contextos reales.",
-    chips: ["Práctica intensiva", "Grupos pequeños", "Temas actuales"],
+      "Encuentros para ganar fluidez, ampliar vocabulario y animarse a usar el idioma en situaciones cotidianas.",
+    chips: ["Practica intensiva", "Grupos pequenos", "Temas actuales"],
     accent: "from-rose-500 to-orange-400",
     soft: "bg-rose-50 text-rose-700 border-rose-200",
   },
   {
-    icon: GraduationCap,
-    title: "Ingreso a Profesorado",
-    audience: "Cambridge y profesorados",
+    icon: Award,
+    stage: "Prepararte para rendir",
+    title: "Examenes Cambridge",
+    audience: "First Certificate y Proficiency",
     description:
-      "Preparación completa para el ingreso a carreras de profesorado y traductorado de inglés.",
-    chips: ["Profesorado", "Traductorado", "Preparación integral"],
+      "Simulacros, devoluciones y estrategia docente para llegar bien preparado a instancias internacionales.",
+    chips: ["FCE y CPE", "Practica guiada", "Feedback docente"],
+    accent: "from-amber-500 to-orange-500",
+    soft: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  {
+    icon: GraduationCap,
+    stage: "Dar un paso academico",
+    title: "Ingreso a profesorado",
+    audience: "Profesorado y traductorado",
+    description:
+      "Preparacion para rendir ingresos con trabajo sobre comprension, produccion escrita y expresion oral.",
+    chips: ["Profesorado", "Traductorado", "Preparacion integral"],
     accent: "from-violet-500 to-fuchsia-500",
     soft: "bg-violet-50 text-violet-700 border-violet-200",
   },
   {
     icon: Building2,
-    title: "Inglés Corporativo",
+    stage: "Aplicarlo en el trabajo",
+    title: "Ingles corporativo",
     audience: "Equipos y profesionales",
     description:
-      "Programas personalizados para empresas. Más de 30 años de experiencia in-company.",
-    chips: ["In-company", "A medida", "30+ años"],
+      "Programas a medida para empresas con contenidos utiles para reuniones, presentaciones y trato con clientes.",
+    chips: ["In-company", "A medida", "Experiencia sostenida"],
     accent: "from-emerald-500 to-teal-500",
     soft: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
@@ -100,33 +103,80 @@ const learningTracks = [
 const educationalBenefits = [
   {
     icon: CheckCircle2,
-    title: "Sin matrícula",
-    description: "Inscribite sin pagar matrícula y comenzá el cursado sin barreras.",
+    title: "Sin matricula de ingreso",
+    description: "Podes inscribirte y empezar sin sumar un costo extra al comienzo.",
   },
   {
     icon: Award,
-    title: "Exámenes sin cargo",
-    description: "Instancias de nivelación y evaluaciones internas sin costo adicional.",
+    title: "Evaluaciones sin cargo",
+    description: "La nivelacion y las instancias internas forman parte del acompanamiento.",
   },
   {
     icon: Users,
     title: "Grupos reducidos",
-    description: "Cupos limitados para garantizar participación y seguimiento docente.",
+    description: "Cada clase deja espacio para participar, preguntar y recibir devolucion.",
   },
   {
     icon: CalendarDays,
-    title: "Horarios flexibles",
-    description: "Turnos mañana, tarde y noche para adaptar la cursada a tu agenda.",
+    title: "Horarios que se adaptan",
+    description: "Turnos manana, tarde y noche para sostener la cursada con tu rutina.",
   },
   {
     icon: GraduationCap,
     title: "Docentes especializados",
-    description: "Profesores con formación didáctica y foco en comunicación real.",
+    description: "Profesores con formacion didactica y foco en comunicacion real.",
   },
   {
     icon: HeartHandshake,
-    title: "Acompañamiento",
-    description: "Seguimiento académico personalizado durante todo el trayecto.",
+    title: "Seguimiento cercano",
+    description: "Tu progreso se acompana durante todo el trayecto, no solo al inicio.",
+  },
+];
+
+const heroHighlights = [
+  "Grupos reducidos y acompanamiento real",
+  "Programas para familias, estudiantes y profesionales",
+  "Clases con objetivos claros desde el primer dia",
+];
+
+const teachingPillars = [
+  {
+    title: "Seguimiento que ordena el avance",
+    description: "Cada etapa se cursa con objetivos visibles, practica sostenida y devoluciones utiles.",
+  },
+  {
+    title: "Metodologia comunicativa",
+    description: "El idioma se trabaja para usarlo, no para repetir estructuras sin contexto.",
+  },
+  {
+    title: "Trayectos para distintas edades",
+    description: "La experiencia cambia segun la etapa, pero el criterio academico se mantiene.",
+  },
+  {
+    title: "Preparacion para metas concretas",
+    description: "Examenes, ingreso a carreras o ingles laboral con el mismo cuidado docente.",
+  },
+];
+
+const heroAudienceCards: Array<{
+  icon: typeof Users;
+  title: string;
+  text: string;
+}> = [
+  {
+    icon: Users,
+    title: "Infancias y preadolescentes",
+    text: "Aprenden jugando y ganando confianza.",
+  },
+  {
+    icon: BookOpen,
+    title: "Jovenes y adultos",
+    text: "Trabajan por nivel con objetivos concretos.",
+  },
+  {
+    icon: Award,
+    title: "Examenes y proyectos",
+    text: "Se preparan con practica y devolucion docente.",
   },
 ];
 
@@ -145,30 +195,28 @@ function HeroSection() {
         <div className="hero-overlay absolute inset-0" />
       </div>
 
+      <div className="absolute left-1/2 top-16 h-64 w-64 -translate-x-1/2 rounded-full bg-amber-300/10 blur-3xl" />
+
       <div className="container relative z-10 py-14 md:py-20 lg:py-24">
-        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.1fr)_380px]">
+        <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1.08fr)_400px]">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
+            <span className="section-kicker border-white/20 bg-white/10 text-white backdrop-blur-sm">
+              <BookOpen className="h-4 w-4 text-amber-300" />
+              Instituto de ingles en Carapachay
+            </span>
+
             <h1 className="mt-6 text-4xl font-bold text-white md:text-6xl">
-              <InlineEditable
-                contentKey="hero_title"
-                defaultValue="Aprendé inglés para estudiar, viajar y trabajar con confianza"
-                as="span"
-                className="text-white"
-              />
+              Ingles que acompana cada etapa de tu vida
             </h1>
 
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-200 md:text-xl">
-              <InlineEditable
-                contentKey="hero_subtitle"
-                defaultValue="Programas para niños, adolescentes, adultos y empresas. Metodología comunicativa, seguimiento docente y recursos digitales para aprender de forma efectiva."
-                as="span"
-                className="text-slate-200"
-              />
+              Desde los primeros pasos hasta examenes internacionales o programas para
+              empresas, organizamos el aprendizaje para que avanzar se sienta posible.
             </p>
 
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
@@ -178,22 +226,23 @@ function HeroSection() {
                 className="btn-shine rounded-xl bg-[var(--accent)] px-7 text-base font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)]"
               >
                 <a href="#contacto" className="cta-animate">
-                  <InlineEditable
-                    contentKey="hero_cta_primary"
-                    defaultValue="Inscribite ahora"
-                    as="span"
-                  />
+                  Quiero asesoramiento
                   <ArrowRight className="cta-arrow h-5 w-5" />
                 </a>
+              </Button>
+
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="rounded-xl border-white/20 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur-sm hover:bg-white/15 hover:text-white"
+              >
+                <a href="#cursos">Ver recorridos</a>
               </Button>
             </div>
 
             <div className="mt-10 grid gap-3 text-sm text-white/90 sm:grid-cols-3">
-              {[
-                "Grupos reducidos y acompañamiento real",
-                "Horarios flexibles y enfoque comunicativo",
-                "Trayectos para familias, alumnos y empresas",
-              ].map((item) => (
+              {heroHighlights.map((item) => (
                 <div
                   key={item}
                   className="rounded-2xl border border-white/15 bg-white/10 px-4 py-4 backdrop-blur-sm"
@@ -208,29 +257,43 @@ function HeroSection() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="section-shell relative hidden overflow-hidden border-white/15 bg-white/10 p-6 text-slate-900 lg:block"
+            className="section-shell relative hidden overflow-hidden border-white/15 bg-slate-950/25 p-6 text-white backdrop-blur-md lg:block"
           >
-            <div className="absolute right-0 top-0 h-28 w-28 rounded-full bg-amber-300/20 blur-3xl" />
-            <div className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-sky-300/10 blur-2xl" />
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-700">
-              NewSwindon
-            </p>
-            <h2 className="mt-3 text-3xl text-slate-900">Señales de confianza</h2>
-            <div className="mt-6 grid grid-cols-2 gap-4">
-                {[
-                  ["35+", "años de trayectoria"],
-                  ["1000+", "estudiantes formados"],
-                  ["50+", "empresas acompañadas"],
-                  ["4.9", "valoración promedio"],
-                ].map(([value, label]) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-5"
-                >
-                  <div className="text-3xl font-extrabold text-amber-300">{value}</div>
-                    <div className="mt-1 text-sm text-slate-600 font-medium">{label}</div>
-                </div>
-              ))}
+            <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-amber-300/10" />
+            <div className="relative z-10">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-white/70">
+                Recorrido claro
+              </p>
+              <h2 className="mt-3 text-3xl text-white">Un solo lugar, varios puntos de partida</h2>
+
+              <div className="mt-6 space-y-3">
+                {heroAudienceCards.map((item) => (
+                  <div
+                    key={item.title}
+                    className="rounded-2xl border border-white/15 bg-white/10 px-4 py-4"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-white/15 text-amber-300">
+                        <item.icon className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-white">{item.title}</p>
+                        <p className="mt-1 text-sm text-white/70">{item.text}</p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-6 rounded-3xl border border-white/15 bg-white/10 px-5 py-5">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/70">
+                  Lo que suele destrabar la decision
+                </p>
+                <p className="mt-3 text-lg font-semibold text-white">
+                  Sin matricula de ingreso, evaluacion de nivel y seguimiento cercano desde
+                  la primera consulta.
+                </p>
+              </div>
             </div>
           </motion.div>
         </div>
@@ -281,9 +344,9 @@ function StatsBand() {
             isVisible && "visible"
           )}
         >
-          <StatItem icon={Clock3} target={35} suffix="+" label="años de experiencia" />
-          <StatItem icon={Users} target={1000} suffix="+" label="alumnos acompanados" />
-          <StatItem icon={Building2} target={50} suffix="+" label="empresas asociadas" />
+          <StatItem icon={Clock3} target={35} suffix="+" label="anos acompanando trayectorias" />
+          <StatItem icon={Users} target={1000} suffix="+" label="estudiantes formados" />
+          <StatItem icon={Building2} target={50} suffix="+" label="empresas capacitadas" />
         </div>
       </div>
     </section>
@@ -294,112 +357,136 @@ function LearningPathways() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.12 });
 
   return (
-    <section id="cursos" className="page-band py-20 md:py-24 relative overflow-hidden">
-      {/* Decorative elements */}
+    <section id="cursos" className="page-band relative overflow-hidden py-20 md:py-24">
       <div className="deco-circle deco-circle-1" />
       <div className="deco-circle deco-circle-2" />
       <div className="deco-circle deco-circle-3" />
-      
+      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[rgba(255,248,239,0.75)] to-transparent" />
+
       <div className="container relative z-10">
         <div
           ref={ref}
-          className={cn("mb-16 max-w-3xl fade-in-up text-center mx-auto", isVisible && "visible")}
+          className={cn("mx-auto mb-16 max-w-3xl text-center fade-in-up", isVisible && "visible")}
         >
           <span className="section-kicker">
             <BookOpen className="h-4 w-4" />
-            Programas ordenados por etapa
+            Recorridos
           </span>
           <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-            Trayectos por etapa: desde primeros pasos hasta certificaciones
+            Un recorrido distinto para cada objetivo
           </h2>
-          <p className="mt-5 max-w-2xl text-lg text-slate-600 mx-auto">
-            Programas diseñados por edad y objetivo: comenzá desde nivel inicial, fortalecé tu comunicación o preparate para exámenes internacionales.
+          <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
+            No todos llegan con la misma edad ni la misma meta. Por eso ordenamos los
+            programas en una progresion clara para familias, estudiantes y profesionales.
           </p>
         </div>
 
-        {/* Featured course - larger, centered */}
-        <div className="mb-12">
-          <motion.article
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="course-card max-w-4xl mx-auto p-8 md:p-10 relative overflow-hidden"
-          >
-            <div className="absolute top-0 right-0 w-64 h-64 opacity-10">
-              <img
-                src="https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=400&q=80"
-                alt=""
-                className="w-full h-full object-cover rounded-bl-full"
-              />
-            </div>
-            <div className="relative z-10">
-              <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1e3a5f] to-[#0f3460] text-white shadow-lg">
-                  <BookOpen className="h-8 w-8" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#1e3a5f]">
-                    Adolescentes y adultos
-                  </p>
-                  <h3 className="text-3xl font-bold text-slate-900">Inglés General</h3>
-                </div>
-              </div>
-              <p className="mt-6 text-lg text-slate-700 max-w-2xl">
-                Cursos para jóvenes y adultos de todos los niveles, con enfoque comunicativo y práctico. Desarrollá las cuatro habilidades: speaking, listening, reading y writing.
+        <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
+          <div className="lg:sticky lg:top-24">
+            <div className="section-shell overflow-hidden p-6 md:p-7">
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
+                Como orientamos la cursada
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                {["Todos los niveles", "Enfoque comunicativo", "Horarios flexibles"].map((chip) => (
-                  <span
-                    key={chip}
-                    className="rounded-full border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700"
-                  >
-                    {chip}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </motion.article>
-        </div>
-
-        {/* Other courses in a staggered grid */}
-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {learningTracks.filter(t => t.title !== "Inglés General").map((track, index) => (
-            <motion.article
-              key={track.title}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.08 }}
-              className="course-card group"
-            >
-              <div className="relative">
-                <div className={cn("inline-flex rounded-2xl bg-gradient-to-r p-[1px]", track.accent)}>
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white">
-                    <track.icon className="h-6 w-6 text-[var(--primary)]" />
-                  </div>
-                </div>
-                {/* Decorative corner accent */}
-                <div className={cn("absolute -top-1 -right-1 w-8 h-8 rounded-full opacity-20 bg-gradient-to-br", track.accent)} />
-              </div>
-              <p className="mt-5 text-sm font-semibold uppercase tracking-[0.16em] text-slate-600">
-                {track.audience}
-              </p>
-              <h3 className="mt-2 text-2xl text-slate-900 group-hover:text-[var(--accent)] transition-colors">
-                {track.title}
+              <h3 className="mt-3 text-2xl text-slate-900">
+                El mismo cuidado docente en todas las etapas
               </h3>
-              <p className="mt-3 text-slate-700">{track.description}</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {track.chips.map((chip) => (
-                  <span
-                    key={chip}
-                    className={cn("rounded-full border px-3 py-1 text-xs font-semibold", track.soft)}
-                  >
-                    {chip}
-                  </span>
+              <p className="mt-4 text-slate-600">
+                Cambia el formato, la edad y el objetivo. Se mantiene el foco en
+                participacion real, grupos cuidados y acompanamiento sostenido.
+              </p>
+
+              <div className="mt-6 space-y-3">
+                {[
+                  "Orientacion inicial para ubicar nivel y necesidad.",
+                  "Metodologia comunicativa con practica concreta.",
+                  "Trayectos que pueden continuar hacia examenes o trabajo.",
+                ].map((point) => (
+                  <div key={point} className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
+                      <CheckCircle2 className="h-4 w-4" />
+                    </div>
+                    <p className="text-sm font-medium text-slate-700">{point}</p>
+                  </div>
                 ))}
               </div>
-            </motion.article>
-          ))}
+
+              <Button
+                asChild
+                size="lg"
+                className="btn-shine mt-8 w-full rounded-xl bg-[var(--primary)] font-bold text-white hover:bg-[var(--primary-dark)]"
+              >
+                <a href="#contacto" className="cta-animate">
+                  Necesito orientacion
+                  <ArrowRight className="cta-arrow h-5 w-5" />
+                </a>
+              </Button>
+            </div>
+          </div>
+
+          <div className="relative">
+            <div className="absolute bottom-0 left-[19px] top-0 hidden w-px bg-gradient-to-b from-sky-200 via-slate-300 to-amber-200 md:block" />
+
+            <div className="space-y-5">
+              {learningJourney.map((track, index) => (
+                <motion.article
+                  key={track.title}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ delay: index * 0.05 }}
+                  className="relative pl-0 md:pl-14"
+                >
+                  <div className="absolute left-0 top-7 hidden md:flex">
+                    <div
+                      className={cn(
+                        "flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br text-sm font-bold text-white shadow-lg shadow-slate-900/10",
+                        track.accent
+                      )}
+                    >
+                      {index + 1}
+                    </div>
+                  </div>
+
+                  <div className="course-card p-6 md:p-7">
+                    <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
+                      <div className="max-w-2xl">
+                        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-slate-500">
+                          {track.stage}
+                        </p>
+                        <h3 className="mt-2 text-2xl text-slate-900 md:text-[2rem]">
+                          {track.title}
+                        </h3>
+                        <p className="mt-2 text-sm font-semibold text-[var(--primary)]">
+                          {track.audience}
+                        </p>
+                        <p className="mt-4 text-slate-700">{track.description}</p>
+                      </div>
+
+                      <div
+                        className={cn(
+                          "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg shadow-slate-900/10",
+                          track.accent
+                        )}
+                      >
+                        <track.icon className="h-6 w-6" />
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {track.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          className={cn("rounded-full border px-3 py-1 text-xs font-semibold", track.soft)}
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -409,82 +496,86 @@ function LearningPathways() {
 function AcademicStorySection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.2 });
 
-  const pillars = [
-    "Profesores especializados y seguimiento cercano",
-    "Metodologia comunicativa con ritmo sostenido",
-    "Aulas, recursos y experiencias para distintas edades",
-    "Trayectorias que buscan aprendizaje real, no solo presencia",
-  ];
-
   return (
-    <section id="nosotros" className="page-band py-20 md:py-24 relative">
-      <div className="absolute inset-0 opacity-5 pointer-events-none">
-        <img src={bgImage1} alt="" className="w-full h-full object-cover" />
-      </div>
+    <section id="nosotros" className="page-band relative overflow-hidden py-20 md:py-24">
+      <div className="absolute right-0 top-10 h-64 w-64 rounded-full bg-sky-200/30 blur-3xl" />
       <div className="container">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <div
-            ref={ref}
-            className={cn(
-              "section-shell overflow-hidden p-8 md:p-10 slide-in-left",
-              isVisible && "visible"
-            )}
-          >
-            <span className="section-kicker">
-              <GraduationCap className="h-4 w-4" />
-              Sobre nosotros
-            </span>
-            <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-              Institución con trayectoria y enfoque actual
-            </h2>
-            <p className="mt-5 text-lg text-slate-600">
-              Combinamos 35 años de experiencia con metodología comunicativa y recursos digitales para que el aprendizaje sea efectivo y medible.
-            </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {pillars.map((pillar) => (
-                <div
-                  key={pillar}
-                  className="feature-tile flex items-start gap-3 bg-white/90"
-                >
-                  <div className="mt-1 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
-                    <CheckCircle2 className="h-4 w-4" />
-                  </div>
-                  <p className="mb-0 text-sm font-semibold text-slate-700">{pillar}</p>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-stretch">
+          <div className={cn("slide-in-left", isVisible && "visible")}>
+            <div className="relative h-full min-h-[460px] overflow-hidden rounded-[32px] border border-white/20 shadow-xl shadow-slate-900/10">
+              <img src={bgImage1} alt="Clase de ingles con trabajo en grupo" className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#102235]/90 via-[#102235]/40 to-[#102235]/10" />
 
-          <div
-            className={cn(
-              "slide-in-right",
-              isVisible && "visible"
-            )}
-          >
-            <div className="section-shell overflow-hidden p-6 md:p-7">
-              <div className="paper-grid rounded-[22px] border border-[rgba(23,50,77,0.08)] bg-[rgba(231,239,244,0.55)] p-6">
-                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
-                  Perfil académico
+              <div className="absolute left-5 top-5 rounded-2xl border border-white/15 bg-white/90 px-4 py-3 text-slate-900 shadow-lg shadow-slate-900/10 backdrop-blur-sm">
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
+                  Trayectoria
                 </p>
-                <h3 className="mt-3 text-2xl text-slate-900">Resultados que importan</h3>
-                <div className="mt-5 space-y-4">
+                <p className="mt-1 text-xl font-bold">35+ anos de experiencia academica</p>
+              </div>
+
+              <div className="absolute bottom-5 left-5 right-5 rounded-[28px] border border-white/15 bg-slate-950/50 p-6 text-white backdrop-blur-md">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/70">
+                  Lo que se ve en clase
+                </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   {[
-                    ["95%", "aprox. en trayectos de examen"],
-                    ["98%", "satisfacción y permanencia"],
-                    ["8", "máx. alumnos por grupo"],
-                  ].map(([value, label]) => (
-                    <div
-                      key={label}
-                      className="flex items-center justify-between rounded-2xl border border-white/60 bg-white/80 px-4 py-4"
-                    >
-                      <span className="text-sm text-slate-600">{label}</span>
-                      <span className="text-2xl font-extrabold text-[var(--accent-dark)]">
-                        {value}
-                      </span>
+                    "Practica oral, escrita y auditiva en cada etapa.",
+                    "Docentes que conocen el progreso de cada grupo.",
+                    "Recursos digitales para continuar entre clases.",
+                    "Preparacion enfocada en metas reales y no improvisadas.",
+                  ].map((item) => (
+                    <div key={item} className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3 text-sm text-white/90">
+                      {item}
                     </div>
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div
+            ref={ref}
+            className={cn("section-shell overflow-hidden p-8 md:p-10 slide-in-right", isVisible && "visible")}
+          >
+            <span className="section-kicker">
+              <GraduationCap className="h-4 w-4" />
+              Nuestra propuesta
+            </span>
+            <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
+              Aprender con continuidad cambia el resultado
+            </h2>
+            <p className="mt-5 text-lg text-slate-600">
+              En NewSwindon el ingles se trabaja con criterio academico y cercania
+              docente. La idea no es solo cursar, sino sostener un proceso que te lleve
+              a usar el idioma con mas seguridad.
+            </p>
+
+            <div className="mt-8 grid gap-4">
+              {teachingPillars.map((pillar) => (
+                <div key={pillar.title} className="feature-tile flex items-start gap-4 bg-white/90">
+                  <div className="mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
+                    <CheckCircle2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-slate-900">{pillar.title}</h3>
+                    <p className="mt-1 text-sm text-slate-600">{pillar.description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                "Evaluacion inicial para ubicarte mejor desde el comienzo.",
+                "Preparacion para Cambridge, carreras y contextos laborales.",
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="rounded-2xl border border-[rgba(23,50,77,0.08)] bg-[rgba(255,255,255,0.8)] px-4 py-4 text-sm font-medium text-slate-700"
+                >
+                  {item}
+                </div>
+              ))}
             </div>
           </div>
         </div>
@@ -497,7 +588,8 @@ function BenefitsSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="beneficios" className="page-band py-20 md:py-24">
+    <section id="beneficios" className="page-band relative overflow-hidden py-20 md:py-24">
+      <div className="absolute left-10 top-12 h-48 w-48 rounded-full bg-amber-200/30 blur-3xl" />
       <div className="container">
         <div
           ref={ref}
@@ -505,13 +597,14 @@ function BenefitsSection() {
         >
           <span className="section-kicker">
             <HeartHandshake className="h-4 w-4" />
-            Por que elegirnos
+            Elegir bien
           </span>
           <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-            Beneficios que impulsan tu aprendizaje
+            Condiciones que ayudan a sostener la cursada
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-            Sin matrícula, exámenes de nivel sin cargo, grupos reducidos y seguimiento docente: todo pensado para que avances con confianza.
+            La experiencia no depende solo del programa. Tambien importa que inscribirte,
+            organizar horarios y seguir el ritmo sea simple.
           </p>
         </div>
 
@@ -542,9 +635,9 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band py-20 md:py-24 relative">
+    <section id="empresas" className="page-band relative py-20 md:py-24">
       <div className="absolute inset-0 opacity-10 pointer-events-none">
-        <img src={bgImage2} alt="" className="w-full h-full object-cover" />
+        <img src={bgImage2} alt="" className="h-full w-full object-cover" />
       </div>
       <div className="container relative z-10">
         <div
@@ -561,19 +654,29 @@ function EmpresasCTA() {
                 Empresas
               </span>
               <h2 className="mt-5 text-3xl text-white md:text-5xl">
-                Soluciones corporativas a medida
+                Capacitacion de ingles para equipos en movimiento
               </h2>
               <p className="mt-5 max-w-2xl text-lg text-slate-200">
-                Programas para empresas: diagnóstico, formación a medida y reportes para RRHH.
+                Diagnostico inicial, contenidos a medida y reportes claros para que RRHH
+                pueda seguir el proceso sin sumar complejidad.
               </p>
+              <div className="mt-5 flex flex-wrap gap-3 text-sm text-white/80">
+                {["Clases in-company o virtuales", "Contenidos por sector", "Seguimiento por objetivos"].map(
+                  (item) => (
+                    <span key={item} className="rounded-full border border-white/10 bg-white/10 px-3 py-2">
+                      {item}
+                    </span>
+                  )
+                )}
+              </div>
             </div>
 
-            <div className="section-shell border-white/10 bg-white/10 p-5 text-slate-900">
+            <div className="section-shell border-white/10 bg-white/10 p-5 text-white">
               <div className="grid grid-cols-2 gap-3">
                 {[
                   ["50+", "empresas"],
                   ["500+", "profesionales"],
-                  ["30+", "años"],
+                  ["30+", "anos"],
                   ["100%", "a medida"],
                 ].map(([value, label]) => (
                   <div
@@ -581,7 +684,7 @@ function EmpresasCTA() {
                     className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-center"
                   >
                     <div className="text-2xl font-extrabold text-amber-300">{value}</div>
-                    <div className="mt-1 text-xs uppercase tracking-[0.12em] text-slate-700 font-medium">
+                    <div className="mt-1 text-xs font-medium uppercase tracking-[0.12em] text-white/70">
                       {label}
                     </div>
                   </div>
@@ -619,20 +722,21 @@ function ContactSection() {
             <div className="section-shell h-full p-8 md:p-10">
               <span className="section-kicker">
                 <Phone className="h-4 w-4" />
-                Contacto
+                Empeza hoy
               </span>
               <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-                Contactate y empezá tu inscripción
+                Contanos que necesitas y te orientamos
               </h2>
               <p className="mt-5 text-lg text-slate-600">
-                Completá el formulario y uno de nuestros asesores te orientará sobre el programa ideal según tu edad y objetivo.
+                Completando el formulario podemos sugerirte el programa mas adecuado segun
+                edad, nivel actual y objetivo.
               </p>
 
               <div className="mt-8 space-y-4">
                 {[
-                  ["Inscripción guiada", "Te orientamos según edad, nivel y objetivo."],
-                  ["Respuesta rápida", "Formulario simple y respuesta en 24-48 horas."],
-                  ["Proceso transparente", "Formulario claro, seguimiento y confirmación de inscripción."],
+                  ["Inscripcion guiada", "Te orientamos segun edad, nivel y objetivo."],
+                  ["Respuesta clara", "Recibis una devolucion simple para saber como seguir."],
+                  ["Proceso ordenado", "Consulta, orientacion y confirmacion sin vueltas innecesarias."],
                 ].map(([title, text]) => (
                   <div key={title} className="feature-tile flex gap-4">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
@@ -662,7 +766,7 @@ export default function Home() {
     <>
       <Helmet
         title="Inicio"
-        description="Academia de ingles en Carapachay con una fachada visual mas educativa: programas ordenados, imagen principal, beneficios claros y contacto simple."
+        description="Instituto de ingles en Carapachay con recorridos claros, una propuesta academica visible y una experiencia de consulta simple."
       />
       <HeroSection />
       <StatsBand />

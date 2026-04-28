@@ -3,10 +3,11 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { Resend } from "resend";
+import { ENV } from "./env";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const resend = new Resend(process.env.RESEND_API_KEY || "");
+const resend = new Resend(ENV.resendApiKey || "");
 
 interface EmailOptions {
   to: string;
@@ -22,7 +23,7 @@ interface EmailOptions {
 
 let isEnabled = true;
 
-if (!process.env.RESEND_API_KEY) {
+if (!ENV.resendApiKey) {
   console.warn(
     "[Email] RESEND_API_KEY not set. Email sending will be skipped."
   );
@@ -56,8 +57,7 @@ export const sendEmail = async (options: EmailOptions) => {
     console.warn(
       `[Email] To enable emails, set RESEND_API_KEY in .env (or Render secrets)`
     );
-    // Return a mock success for development
-    return { id: 'mock-email-id', from: 'mock@newswindon.com', to: [options.to], created: true };
+    return null;
   }
 
   try {
@@ -85,7 +85,7 @@ export const sendEmail = async (options: EmailOptions) => {
     });
 
     const fromEmail =
-      process.env.EMAIL_FROM || "NewSwindon <onboarding@resend.dev>";
+      ENV.emailFrom || "NewSwindon <onboarding@resend.dev>";
 
     console.log(`[Email] Sending email to ${options.to} from ${fromEmail}...`);
 
@@ -147,7 +147,7 @@ export const sendAdminNotification = async (
     template: "admin-notification",
     context: {
       ...contactData,
-      isEmpresa: contactData.contactType === "empresa",
+      isEmpresa: contactData.contactType.toLowerCase() === "empresa",
       phoneRaw: contactData.phone
         ? contactData.phone.replace(/\D/g, "")
         : "",
@@ -155,4 +155,3 @@ export const sendAdminNotification = async (
     },
   });
 };
-
