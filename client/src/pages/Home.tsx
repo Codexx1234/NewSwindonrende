@@ -10,8 +10,10 @@ import {
   Clock3,
   GraduationCap,
   HeartHandshake,
-  MessageSquare,
+  MonitorPlay,
   Phone,
+  Plane,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -34,75 +36,86 @@ const bgImage2 =
 const bgImage3 =
   "https://images.unsplash.com/photo-1513258496099-48168024aec0?auto=format&fit=crop&w=1200&q=80";
 
-const bgImage4 =
-  "https://images.unsplash.com/photo-1529074963764-98f45c47344b?auto=format&fit=crop&w=1200&q=80";
+const companyImage =
+  "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=80";
 
-const learningJourney = [
+const courseColumns: Array<{
+  title: string;
+  eyebrow: string;
+  image: string;
+  imageAlt: string;
+  accent: string;
+  courses: Array<{
+    name: string;
+    description: string;
+  }>;
+}> = [
   {
-    icon: Users,
-    stage: "Empezar temprano",
-    title: "Inglés para niños",
-    audience: "Desde los 3 años",
-    description:
-      "Clases lúdicas y grupos reducidos para incorporar el idioma con naturalidad, juego y confianza.",
-    chips: ["Desde 3 años", "Aprendizaje lúdico", "Seguimiento cercano"],
-    accent: "from-sky-500 to-cyan-500",
-    soft: "bg-sky-50 text-sky-800 border-sky-200",
+    title: "Niños",
+    eyebrow: "Desde los 3 años",
+    image: bgImage1,
+    imageAlt: "Niños participando en una actividad de aprendizaje",
+    accent: "from-sky-500/20 via-cyan-400/10 to-transparent",
+    courses: [
+      {
+        name: "Inglés para niños",
+        description:
+          "Clases lúdicas y grupos reducidos para incorporar el idioma con naturalidad, juego y confianza.",
+      },
+      {
+        name: "Primeros pasos con acompañamiento cercano",
+        description:
+          "Un recorrido inicial pensado para sostener hábitos, comprensión y participación desde temprano.",
+      },
+    ],
   },
   {
-    icon: BookOpen,
-    stage: "Consolidar una base",
-    title: "Inglés general",
-    audience: "Adolescentes y adultos",
-    description:
-      "Cursos por nivel con foco en speaking, listening, reading y writing para avanzar con continuidad.",
-    chips: ["Todos los niveles", "Enfoque comunicativo", "Horarios flexibles"],
-    accent: "from-[#21476d] to-[#102b46]",
-    soft: "bg-blue-50 text-blue-800 border-blue-200",
+    title: "Adolescentes",
+    eyebrow: "Base, fluidez y exámenes",
+    image: bgImage3,
+    imageAlt: "Adolescentes en una clase con apoyo docente",
+    accent: "from-[#21476d]/18 via-[#21476d]/8 to-transparent",
+    courses: [
+      {
+        name: "Inglés general",
+        description:
+          "Cursos por nivel con foco en speaking, listening, reading y writing para avanzar con continuidad.",
+      },
+      {
+        name: "Taller de conversación",
+        description:
+          "Encuentros para ganar fluidez, ampliar vocabulario y usar el idioma en contextos cotidianos.",
+      },
+      {
+        name: "Exámenes Cambridge",
+        description:
+          "Simulacros, devoluciones y trabajo docente específico para llegar mejor preparado.",
+      },
+    ],
   },
   {
-    icon: MessageSquare,
-    stage: "Hablar con soltura",
-    title: "Taller de conversación",
-    audience: "Práctica real en grupos pequeños",
-    description:
-      "Encuentros para ganar fluidez, ampliar vocabulario y usar el idioma en contextos cotidianos.",
-    chips: ["Práctica intensiva", "Grupos pequeños", "Temas actuales"],
-    accent: "from-rose-500 to-orange-400",
-    soft: "bg-rose-50 text-rose-800 border-rose-200",
-  },
-  {
-    icon: Award,
-    stage: "Rendir con estrategia",
-    title: "Exámenes Cambridge",
-    audience: "First Certificate y Proficiency",
-    description:
-      "Simulacros, devoluciones y trabajo docente específico para llegar mejor preparado.",
-    chips: ["FCE y CPE", "Práctica guiada", "Feedback docente"],
-    accent: "from-amber-500 to-orange-500",
-    soft: "bg-amber-50 text-amber-900 border-amber-200",
-  },
-  {
-    icon: GraduationCap,
-    stage: "Dar un paso académico",
-    title: "Ingreso a profesorado",
-    audience: "Profesorado y traductorado",
-    description:
-      "Preparación integral para ingresos con trabajo sobre comprensión, escritura y expresión oral.",
-    chips: ["Profesorado", "Traductorado", "Preparación integral"],
-    accent: "from-violet-500 to-fuchsia-500",
-    soft: "bg-violet-50 text-violet-800 border-violet-200",
-  },
-  {
-    icon: Building2,
-    stage: "Aplicarlo en el trabajo",
-    title: "Inglés corporativo",
-    audience: "Equipos y profesionales",
-    description:
-      "Programas a medida para reuniones, presentaciones, clientes y situaciones concretas de trabajo.",
-    chips: ["In-company", "A medida", "Experiencia sostenida"],
-    accent: "from-emerald-500 to-teal-500",
-    soft: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    title: "Adultos",
+    eyebrow: "Objetivos concretos",
+    image: bgImage2,
+    imageAlt: "Adultos en una instancia de trabajo y conversación",
+    accent: "from-amber-500/18 via-orange-400/10 to-transparent",
+    courses: [
+      {
+        name: "Inglés general",
+        description:
+          "Cursos por nivel para sostener continuidad y usar el idioma con más seguridad.",
+      },
+      {
+        name: "Ingreso a profesorado",
+        description:
+          "Preparación integral para profesorados y traductorados con trabajo académico específico.",
+      },
+      {
+        name: "Inglés corporativo",
+        description:
+          "Programas a medida para reuniones, presentaciones, clientes y situaciones reales de trabajo.",
+      },
+    ],
   },
 ];
 
@@ -182,40 +195,95 @@ const heroAudienceCards: Array<{
   },
 ];
 
+const whyChooseUsCards: Array<{
+  icon: typeof Users;
+  title: string;
+  description: string;
+  cardClass: string;
+  iconClass: string;
+  angle: string;
+}> = [
+  {
+    icon: Plane,
+    title: "Viajes de estudio",
+    description: "Experiencias que conectan el idioma con situaciones reales y memorables.",
+    cardClass: "bg-[#fff6ec] text-slate-900",
+    iconClass: "bg-[#f6d9b8] text-[#8d4d23]",
+    angle: "md:-rotate-[1.4deg]",
+  },
+  {
+    icon: GraduationCap,
+    title: "Aulas modernas",
+    description: "Espacios preparados para trabajar con foco, ritmo y participación real.",
+    cardClass: "bg-[#eef6fb] text-slate-900",
+    iconClass: "bg-[#cfe4f2] text-[#184669]",
+    angle: "md:rotate-[1.1deg]",
+  },
+  {
+    icon: MonitorPlay,
+    title: "Campus virtual",
+    description: "Recursos digitales para seguir practicando entre clases sin perder continuidad.",
+    cardClass: "bg-[#f5efe6] text-slate-900",
+    iconClass: "bg-[#e6d3bb] text-[#684021]",
+    angle: "md:-rotate-[0.9deg]",
+  },
+  {
+    icon: CheckCircle2,
+    title: "Seguimiento real",
+    description: "Devoluciones claras para saber cómo avanzar y qué reforzar en cada etapa.",
+    cardClass: "bg-[#edf8f2] text-slate-900",
+    iconClass: "bg-[#cfead9] text-[#246247]",
+    angle: "md:rotate-[1.6deg]",
+  },
+  {
+    icon: Users,
+    title: "Grupos reducidos",
+    description: "Cada alumno tiene espacio para participar, consultar y sostener el proceso.",
+    cardClass: "bg-[#f7f1fb] text-slate-900",
+    iconClass: "bg-[#eadcf7] text-[#64458d]",
+    angle: "md:-rotate-[1deg]",
+  },
+  {
+    icon: Sparkles,
+    title: "Enfoque comunicativo",
+    description: "El idioma se trabaja para usarlo con soltura, contexto y objetivos concretos.",
+    cardClass: "bg-[#fff9e8] text-slate-900",
+    iconClass: "bg-[#f6ebad] text-[#7a6210]",
+    angle: "md:rotate-[0.8deg]",
+  },
+];
+
 function HeroSection() {
   return (
-    <section
-      id="inicio"
-      className="relative overflow-hidden border-b border-white/10 bg-[#0f2438]"
-    >
+    <section id="inicio" className="relative overflow-hidden border-b border-white/10 bg-[#0f2438]">
       <div className="absolute inset-0">
         <img
           src={heroImage}
           alt="Estudiantes en una clase colaborativa"
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover object-center"
         />
         <div className="hero-overlay absolute inset-0" />
-        <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(7,19,31,0.94),rgba(7,19,31,0.76)_55%,rgba(7,19,31,0.84))]" />
+        <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(7,19,31,0.96),rgba(7,19,31,0.82)_55%,rgba(7,19,31,0.88))]" />
       </div>
 
-      <div className="container relative z-10 py-8 md:py-12 lg:py-14">
-        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1.06fr)_340px]">
+      <div className="container relative z-10 py-8 md:py-10 lg:py-12">
+        <div className="grid items-end gap-5 lg:grid-cols-[minmax(0,1.06fr)_320px]">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-slate-950/35 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md">
+            <span className="section-kicker border-white/18 bg-slate-950/45 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md">
               <BookOpen className="h-4 w-4 text-amber-300" />
               Instituto de inglés en Carapachay
             </span>
 
-            <h1 className="mt-4 max-w-2xl text-4xl font-bold text-white md:text-5xl xl:text-[3.65rem] xl:leading-[1.02]">
+            <h1 className="mt-4 max-w-2xl text-4xl font-bold text-white md:text-5xl xl:text-[3.45rem] xl:leading-[1.02]">
               Inglés que acompaña cada etapa con una propuesta más clara
             </h1>
 
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
+            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-50 md:text-lg">
               Desde los primeros pasos hasta exámenes internacionales o programas para
               empresas, ordenamos el aprendizaje para que avanzar sea concreto y sostenible.
             </p>
@@ -236,17 +304,17 @@ function HeroSection() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="rounded-xl border-white/15 bg-slate-950/30 px-7 text-base font-semibold text-white backdrop-blur-md hover:bg-slate-950/40 hover:text-white"
+                className="rounded-xl border-white/18 bg-slate-950/42 px-7 text-base font-semibold text-white backdrop-blur-md hover:bg-slate-950/50 hover:text-white"
               >
                 <a href="#cursos">Ver programas</a>
               </Button>
             </div>
 
-            <div className="mt-6 grid gap-3 text-sm text-white/92 sm:grid-cols-3">
+            <div className="mt-6 grid gap-3 text-sm text-white sm:grid-cols-3">
               {heroHighlights.map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-white/10 bg-slate-950/32 px-4 py-3 backdrop-blur-md"
+                  className="rounded-2xl border border-white/12 bg-slate-950/40 px-4 py-3 backdrop-blur-md"
                 >
                   {item}
                 </div>
@@ -258,19 +326,19 @@ function HeroSection() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="section-shell relative hidden overflow-hidden border-white/10 bg-[rgba(11,27,44,0.82)] p-4 text-white shadow-2xl shadow-slate-950/25 backdrop-blur-md lg:block"
+            className="section-shell relative hidden overflow-hidden border-white/12 bg-[rgba(11,27,44,0.88)] p-4 text-white shadow-2xl shadow-slate-950/25 backdrop-blur-md lg:block"
           >
             <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-amber-300/10" />
             <div className="relative z-10">
-              <div className="overflow-hidden rounded-[22px] border border-white/10">
+              <div className="overflow-hidden rounded-[20px] border border-white/10">
                 <img
                   src={bgImage3}
                   alt="Clase de inglés con trabajo guiado"
-                  className="h-40 w-full object-cover"
+                  className="h-36 w-full object-cover object-center"
                 />
               </div>
 
-              <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-white/72">
+              <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-white/78">
                 Cómo empezar
               </p>
               <h2 className="mt-2 text-2xl text-white">Elegí el formato según tu etapa y objetivo</h2>
@@ -279,15 +347,15 @@ function HeroSection() {
                 {heroAudienceCards.map((item) => (
                   <div
                     key={item.title}
-                    className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-3"
+                    className="rounded-2xl border border-white/12 bg-white/[0.12] px-4 py-3"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-white/[0.12] text-amber-300">
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-white/[0.16] text-amber-300">
                         <item.icon className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="text-sm font-semibold text-white">{item.title}</p>
-                        <p className="mt-1 text-sm text-white/82">{item.text}</p>
+                        <p className="mt-1 text-sm text-white/92">{item.text}</p>
                       </div>
                     </div>
                   </div>
@@ -316,15 +384,15 @@ function StatItem({
 
   return (
     <div className="stat-card flex items-center gap-4">
-      <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-lg shadow-slate-900/10">
-        <Icon className="h-6 w-6" />
+      <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-lg shadow-slate-900/10">
+        <Icon className="h-5 w-5" />
       </div>
       <div>
         <div ref={ref} className="text-3xl font-extrabold text-slate-900">
           {count}
           {suffix}
         </div>
-        <p className="mb-0 text-sm text-slate-600">{label}</p>
+        <p className="text-sm text-slate-600">{label}</p>
       </div>
     </div>
   );
@@ -334,12 +402,12 @@ function StatsBand() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section className="page-band bg-transparent py-6 md:py-8">
+    <section className="page-band bg-transparent py-5 md:py-6">
       <div className="container">
         <div
           ref={ref}
           className={cn(
-            "section-shell grid gap-4 border-white/60 bg-white/[0.96] p-5 md:grid-cols-3 md:p-6 fade-in-up",
+            "section-shell grid gap-3 border-white/60 bg-white/[0.97] p-4 md:grid-cols-3 md:p-5 fade-in-up",
             isVisible && "visible"
           )}
         >
@@ -356,109 +424,70 @@ function LearningPathways() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.12 });
 
   return (
-    <section id="cursos" className="page-band relative overflow-hidden py-12 md:py-14">
+    <section id="cursos" className="page-band relative overflow-hidden py-10 md:py-12">
       <div className="deco-circle deco-circle-1" />
       <div className="deco-circle deco-circle-2" />
-      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[rgba(250,243,232,0.72)] to-transparent" />
+      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[rgba(250,243,232,0.72)] to-transparent" />
 
       <div className="container relative z-10">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch">
-          <div ref={ref} className={cn("max-w-3xl fade-in-up", isVisible && "visible")}>
-            <span className="section-kicker">
-              <BookOpen className="h-4 w-4" />
-              Programas
-            </span>
-            <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
-              Un recorrido claro para cada necesidad
-            </h2>
-            <p className="mt-4 max-w-2xl text-base leading-7 text-slate-700 md:text-lg">
-              Agrupamos la propuesta por etapa y objetivo para que sea más fácil elegir
-              sin perder profundidad académica.
-            </p>
-          </div>
-
-          <div className="section-shell overflow-hidden p-0">
-            <img
-              src={bgImage4}
-              alt="Estudiantes participando en una clase guiada"
-              className="h-40 w-full object-cover"
-            />
-            <div className="p-5 md:p-6">
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
-                Cómo orientamos la cursada
-              </p>
-              <div className="mt-4 space-y-3">
-                {[
-                  "Evaluación inicial para ubicar mejor el punto de partida.",
-                  "Práctica comunicativa con seguimiento docente real.",
-                  "Posibilidad de continuar hacia exámenes o inglés laboral.",
-                ].map((point) => (
-                  <div key={point} className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
-                      <CheckCircle2 className="h-4 w-4" />
-                    </div>
-                    <p className="text-sm font-medium text-slate-700">{point}</p>
-                  </div>
-                ))}
-              </div>
-
-              <Button
-                asChild
-                size="lg"
-                className="btn-shine mt-6 w-full rounded-xl bg-[var(--primary)] font-bold text-white hover:bg-[var(--primary-dark)]"
-              >
-                <a href="#contacto" className="cta-animate">
-                  Necesito orientación
-                  <ArrowRight className="cta-arrow h-5 w-5" />
-                </a>
-              </Button>
-            </div>
-          </div>
+        <div ref={ref} className={cn("mx-auto max-w-3xl text-center fade-in-up", isVisible && "visible")}>
+          <span className="section-kicker">
+            <BookOpen className="h-4 w-4" />
+            Programas
+          </span>
+          <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
+            Una oferta académica más clara y fácil de recorrer
+          </h2>
+          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-700 md:text-lg">
+            Ordenamos la propuesta en tres recorridos para que cada etapa se lea rápido, sin
+            bloques redundantes ni scroll innecesario.
+          </p>
         </div>
 
-        <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {learningJourney.map((track, index) => (
+        <div className="mt-7 grid gap-4 xl:grid-cols-3">
+          {courseColumns.map((column, index) => (
             <motion.article
-              key={track.title}
+              key={column.title}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ delay: index * 0.05 }}
-              className="course-card flex h-full flex-col p-5 md:p-6"
+              transition={{ delay: index * 0.06 }}
+              className="course-group-card overflow-hidden"
             >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                    {track.stage}
-                  </p>
-                  <h3 className="mt-2 text-xl text-slate-900 md:text-2xl">{track.title}</h3>
-                  <p className="mt-2 text-sm font-semibold text-[var(--primary)]">
-                    {track.audience}
-                  </p>
-                </div>
-
+              <div className="relative aspect-[16/10] overflow-hidden">
+                <img
+                  src={column.image}
+                  alt={column.imageAlt}
+                  className="h-full w-full object-cover object-center"
+                />
                 <div
                   className={cn(
-                    "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg shadow-slate-900/10",
-                    track.accent
+                    "absolute inset-0 bg-gradient-to-t from-[#081522]/90 via-[#081522]/38 to-transparent",
+                    column.accent
                   )}
-                >
-                  <track.icon className="h-5 w-5" />
+                />
+                <div className="absolute inset-x-0 bottom-0 p-5 text-white">
+                  <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/82">
+                    {column.eyebrow}
+                  </p>
+                  <h3 className="mt-2 text-3xl font-bold text-white">{column.title}</h3>
                 </div>
               </div>
 
-              <p className="mt-4 text-sm leading-7 text-slate-700 md:text-base">
-                {track.description}
-              </p>
-
-              <div className="mt-5 flex flex-wrap gap-2">
-                {track.chips.map((chip) => (
-                  <span
-                    key={chip}
-                    className={cn("rounded-full border px-3 py-1 text-xs font-semibold", track.soft)}
+              <div className="p-5 md:p-6">
+                {column.courses.map((course, courseIndex) => (
+                  <div
+                    key={course.name}
+                    className={cn(
+                      "course-list-item",
+                      courseIndex < column.courses.length - 1 && "border-b border-[rgba(15,43,70,0.10)]"
+                    )}
                   >
-                    {chip}
-                  </span>
+                    <h4 className="text-lg font-semibold text-slate-900">{course.name}</h4>
+                    <p className="mt-2 text-sm leading-6 text-slate-700 md:text-[0.97rem]">
+                      {course.description}
+                    </p>
+                  </div>
                 ))}
               </div>
             </motion.article>
@@ -473,18 +502,18 @@ function AcademicStorySection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.2 });
 
   return (
-    <section id="nosotros" className="page-band relative overflow-hidden py-12 md:py-14">
+    <section id="nosotros" className="page-band relative overflow-hidden py-10 md:py-12">
       <div className="absolute right-0 top-10 h-64 w-64 rounded-full bg-sky-200/25 blur-3xl" />
       <div className="container">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-stretch">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-stretch">
           <div className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="relative h-full min-h-[380px] overflow-hidden rounded-[30px] border border-white/20 shadow-xl shadow-slate-900/10">
+            <div className="relative h-full min-h-[360px] overflow-hidden rounded-[28px] border border-white/20 shadow-xl shadow-slate-900/10">
               <img
                 src={bgImage1}
                 alt="Clase de inglés con trabajo en grupo"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#081421]/92 via-[#102235]/58 to-[#102235]/16" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#081421]/94 via-[#102235]/64 to-[#102235]/20" />
 
               <div className="absolute left-5 top-5 rounded-2xl border border-white/10 bg-[#fbf4e8] px-4 py-3 text-slate-900 shadow-lg shadow-slate-900/20">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
@@ -493,11 +522,11 @@ function AcademicStorySection() {
                 <p className="mt-1 text-xl font-bold">35+ años de experiencia académica</p>
               </div>
 
-              <div className="absolute bottom-5 left-5 right-5 rounded-[26px] border border-white/10 bg-[rgba(11,27,44,0.84)] p-5 text-white backdrop-blur-md">
-                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/70">
+              <div className="absolute bottom-5 left-5 right-5 rounded-[24px] border border-white/10 bg-[rgba(11,27,44,0.9)] p-4 text-white backdrop-blur-md md:p-5">
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/80">
                   Lo que se ve en clase
                 </p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   {[
                     "Práctica oral, escrita y auditiva en cada etapa.",
                     "Docentes que siguen el progreso de cada grupo.",
@@ -506,7 +535,7 @@ function AcademicStorySection() {
                   ].map((item) => (
                     <div
                       key={item}
-                      className="rounded-2xl border border-white/10 bg-white/[0.08] px-4 py-3 text-sm text-white/92"
+                      className="rounded-2xl border border-white/10 bg-white/[0.10] px-4 py-3 text-sm text-white"
                     >
                       {item}
                     </div>
@@ -518,7 +547,7 @@ function AcademicStorySection() {
 
           <div
             ref={ref}
-            className={cn("section-shell overflow-hidden p-6 md:p-7 slide-in-right", isVisible && "visible")}
+            className={cn("section-shell overflow-hidden p-5 md:p-6 slide-in-right", isVisible && "visible")}
           >
             <span className="section-kicker">
               <GraduationCap className="h-4 w-4" />
@@ -528,33 +557,32 @@ function AcademicStorySection() {
               Aprender con continuidad cambia el resultado
             </h2>
             <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
-              En NewSwindon el inglés se trabaja con criterio académico y cercanía
-              docente. La idea no es solo cursar, sino sostener un proceso que te permita
-              usar el idioma con más seguridad.
+              En NewSwindon el inglés se trabaja con criterio académico y cercanía docente.
+              El objetivo es sostener un proceso claro para usar el idioma con más seguridad.
             </p>
 
-            <div className="mt-6 grid gap-4">
+            <div className="mt-5 grid gap-3">
               {teachingPillars.map((pillar) => (
-                <div key={pillar.title} className="feature-tile flex items-start gap-4 bg-white/95">
+                <div key={pillar.title} className="feature-tile flex items-start gap-4 bg-white/95 p-4">
                   <div className="mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
                     <CheckCircle2 className="h-5 w-5" />
                   </div>
                   <div>
                     <h3 className="text-lg font-semibold text-slate-900">{pillar.title}</h3>
-                    <p className="mt-1 text-sm text-slate-700">{pillar.description}</p>
+                    <p className="mt-1 text-sm leading-6 text-slate-700">{pillar.description}</p>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {[
                 "Evaluación inicial para ubicarte mejor desde el comienzo.",
                 "Preparación para Cambridge, carreras y contextos laborales.",
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-[rgba(23,50,77,0.1)] bg-[rgba(255,255,255,0.9)] px-4 py-4 text-sm font-medium text-slate-700"
+                  className="rounded-2xl border border-[rgba(23,50,77,0.1)] bg-[rgba(255,255,255,0.92)] px-4 py-4 text-sm font-medium text-slate-700"
                 >
                   {item}
                 </div>
@@ -571,20 +599,20 @@ function BenefitsSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="beneficios" className="page-band relative overflow-hidden py-12 md:py-14">
+    <section id="beneficios" className="page-band relative overflow-hidden py-10 md:py-12">
       <div className="absolute left-10 top-12 h-48 w-48 rounded-full bg-amber-200/30 blur-3xl" />
       <div className="container">
-        <div ref={ref} className={cn("mb-8 text-center fade-in-up", isVisible && "visible")}>
+        <div ref={ref} className={cn("mb-7 text-center fade-in-up", isVisible && "visible")}>
           <span className="section-kicker">
             <HeartHandshake className="h-4 w-4" />
             Elegir bien
           </span>
           <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
-            Condiciones que hacen más simple sostener la cursada
+            Condiciones claras para sostener la cursada
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-700 md:text-lg">
-            La experiencia no depende solo del programa. También importa que inscribirte,
-            organizar horarios y seguir el ritmo sea claro desde el inicio.
+          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-700 md:text-lg">
+            La experiencia mejora cuando inscribirte, organizar horarios y seguir el ritmo
+            es simple desde el inicio.
           </p>
         </div>
 
@@ -596,14 +624,63 @@ function BenefitsSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.06 }}
-              className="feature-tile"
+              className="feature-tile p-4"
             >
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white">
                 <benefit.icon className="h-5 w-5" />
               </div>
               <h3 className="mt-4 text-xl text-slate-900">{benefit.title}</h3>
-              <p className="mt-2 text-sm leading-7 text-slate-700 md:text-base">{benefit.description}</p>
+              <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">{benefit.description}</p>
             </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WhyChooseUsSection() {
+  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.14 });
+
+  return (
+    <section className="page-band relative overflow-hidden py-10 md:py-12">
+      <div className="container">
+        <div ref={ref} className={cn("mb-7 max-w-3xl fade-in-up", isVisible && "visible")}>
+          <span className="section-kicker">
+            <Sparkles className="h-4 w-4" />
+            ¿Por qué elegirnos?
+          </span>
+          <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
+            Una propuesta más viva, cercana y fácil de recordar
+          </h2>
+          <p className="mt-3 max-w-2xl text-base leading-7 text-slate-700 md:text-lg">
+            Sumamos señales concretas de valor sin volver la página más larga ni más rígida.
+          </p>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          {whyChooseUsCards.map((item, index) => (
+            <motion.article
+              key={item.title}
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: index * 0.05 }}
+              className={cn("creative-note-card", item.cardClass, item.angle)}
+            >
+              <div
+                className={cn(
+                  "flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px]",
+                  item.iconClass
+                )}
+              >
+                <item.icon className="h-7 w-7" />
+              </div>
+              <div>
+                <h3 className="text-2xl font-bold text-slate-900">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">{item.description}</p>
+              </div>
+            </motion.article>
           ))}
         </div>
       </div>
@@ -615,19 +692,19 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band relative py-12 md:py-14">
+    <section id="empresas" className="page-band relative py-10 md:py-12">
       <div className="absolute inset-0 opacity-15 pointer-events-none">
-        <img src={bgImage2} alt="" className="h-full w-full object-cover" />
+        <img src={companyImage} alt="" className="h-full w-full object-cover object-center" />
       </div>
       <div className="container relative z-10">
         <div
           ref={ref}
           className={cn(
-            "overflow-hidden rounded-[30px] bg-[#0f2438]/96 backdrop-blur-sm fade-in-up",
+            "overflow-hidden rounded-[28px] bg-[#0f2438]/97 backdrop-blur-sm fade-in-up",
             isVisible && "visible"
           )}
         >
-          <div className="grid gap-5 px-6 py-6 md:px-8 md:py-7 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+          <div className="grid gap-5 px-5 py-5 md:px-7 md:py-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-center">
             <div>
               <span className="section-kicker border-white/15 bg-white/10 text-white">
                 <Building2 className="h-4 w-4 text-amber-300" />
@@ -640,7 +717,8 @@ function EmpresasCTA() {
                 Diseñamos programas corporativos con diagnóstico inicial, contenidos a
                 medida y seguimiento claro para RR. HH. y coordinación.
               </p>
-              <div className="mt-5 grid gap-3 text-sm text-white/88 sm:grid-cols-3">
+
+              <div className="mt-5 grid gap-3 text-sm text-white sm:grid-cols-3">
                 {[
                   "Clases in-company, virtuales o mixtas",
                   "Contenidos alineados al sector y al rol",
@@ -648,39 +726,31 @@ function EmpresasCTA() {
                 ].map((item) => (
                   <div
                     key={item}
-                    className="rounded-2xl border border-white/10 bg-white/10 px-4 py-3"
+                    className="rounded-2xl border border-white/10 bg-white/12 px-4 py-3"
                   >
                     {item}
                   </div>
                 ))}
               </div>
+
+              <Button
+                asChild
+                size="lg"
+                className="btn-shine mt-5 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)]"
+              >
+                <Link href="/empresas" className="cta-animate">
+                  Ver programa corporativo
+                  <ArrowRight className="cta-arrow h-5 w-5" />
+                </Link>
+              </Button>
             </div>
 
-            <div className="overflow-hidden rounded-[26px] border border-white/10 bg-white/10">
+            <div className="overflow-hidden rounded-[24px] border border-white/10">
               <img
-                src={bgImage4}
+                src={companyImage}
                 alt="Capacitación de inglés para equipos profesionales"
-                className="h-40 w-full object-cover"
+                className="h-full min-h-[240px] w-full object-cover object-center"
               />
-              <div className="p-5 text-white">
-                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/70">
-                  Programa corporativo
-                </p>
-                <p className="mt-2 text-sm leading-7 text-slate-100">
-                  Una versión más compacta de la propuesta para conocer foco, formato y
-                  proceso antes de avanzar.
-                </p>
-                <Button
-                  asChild
-                  size="lg"
-                  className="btn-shine mt-5 w-full rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)]"
-                >
-                  <Link href="/empresas" className="cta-animate">
-                    Ver programa corporativo
-                    <ArrowRight className="cta-arrow h-5 w-5" />
-                  </Link>
-                </Button>
-              </div>
             </div>
           </div>
         </div>
@@ -693,11 +763,11 @@ function ContactSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="contacto" className="page-band py-12 md:py-14">
+    <section id="contacto" className="page-band py-10 md:py-12">
       <div className="container">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell h-full p-6 md:p-7">
+            <div className="section-shell h-full p-5 md:p-6">
               <span className="section-kicker">
                 <Phone className="h-4 w-4" />
                 Empezá hoy
@@ -710,19 +780,19 @@ function ContactSection() {
                 edad, nivel actual y objetivo.
               </p>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-5 space-y-3">
                 {[
                   ["Inscripción guiada", "Te orientamos según edad, nivel y objetivo."],
                   ["Respuesta clara", "Recibís una devolución simple para saber cómo seguir."],
                   ["Proceso ordenado", "Consulta, orientación y confirmación sin vueltas innecesarias."],
                 ].map(([title, text]) => (
-                  <div key={title} className="feature-tile flex gap-4">
+                  <div key={title} className="feature-tile flex gap-4 p-4">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
                       <CheckCircle2 className="h-5 w-5" />
                     </div>
                     <div>
                       <h3 className="text-xl text-slate-900">{title}</h3>
-                      <p className="mb-0 text-sm text-slate-700">{text}</p>
+                      <p className="text-sm leading-6 text-slate-700">{text}</p>
                     </div>
                   </div>
                 ))}
@@ -751,6 +821,7 @@ export default function Home() {
       <LearningPathways />
       <AcademicStorySection />
       <BenefitsSection />
+      <WhyChooseUsSection />
       <GallerySection />
       <TestimonialsCarousel />
       <EmpresasCTA />

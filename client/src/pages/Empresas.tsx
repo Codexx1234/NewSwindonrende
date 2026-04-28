@@ -25,7 +25,7 @@ const companyHeroImage =
   "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=80";
 
 const companyWorkshopImage =
-  "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1400&q=80";
+  "https://images.unsplash.com/photo-1557804506-669a67965ba0?auto=format&fit=crop&w=1400&q=80";
 
 const companyPlanningImage =
   "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=1200&q=80";
@@ -176,12 +176,12 @@ function EmpresasHero() {
           alt="Equipo profesional en una reunión corporativa"
           className="h-full w-full object-cover"
         />
-        <div className="hero-overlay absolute inset-0 bg-gradient-to-r from-[#081522]/95 via-[#0d2234]/90 to-[#102235]/75" />
+        <div className="hero-overlay absolute inset-0 bg-gradient-to-r from-[#07111b]/96 via-[#0d2234]/92 to-[#102235]/82" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.16),transparent_28%)]" />
       </div>
 
-      <div className="container relative z-10 py-10 md:py-12 lg:py-14">
-        <div className="grid items-end gap-6 lg:grid-cols-[minmax(0,1fr)_332px]">
+      <div className="container relative z-10 py-9 md:py-11 lg:py-12">
+        <div className="grid items-end gap-5">
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
@@ -189,7 +189,7 @@ function EmpresasHero() {
             className="max-w-3xl"
           >
             <span className="section-kicker border-white/15 bg-slate-950/40 text-white backdrop-blur-md">
-              <Building2 className="h-4 w-4 text-amber-300" />
+              <Building2 className="h-4 w-4 text-amber-200" />
               Formación para empresas
             </span>
             <h1 className="mt-5 max-w-2xl text-4xl font-bold text-white md:text-5xl lg:text-[3.35rem] lg:leading-[1.04]">
@@ -200,7 +200,7 @@ function EmpresasHero() {
               técnicas, con seguimiento claro para RR. HH. y coordinación.
             </p>
 
-            <div className="mt-6 flex flex-col gap-4 sm:flex-row">
+            <div className="mt-5 flex flex-col gap-4 sm:flex-row">
               <Button
                 asChild
                 size="lg"
@@ -213,7 +213,7 @@ function EmpresasHero() {
               </Button>
             </div>
 
-            <div className="mt-7 grid gap-3 text-sm text-white/90 sm:grid-cols-3">
+            <div className="mt-6 grid gap-3 text-sm text-white/95 sm:grid-cols-3">
               {[
                 "Grupos por nivel, función o área",
                 "Coaching para líderes y roles clave",
@@ -221,7 +221,7 @@ function EmpresasHero() {
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-white/15 bg-slate-950/40 px-4 py-3 backdrop-blur-md"
+                  className="rounded-2xl border border-white/18 bg-slate-950/48 px-4 py-3 backdrop-blur-md"
                 >
                   {item}
                 </div>
@@ -229,41 +229,6 @@ function EmpresasHero() {
             </div>
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.75, delay: 0.1 }}
-            className="section-shell hidden overflow-hidden border-white/15 bg-slate-950/60 p-0 text-white shadow-2xl shadow-slate-950/30 backdrop-blur-md lg:block"
-          >
-            <img
-              src={companyPlanningImage}
-              alt="Planificación de una capacitación corporativa"
-              className="h-40 w-full object-cover"
-            />
-            <div className="p-5">
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-amber-300">
-                Dónde suele ayudar más
-              </p>
-              <h2 className="mt-3 text-2xl font-bold text-white">
-                Un programa pensado para operar mejor
-              </h2>
-              <div className="mt-5 space-y-3">
-                {[
-                  "Equipos que necesitan responder con más seguridad",
-                  "Líderes que presentan, coordinan o negocian",
-                  "Áreas técnicas que trabajan con vocabulario específico",
-                ].map((item) => (
-                  <div
-                    key={item}
-                    className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.08] px-4 py-3"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
-                    <p className="text-sm text-white">{item}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </motion.div>
         </div>
       </div>
     </section>
@@ -274,12 +239,12 @@ function StatsSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section className="page-band py-6 md:py-8">
+    <section className="page-band py-5 md:py-7">
       <div className="container">
         <div
           ref={ref}
           className={cn(
-            "section-shell grid gap-5 p-5 md:p-6 lg:grid-cols-[250px_minmax(0,1fr)] fade-in-up",
+            "section-shell grid gap-4 p-4 md:p-5 lg:grid-cols-[240px_minmax(0,1fr)] fade-in-up",
             isVisible && "visible"
           )}
         >
@@ -292,12 +257,11 @@ function StatsSection() {
               Experiencia que suma contexto y confianza
             </h2>
             <p className="mt-3 text-sm leading-7 text-slate-700 md:text-base">
-              Reunimos la experiencia corporativa en un bloque visual único para que la
-              propuesta se lea rápido y sin repeticiones.
+              Trayectoria concreta para equipos que necesitan avanzar con claridad.
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             <StatCard icon={Award} target={30} suffix="+" label="años con empresas" />
             <StatCard icon={Building2} target={50} suffix="+" label="organizaciones acompañadas" />
             <StatCard icon={Users} target={500} suffix="+" label="profesionales formados" />
@@ -315,9 +279,9 @@ function ServicesSection() {
   const secondaryPrograms = servicePrograms.slice(1);
 
   return (
-    <section className="page-band py-12 md:py-14">
+    <section className="page-band py-10 md:py-12">
       <div className="container">
-        <div ref={ref} className={cn("mb-8 max-w-3xl fade-in-up", isVisible && "visible")}>
+        <div ref={ref} className={cn("mb-6 max-w-3xl fade-in-up", isVisible && "visible")}>
           <span className="section-kicker">
             <Briefcase className="h-4 w-4" />
             Programas
@@ -331,22 +295,22 @@ function ServicesSection() {
           </p>
         </div>
 
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)]">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)]">
           <motion.article
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="section-shell relative overflow-hidden border-slate-900/5 bg-gradient-to-br from-[#102235] via-[#17324d] to-[#224b72] p-6 text-white md:p-8"
+            className="section-shell relative overflow-hidden border-slate-900/5 bg-gradient-to-br from-[#102235] via-[#17324d] to-[#224b72] p-5 text-white md:p-6"
           >
             <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-amber-300/15 blur-3xl" />
             <div className="absolute -bottom-10 left-[-20px] h-36 w-36 rounded-full bg-sky-300/10 blur-3xl" />
 
             <div className="relative z-10">
-              <div className="mb-5 overflow-hidden rounded-[26px] border border-white/10">
+              <div className="mb-4 overflow-hidden rounded-[22px] border border-white/12">
                 <img
                   src={companyPlanningImage}
                   alt="Equipo organizando un programa de capacitación"
-                  className="h-44 w-full object-cover"
+                  className="h-40 w-full object-cover"
                 />
               </div>
 
@@ -364,25 +328,25 @@ function ServicesSection() {
                 </div>
               </div>
 
-              <p className="mt-5 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
+              <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
                 {featuredProgram.description}
               </p>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-5 space-y-2.5">
                 {featuredProgram.bullets.map((bullet) => (
                   <div
                     key={bullet}
-                    className="flex items-start gap-3 rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-3 backdrop-blur-sm"
+                    className="flex items-start gap-3 rounded-2xl border border-white/12 bg-slate-950/28 px-4 py-2.5 backdrop-blur-sm"
                   >
                     <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
-                    <p className="mb-0 text-sm text-white/92">{bullet}</p>
+                    <p className="mb-0 text-sm text-white/95">{bullet}</p>
                   </div>
                 ))}
               </div>
             </div>
           </motion.article>
 
-          <div className="grid gap-5">
+          <div className="grid gap-4">
             {secondaryPrograms.map((program, index) => (
               <motion.article
                 key={program.title}
@@ -391,7 +355,7 @@ function ServicesSection() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.08 }}
                 className={cn(
-                  "section-shell overflow-hidden p-6 md:p-7",
+                  "section-shell overflow-hidden p-5 md:p-6",
                   index === 0 ? "bg-white/95" : "bg-[rgba(253,248,240,0.96)]"
                 )}
               >
@@ -407,15 +371,15 @@ function ServicesSection() {
                   </div>
                 </div>
 
-                <p className="mt-4 text-sm leading-7 text-slate-700 md:text-base">
+                <p className="mt-3 text-sm leading-7 text-slate-700 md:text-base">
                   {program.description}
                 </p>
 
-                <div className="mt-5 space-y-3">
+                <div className="mt-4 space-y-2.5">
                   {program.bullets.map((bullet) => (
                     <div
                       key={bullet}
-                      className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white/90 px-4 py-3"
+                      className="flex items-start gap-3 rounded-2xl border border-slate-200/80 bg-white/92 px-4 py-2.5"
                     >
                       <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--primary)]" />
                       <p className="mb-0 text-sm text-slate-700">{bullet}</p>
@@ -435,11 +399,11 @@ function WhyChooseUs() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section className="page-band py-12 md:py-14">
+    <section className="page-band py-10 md:py-12">
       <div className="container">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell h-full p-6 md:p-7">
+            <div className="section-shell h-full p-5 md:p-6">
               <span className="section-kicker">
                 <Handshake className="h-4 w-4" />
                 Forma de trabajo
@@ -452,11 +416,11 @@ function WhyChooseUs() {
                 necesidades concretas de cada organización.
               </p>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {deliveryPrinciples.map((item, index) => (
                   <div
                     key={item.title}
-                    className="rounded-[24px] border border-slate-200/80 bg-white/80 px-5 py-5"
+                    className="rounded-[22px] border border-slate-200/85 bg-white/88 px-4 py-4"
                   >
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--secondary)] text-sm font-extrabold text-[var(--primary)]">
                       0{index + 1}
@@ -469,7 +433,7 @@ function WhyChooseUs() {
                 ))}
               </div>
 
-              <div className="mt-5 rounded-2xl border border-amber-200/80 bg-amber-50/90 px-5 py-4">
+              <div className="mt-4 rounded-2xl border border-amber-200/85 bg-amber-50/92 px-4 py-3.5">
                 <p className="mb-0 text-sm font-semibold text-amber-900">
                   No vendemos horas sueltas. Armamos procesos sostenibles para que aprender
                   inglés tenga lugar dentro de la agenda real de trabajo.
@@ -479,21 +443,21 @@ function WhyChooseUs() {
           </div>
 
           <div className={cn("slide-in-right", isVisible && "visible")}>
-            <div className="grid h-full gap-4">
+            <div className="grid h-full gap-3.5">
               <div className="section-shell overflow-hidden p-0">
-                <div className="relative min-h-[260px]">
+                <div className="relative min-h-[240px]">
                   <img
                     src={companyWorkshopImage}
                     alt="Capacitación de equipos en un entorno profesional"
                     className="absolute inset-0 h-full w-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#081522]/95 via-[#102235]/72 to-[#102235]/28" />
-                  <div className="relative z-10 flex h-full items-end p-6 md:p-7">
-                    <div className="max-w-md rounded-[26px] border border-white/15 bg-slate-950/62 p-5 text-white shadow-xl shadow-slate-950/25 backdrop-blur-md">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#07111b]/96 via-[#102235]/78 to-[#102235]/34" />
+                  <div className="relative z-10 flex h-full items-end p-5 md:p-6">
+                    <div className="max-w-md rounded-[22px] border border-white/18 bg-slate-950/72 p-4 text-white shadow-xl shadow-slate-950/25 backdrop-blur-md">
                       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-300">
                         Coordinación simple
                       </p>
-                      <p className="mt-3 text-sm leading-7 text-slate-100">
+                      <p className="mt-2.5 text-sm leading-7 text-slate-50">
                         Centralizamos lo operativo para que la capacitación sea más fácil de
                         implementar, seguir y ajustar.
                       </p>
@@ -506,7 +470,7 @@ function WhyChooseUs() {
                 {hrHighlights.map((item) => (
                   <div
                     key={item}
-                    className="feature-tile flex items-start gap-3 bg-white/95"
+                    className="feature-tile flex items-start gap-3 bg-white/96"
                   >
                     <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--accent-dark)]" />
                     <p className="mb-0 text-sm text-slate-700">{item}</p>
