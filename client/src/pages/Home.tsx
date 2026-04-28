@@ -111,28 +111,30 @@ function HeroSection() {
                     </div>
                   ))}
                 </div>
-              <motion.div 
-                animate={{ y: [0, -8, 0] }} 
-                transition={{ duration: 3, repeat: Infinity }}
-                className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-xl p-4 border border-slate-100 flex items-center gap-3"
-              >
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <Heart className="w-5 h-5 text-blue-600 fill-blue-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold text-slate-800">Sin matrícula</p>
-                  <p className="text-xs text-slate-500">Ni derecho de examen</p>
-                </div>
-              </motion.div>
+                <motion.div 
+                  animate={{ y: [0, -8, 0] }} 
+                  transition={{ duration: 3, repeat: Infinity }}
+                  className="absolute -bottom-6 -left-6 bg-white rounded-xl shadow-xl p-4 border border-slate-100 flex items-center gap-3"
+                >
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                    <Heart className="w-5 h-5 text-blue-600 fill-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-slate-800">Sin matrícula</p>
+                    <p className="text-xs text-slate-500">Ni derecho de examen</p>
+                  </div>
+                </motion.div>
+              </div>
             </div>
           </motion.div>
         </div>
 
-      {/* Wave transition to next section */}
-      <div className="absolute bottom-0 left-0 right-0">
-        <svg viewBox="0 0 1440 120" fill="none" preserveAspectRatio="none">
-          <path d="M0 120L360 60C720 20 960 20 1440 60V120H0Z" fill="#f8f9fa" />
-        </svg>
+        {/* Wave transition to next section */}
+        <div className="absolute bottom-0 left-0 right-0">
+          <svg viewBox="0 0 1440 120" fill="none" preserveAspectRatio="none">
+            <path d="M0 120L360 60C720 20 960 20 1440 60V120H0Z" fill="#f8f9fa" />
+          </svg>
+        </div>
       </div>
     </section>
   );
@@ -333,7 +335,6 @@ function AboutSection() {
                 </motion.div>
               ))}
             </div>
-
           </div>
           <div className={cn('slide-in-right', isVisible && 'visible')}>
             <div className="relative">
@@ -359,8 +360,9 @@ function AboutSection() {
                     </div>
                   ))}
                 </div>
-              <div className="absolute -top-4 -right-4 w-24 h-24 bg-amber-400/20 rounded-full blur-2xl" />
-              <div className="absolute -bottom-4 -left-4 w-32 h-32 bg-blue-400/20 rounded-full blur-2xl" />
+                <div className="absolute -top-4 -right-4 w-24 h-24 bg-amber-400/20 rounded-full blur-2xl" />
+                <div className="absolute -bottom-4 -left-4 w-32 h-32 bg-blue-400/20 rounded-full blur-2xl" />
+              </div>
             </div>
           </div>
         </div>
@@ -509,9 +511,9 @@ function EmpresasCTA() {
 }
 
 // ──────────────────────────────────────────────
-// GALLERY SECTION
+// GALLERY WRAPPER SECTION
 // ──────────────────────────────────────────────
-function GallerySection() {
+function GalleryWrapper() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
@@ -577,7 +579,6 @@ function ContactSection() {
                 return href ? <a key={label} href={href}>{inner}</a> : <div key={label}>{inner}</div>;
               })}
             </div>
-
           </div>
           <div className={cn('slide-in-right', isVisible && 'visible')}>
             <ContactForm />
@@ -603,7 +604,7 @@ export default function Home() {
       <CoursesSection />
       <AboutSection />
       <BenefitsSection />
-      <GallerySection />
+      <GalleryWrapper />
       <TestimonialsSection />
       <EmpresasCTA />
       <ContactSection />
