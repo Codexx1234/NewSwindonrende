@@ -403,37 +403,37 @@ function WhyChooseUs() {
       <div className="container">
         <div className="grid gap-5 lg:grid-cols-2">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell h-full p-5 md:p-6">
+            <div className="section-shell p-4 md:p-5">
               <span className="section-kicker">
                 <Handshake className="h-4 w-4" />
                 Forma de trabajo
               </span>
-              <h2 className="mt-4 text-3xl text-slate-900 md:text-5xl">
+              <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
                 Una academia que entiende el ritmo empresarial
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
+              <p className="mt-3 text-base leading-7 text-slate-700 md:text-lg">
                 Cuidamos la calidad de cursada sin perder de vista tiempos, roles y
                 necesidades concretas de cada organización.
               </p>
 
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 {deliveryPrinciples.map((item, index) => (
                   <div
                     key={item.title}
                     className="rounded-[22px] border border-slate-200/85 bg-white/88 px-4 py-4"
                   >
-                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--secondary)] text-sm font-extrabold text-[var(--primary)]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--secondary)] text-sm font-extrabold text-[var(--primary)]">
                       0{index + 1}
                     </div>
                     <div>
-                      <h3 className="mt-4 text-xl text-slate-900">{item.title}</h3>
-                      <p className="mt-2 text-sm leading-7 text-slate-700">{item.description}</p>
+                      <h3 className="mt-3 text-lg font-semibold text-slate-900">{item.title}</h3>
+                      <p className="mt-1.5 text-sm leading-6 text-slate-700">{item.description}</p>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 rounded-2xl border border-amber-200/85 bg-amber-50/92 px-4 py-3.5">
+              <div className="mt-4 rounded-2xl border border-amber-200/85 bg-amber-50/92 px-4 py-3">
                 <p className="mb-0 text-sm font-semibold text-amber-900">
                   No vendemos horas sueltas. Armamos procesos sostenibles para que aprender
                   inglés tenga lugar dentro de la agenda real de trabajo.
@@ -488,37 +488,24 @@ function WhyChooseUs() {
 function ProcessSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
+  const stepStyles = [
+    { bg: "#fff9f0", border: "rgba(159,84,39,0.10)" },
+    { bg: "#f0f6fa", border: "rgba(15,43,70,0.10)" },
+    { bg: "#f0faf5", border: "rgba(36,98,71,0.10)" },
+    { bg: "#fdf6ec", border: "rgba(122,98,16,0.10)" },
+  ];
+
   return (
-    <section className="page-band py-10 md:py-12">
+    <section className="page-band py-8 md:py-10">
       <div className="container">
-        <div ref={ref} className={cn("mb-6 max-w-3xl fade-in-up", isVisible && "visible")}>
+        <div ref={ref} className={cn("mb-5 max-w-2xl fade-in-up", isVisible && "visible")}>
           <span className="section-kicker">
             <TrendingUp className="h-4 w-4" />
             Implementación
           </span>
-          <h2 className="mt-4 text-3xl text-slate-900 md:text-5xl">
-            Un proceso claro para implementar la capacitación con orden
+          <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
+            Proceso simple, resultados concretos
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
-            Relevamos la necesidad, definimos el alcance y sostenemos el seguimiento para que
-            el programa pueda ponerse en marcha sin fricción innecesaria.
-          </p>
-        </div>
-
-        <div className="mb-4 grid gap-3 md:grid-cols-4">
-          {[
-            "Relevamiento inicial con foco en la necesidad real",
-            "Propuesta definida antes de empezar",
-            "Implementación alineada a la operación del equipo",
-            "Seguimiento con devoluciones útiles",
-          ].map((item) => (
-            <div
-              key={item}
-              className="rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-3 text-sm font-semibold text-slate-700"
-            >
-              {item}
-            </div>
-          ))}
         </div>
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -528,25 +515,27 @@ function ProcessSection() {
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.08 }}
-              className="section-shell p-4 md:p-5"
+              transition={{ delay: index * 0.06 }}
+              className="group relative overflow-hidden border p-4 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md"
+              style={{
+                background: stepStyles[index].bg,
+                borderColor: stepStyles[index].border,
+                borderRadius: index % 2 === 0 ? "22px 20px 24px 18px" : "20px 22px 18px 24px",
+              }}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-lg shadow-slate-900/10">
+              <span className="absolute right-3 top-2 text-5xl font-extrabold text-slate-900/[0.035]">
+                {item.step}
+              </span>
+              <div className="relative z-10 flex flex-col gap-2.5">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-md">
                   <item.icon className="h-5 w-5" />
                 </div>
-                <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
-                  {item.step}
-                </span>
-              </div>
-
-              <span className="mt-4 inline-flex text-sm font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
-                {item.phase}
-              </span>
-              <h3 className="mt-3 text-2xl text-slate-900">{item.title}</h3>
-              <p className="mt-3 text-sm leading-6 text-slate-700">{item.description}</p>
-              <div className="mt-4 rounded-2xl border border-amber-200/80 bg-amber-50/92 px-4 py-3 text-sm font-semibold text-amber-900">
-                {item.outcome}
+                <h3 className="text-lg font-bold leading-snug text-slate-900">
+                  {item.title}
+                </h3>
+                <p className="text-sm font-semibold text-[var(--accent-dark)]">
+                  {item.outcome}
+                </p>
               </div>
             </motion.article>
           ))}
@@ -571,15 +560,15 @@ function ContactSection() {
       <div className="container">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell h-full p-5 md:p-6">
+            <div className="section-shell p-4 md:p-5">
               <span className="section-kicker">
                 <Mail className="h-4 w-4" />
                 Conversemos
               </span>
-              <h2 className="mt-4 text-3xl text-slate-900 md:text-5xl">
+              <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
                 Contanos qué necesita hoy tu equipo
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
+              <p className="mt-3 text-base leading-7 text-slate-700 md:text-lg">
                 Completá el formulario y coordinamos una primera conversación para entender
                 objetivos, modalidad y alcance del programa.
               </p>

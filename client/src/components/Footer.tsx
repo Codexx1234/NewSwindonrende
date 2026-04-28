@@ -81,18 +81,18 @@ export function Footer() {
                 <BookMarked className="h-6 w-6" />
               </div>
 
-              <div>
-                <h3 className="text-2xl text-white">NewSwindon</h3>
-                <p className="text-xs uppercase tracking-[0.18em] text-white/68">English Academy</p>
-              </div>
+            <div>
+              <h3 className="text-2xl text-white">NewSwindon</h3>
+              <p className="text-xs uppercase tracking-[0.18em] text-white/85">English Academy</p>
+            </div>
             </div>
 
-            <p className="mt-5 max-w-md text-sm leading-7 text-white/80">
+            <p className="mt-5 max-w-md text-sm leading-7 text-white/90">
               Formación de inglés con foco en comunicación real, acompañamiento cercano y
               avance medible en cada etapa.
             </p>
 
-            <div className="dark-glass-chip mt-5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-amber-50">
+            <div className="dark-glass-chip mt-5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-amber-100">
               35 años acompañando trayectorias
             </div>
 
@@ -114,7 +114,7 @@ export function Footer() {
 
           <div>
             <h4 className="text-lg text-white">Navegación</h4>
-            <ul className="mt-4 space-y-3 text-sm text-white/76">
+            <ul className="mt-4 space-y-3 text-sm text-white/85">
               {navLinks.map((link) => (
                 <li key={link.href}>
                   <Link
@@ -131,7 +131,7 @@ export function Footer() {
 
           <div>
             <h4 className="text-lg text-white">Propuesta</h4>
-            <ul className="mt-4 space-y-3 text-sm leading-6 text-white/76">
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-white/85">
               {offerings.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -140,7 +140,7 @@ export function Footer() {
 
           <div>
             <h4 className="text-lg text-white">Contacto</h4>
-            <ul className="mt-4 space-y-4 text-sm leading-6 text-white/76">
+            <ul className="mt-4 space-y-4 text-sm leading-6 text-white/85">
               <li className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
                 <a href={`tel:${displayPhone.replace(/\s/g, "")}`} className="transition-colors hover:text-white">
@@ -166,8 +166,8 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="relative border-t border-white/10">
-        <div className="container flex flex-col gap-3 py-5 text-sm text-white/62 md:flex-row md:items-center md:justify-between">
+        <div className="relative border-t border-white/10">
+        <div className="container flex flex-col gap-3 py-5 text-sm text-white/80 md:flex-row md:items-center md:justify-between">
           <p>© {currentYear} NewSwindon. Todos los derechos reservados.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <span>Sin matrícula</span>

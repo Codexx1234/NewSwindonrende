@@ -200,7 +200,7 @@ export async function runMigrations(): Promise<void> {
   await run(`CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`);
   await run(`CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`);
   await run(`CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" = false`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`);
   await run(`CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`);
   await run(`CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`);
   await run(`CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`);
@@ -498,7 +498,8 @@ export async function getPendingReminders() {
       and(
         eq(appointments.status, "confirmada"),
         eq(appointments.reminderSent, false),
-        // appointments.appointmentDate <= tomorrow
+        // @ts-ignore -- drizzle sql comparison
+        sql`${appointments.appointmentDate} <= ${tomorrow} AND ${appointments.appointmentDate} >= ${now}`
       )
     );
   });

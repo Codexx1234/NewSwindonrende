@@ -435,7 +435,7 @@ function AcademicStorySection() {
       <div className="container">
         <div className="grid gap-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-stretch">
           <div className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="relative h-full min-h-[320px] overflow-hidden rounded-[28px] border border-white/20 shadow-xl shadow-slate-900/10">
+            <div className="relative h-full min-h-[260px] overflow-hidden rounded-[28px] border border-white/20 shadow-xl shadow-slate-900/10">
               <img
                 src={bgImage4}
                 alt="Clase de inglés con trabajo en grupo"
@@ -621,7 +621,7 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band relative py-10 md:py-12">
+    <section id="empresas" className="page-band relative py-8 md:py-10">
       <div className="absolute inset-0 opacity-15 pointer-events-none">
         <img src={companyImage} alt="" className="h-full w-full object-cover object-center" />
       </div>
@@ -696,15 +696,15 @@ function ContactSection() {
       <div className="container">
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell h-full p-5 md:p-6">
+            <div className="section-shell p-4 md:p-5">
               <span className="section-kicker">
                 <Phone className="h-4 w-4" />
                 Empezá hoy
               </span>
-              <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
+              <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
                 Contanos qué necesitás y te orientamos
               </h2>
-              <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
+              <p className="mt-3 text-base leading-7 text-slate-700 md:text-lg">
                 Completando el formulario podemos sugerirte el programa más adecuado según
                 edad, nivel actual y objetivo.
               </p>
