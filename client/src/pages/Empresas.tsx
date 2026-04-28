@@ -16,10 +16,6 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-  Target,
-  TrendingUp,
-  Users,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { ContactForm } from "@/components/ContactForm";
