@@ -8,7 +8,6 @@ import {
   Mail,
   Menu,
   Phone,
-  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
@@ -96,8 +95,7 @@ export function Navbar() {
             </a>
           </div>
           <div className="flex items-center gap-2 text-white/90">
-            <Sparkles className="h-4 w-4 text-amber-300" />
-            <span>Academia de ingles con foco academico, visual y humano</span>
+            <span>Formación de inglés con foco en comunicación y resultados</span>
           </div>
         </div>
       </div>
@@ -149,14 +147,6 @@ export function Navbar() {
               <div className="rounded-full border border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 35 años de trayectoria
               </div>
-              <Button
-                asChild
-                className="btn-shine rounded-xl bg-[var(--primary)] px-5 font-bold text-white hover:bg-[var(--primary-light)]"
-              >
-                <Link href="/#contacto" onClick={() => handleNavClick("/#contacto")}>
-                  Inscribite ahora
-                </Link>
-              </Button>
             </div>
 
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -215,14 +205,6 @@ export function Navbar() {
                         <span>{displayEmail}</span>
                       </a>
                     </div>
-                    <Button
-                      asChild
-                      className="btn-shine w-full rounded-xl bg-[var(--primary)] font-bold text-white hover:bg-[var(--primary-light)]"
-                    >
-                      <Link href="/#contacto" onClick={() => handleNavClick("/#contacto")}>
-                        Inscribite ahora
-                      </Link>
-                    </Button>
                   </div>
                 </div>
               </SheetContent>

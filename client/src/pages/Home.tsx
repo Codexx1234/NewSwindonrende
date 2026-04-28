@@ -13,7 +13,6 @@ import {
   HeartHandshake,
   MessageSquare,
   Phone,
-  Sparkles,
   Star,
   Users,
 } from "lucide-react";
@@ -95,33 +94,33 @@ const learningTracks = [
 const educationalBenefits = [
   {
     icon: CheckCircle2,
-    title: "Sin matricula",
-    description: "Tu ingreso es mas simple: no pagas matricula para comenzar.",
+    title: "Sin matrícula",
+    description: "Inscribite sin pagar matrícula y comenzá el cursado sin barreras.",
   },
   {
     icon: Award,
-    title: "Examenes sin cargo",
-    description: "Las instancias internas y de nivelacion no agregan costos ocultos.",
+    title: "Exámenes sin cargo",
+    description: "Instancias de nivelación y evaluaciones internas sin costo adicional.",
   },
   {
     icon: Users,
     title: "Grupos reducidos",
-    description: "Mas seguimiento, mejor ritmo de clase y espacio para participar.",
+    description: "Cupos limitados para garantizar participación y seguimiento docente.",
   },
   {
     icon: CalendarDays,
-    title: "Horarios reales",
-    description: "Turnos de manana, tarde y noche para sostener la cursada.",
+    title: "Horarios flexibles",
+    description: "Turnos mañana, tarde y noche para adaptar la cursada a tu agenda.",
   },
   {
     icon: GraduationCap,
     title: "Docentes especializados",
-    description: "Profesores formados para ensenar con cercania y criterio academico.",
+    description: "Profesores con formación didáctica y foco en comunicación real.",
   },
   {
     icon: HeartHandshake,
-    title: "Trato cercano",
-    description: "Una experiencia educativa calida, profesional y facil de habitar.",
+    title: "Acompañamiento",
+    description: "Seguimiento académico personalizado durante todo el trayecto.",
   },
 ];
 
@@ -148,14 +147,14 @@ function HeroSection() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-white/10 text-slate-900">
-              Más imágenes en la landing; menos fondos planos
+            <span className="section-kicker border-white/15 bg-white/10 text-white">
+              Academia de inglés — Formación con resultados
             </span>
 
             <h1 className="mt-6 text-4xl font-bold text-white md:text-6xl">
               <InlineEditable
                 contentKey="hero_title"
-                defaultValue="Una experiencia educativa que se siente viva desde el primer vistazo"
+                defaultValue="Aprendé inglés para estudiar, viajar y trabajar con confianza"
                 as="span"
                 className="text-white"
               />
@@ -164,7 +163,7 @@ function HeroSection() {
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-200 md:text-xl">
               <InlineEditable
                 contentKey="hero_subtitle"
-                defaultValue="Clases de ingles para ninos, adolescentes, adultos y empresas con una fachada mas academica, clara y cercana: imagen fuerte, buena jerarquia visual y confianza real."
+                defaultValue="Programas para niños, adolescentes, adultos y empresas. Metodología comunicativa, seguimiento docente y recursos digitales para aprender de forma efectiva."
                 as="span"
                 className="text-slate-200"
               />
@@ -240,7 +239,7 @@ function HeroSection() {
               ))}
             </div>
             <div className="mt-6 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-6 text-slate-700">
-              Sin matricula. Sin derecho de examen. Una propuesta que ordena mejor la informacion y pone la experiencia educativa al frente.
+              Sin matrícula. Evaluaciones internas sin costo. Un enfoque que pone la experiencia educativa y el progreso del alumno al frente.
             </div>
           </motion.div>
         </div>
@@ -315,10 +314,10 @@ function LearningPathways() {
             Programas ordenados por etapa
           </span>
           <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-            La misma propuesta, mejor organizada para que se entienda rapido
+            Trayectos por etapa: desde primeros pasos hasta certificaciones
           </h2>
           <p className="mt-5 max-w-2xl text-lg text-slate-600">
-            Reagrupamos lo que ya tenia la pagina en trayectos mas claros, cercanos al estilo de institutos de ingles y sitios educativos con mejor jerarquia visual.
+            Programas diseñados por edad y objetivo: comenzá desde nivel inicial, fortalecé tu comunicación o preparate para exámenes internacionales.
           </p>
         </div>
 
@@ -386,10 +385,10 @@ function AcademicStorySection() {
               Sobre nosotros
             </span>
             <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-              Una academia con historia, pero presentada como una institucion actual
+              Institución con trayectoria y enfoque actual
             </h2>
             <p className="mt-5 text-lg text-slate-600">
-              La nueva disposicion toma referencias de homepages educativas con imagen principal, bloques de confianza, recorridos de aprendizaje y secciones mejor espaciadas. La idea es que la pagina se sienta mas seria, mas calida y mas relacionada con educacion desde el primer scroll.
+              Combinamos 35 años de experiencia con metodología comunicativa y recursos digitales para que el aprendizaje sea efectivo y medible.
             </p>
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {pillars.map((pillar) => (
@@ -443,12 +442,12 @@ function AcademicStorySection() {
                 {
                   icon: Star,
                   title: "Ambiente confiable",
-                  text: "Una estetica mas academica ayuda a que la propuesta se perciba profesional y cuidada.",
+                  text: "Un entorno cuidado que transmite profesionalismo y cercanía.",
                 },
                 {
                   icon: CalendarDays,
-                  title: "Informacion mejor jerarquizada",
-                  text: "Los usuarios encuentran rapido programas, beneficios, empresas y contacto.",
+                  title: "Información clara",
+                  text: "Acceso rápido a programas, beneficios, empresas y contacto.",
                 },
               ].map((item) => (
                 <div key={item.title} className="feature-tile flex gap-4">
@@ -484,10 +483,10 @@ function BenefitsSection() {
             Por que elegirnos
           </span>
           <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-            Beneficios que ahora tienen mas presencia visual
+            Beneficios que impulsan tu aprendizaje
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-            Mantuvimos lo que ya existia, pero con una composicion mas limpia y una paleta que se siente mas de academia.
+            Sin matrícula, exámenes de nivel sin cargo, grupos reducidos y seguimiento docente: todo pensado para que avances con confianza.
           </p>
         </div>
 
@@ -534,10 +533,10 @@ function EmpresasCTA() {
                 Empresas
               </span>
               <h2 className="mt-5 text-3xl text-white md:text-5xl">
-                La propuesta corporativa tambien quedo mas clara y mas fuerte
+                Soluciones corporativas a medida
               </h2>
               <p className="mt-5 max-w-2xl text-lg text-slate-200">
-                Reubicamos la parte empresarial como un bloque premium dentro de la home, con una jerarquia visual consistente y acceso directo a la pagina especifica.
+                Programas para empresas: diagnóstico, formación a medida y reportes para RRHH. Accedé a la página de empresas para ver soluciones y solicitar una propuesta.
               </p>
             </div>
 
@@ -595,17 +594,17 @@ function ContactSection() {
                 Contacto
               </span>
               <h2 className="mt-5 text-3xl text-slate-900 md:text-5xl">
-                Un cierre mas claro para convertir mejor
+                    Contactate y empezá tu inscripción
               </h2>
-              <p className="mt-5 text-lg text-slate-600">
-                La seccion final ahora acompana mejor al formulario: explica rapido, da tranquilidad y mantiene la sensacion educativa del resto de la pagina.
-              </p>
+                  <p className="mt-5 text-lg text-slate-600">
+                    Completá el formulario y uno de nuestros asesores te orientará sobre el programa ideal según tu edad y objetivo. También podés solicitar una propuesta para empresas.
+                  </p>
 
               <div className="mt-8 space-y-4">
                 {[
-                  ["Inscripcion guiada", "Te orientamos segun edad, nivel y objetivo."],
-                  ["Respuesta cercana", "Formulario simple y acceso directo para consultas."],
-                  ["Experiencia consistente", "La misma identidad visual desde el hero hasta el contacto."],
+                  ["Inscripción guiada", "Te orientamos según edad, nivel y objetivo."],
+                  ["Respuesta rápida", "Formulario simple y respuesta en 24-48 horas."],
+                  ["Proceso transparente", "Formulario claro, seguimiento y confirmación de inscripción."],
                 ].map(([title, text]) => (
                   <div key={title} className="feature-tile flex gap-4">
                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">

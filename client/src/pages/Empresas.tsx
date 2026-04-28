@@ -12,7 +12,10 @@ import {
   Handshake,
   Mail,
   Phone,
-  Sparkles,
+  Target,
+  TrendingUp,
+  Users,
+} from "lucide-react";
   Target,
   TrendingUp,
   Users,
@@ -36,9 +39,9 @@ const services = [
   },
   {
     icon: Globe,
-    title: "Ingles tecnico",
+    title: "Inglés técnico",
     description:
-      "Contenidos adaptados al rubro y al vocabulario especifico que usa cada equipo.",
+      "Contenidos adaptados al rubro y al vocabulario específico que usa cada equipo.",
   },
   {
     icon: Users,
@@ -153,15 +156,14 @@ function EmpresasHero() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-white/10 text-slate-900">
-              <Sparkles className="h-4 w-4 text-amber-300" />
-              Capacitacion corporativa
+            <span className="section-kicker border-white/15 bg-white/10 text-white">
+              Formación corporativa
             </span>
             <h1 className="mt-6 text-4xl text-white md:text-6xl">
-              Ingles para empresas con una presentacion mas solida y profesional
+              Inglés para empresas: programas a medida con impacto real
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-200 md:text-xl">
-              Reorganizamos esta pagina para que se entienda rapido: que hacen, como trabajan, que beneficios tienen y como pedir una propuesta.
+              Diseñamos y ejecutamos programas corporativos orientados a resultados: diagnóstico, plan a medida, implementación y reportes para RRHH.
             </p>
             <div className="mt-8 flex flex-col gap-4 sm:flex-row">
               <Button
@@ -190,8 +192,8 @@ function EmpresasHero() {
             <div className="mt-6 space-y-3">
               {[
                 "Programas adaptados al uso real del idioma",
-                "Reportes para RRHH y coordinacion",
-                "Mas de 30 años de vinculo con empresas",
+                "Reportes para RRHH y coordinación",
+                "Más de 30 años de vínculo con empresas",
               ].map((item) => (
                 <div
                   key={item}
@@ -321,16 +323,16 @@ function WhyChooseUs() {
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-amber-300">
                 <Handshake className="h-7 w-7" />
               </div>
-              <h3 className="mt-5 text-3xl text-white">Compromiso real</h3>
+              <h3 className="mt-5 text-3xl text-white">Compromiso con el desarrollo de equipos</h3>
               <p className="mt-3 text-slate-200">
-                Mas que proveedor, la pagina presenta a NewSwindon como socio de formacion que entiende objetivos, tiempos y cultura de cada empresa.
+                Nos asociamos con tu empresa para desarrollar competencias comunicativas medibles, con seguimiento, evaluación y apoyo continuo.
               </p>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 {[
                   ["30+", "años"],
                   ["50+", "empresas"],
                   ["500+", "alumnos"],
-                  ["100%", "dedicacion"],
+                  ["100%", "dedicación"],
                 ].map(([value, label]) => (
                   <div
                     key={label}

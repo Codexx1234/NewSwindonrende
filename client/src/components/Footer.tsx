@@ -8,7 +8,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Sparkles,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -60,11 +59,10 @@ export function Footer() {
             </div>
 
             <p className="mt-5 max-w-md text-sm leading-7 text-white/70">
-              Una identidad mas academica, mas clara y mejor ordenada para contar la misma propuesta educativa con mas presencia visual.
+              NewSwindon — formación de inglés con foco en comunicación real y avance medible.
             </p>
 
             <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-900/80">
-              <Sparkles className="h-4 w-4 text-amber-300" />
               35 años acompañando trayectorias
             </div>
 
