@@ -36,7 +36,7 @@ const learningTracks = [
     audience: "Infancias y preadolescentes",
     description:
       "Aprendizaje ludico, grupos chicos y acompanamiento cercano para que hablar ingles se vuelva natural desde el inicio.",
-    chips: ["Desde 3 anos", "Juegos y proyectos", "Ritmo acompanado"],
+    chips: ["Desde 3 años", "Juegos y proyectos", "Ritmo acompanado"],
     accent: "from-sky-500 to-cyan-500",
     soft: "bg-sky-50 text-sky-700 border-sky-200",
   },
@@ -148,9 +148,8 @@ function HeroSection() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-white/10 text-white">
-              <Sparkles className="h-4 w-4 text-amber-300" />
-              Inspirado en academias y sitios educativos modernos
+            <span className="section-kicker border-white/15 bg-white/10 text-slate-900">
+              Más imágenes en la landing; menos fondos planos
             </span>
 
             <h1 className="mt-6 text-4xl font-bold text-white md:text-6xl">
@@ -190,9 +189,9 @@ function HeroSection() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="rounded-xl border-white/30 bg-white/10 px-7 text-base text-white hover:bg-white/20"
+                className="rounded-xl border-white/30 bg-white/10 px-7 text-base text-slate-900 hover:bg-white/20"
               >
-                <a href="#contacto">Hablar con un asesor</a>
+                <a href="#contacto">Inscribite ahora</a>
               </Button>
             </div>
 
@@ -216,31 +215,31 @@ function HeroSection() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="section-shell relative hidden overflow-hidden border-white/15 bg-white/10 p-6 text-white lg:block"
+            className="section-shell relative hidden overflow-hidden border-white/15 bg-white/10 p-6 text-slate-900 lg:block"
           >
             <div className="absolute right-0 top-0 h-28 w-28 rounded-full bg-amber-300/20 blur-3xl" />
             <div className="absolute -bottom-6 -left-6 h-24 w-24 rounded-full bg-sky-300/10 blur-2xl" />
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-white/65">
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-600">
               NewSwindon
             </p>
-            <h2 className="mt-3 text-3xl text-white">Senales de confianza</h2>
+            <h2 className="mt-3 text-3xl text-slate-900">Senales de confianza</h2>
             <div className="mt-6 grid grid-cols-2 gap-4">
-              {[
-                ["35+", "anos de trayectoria"],
-                ["1000+", "estudiantes formados"],
-                ["50+", "empresas acompanadas"],
-                ["4.9", "valoracion promedio"],
-              ].map(([value, label]) => (
+                {[
+                  ["35+", "años de trayectoria"],
+                  ["1000+", "estudiantes formados"],
+                  ["50+", "empresas acompanadas"],
+                  ["4.9", "valoracion promedio"],
+                ].map(([value, label]) => (
                 <div
                   key={label}
                   className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-5"
                 >
                   <div className="text-3xl font-extrabold text-amber-300">{value}</div>
-                  <div className="mt-1 text-sm text-slate-200">{label}</div>
+                    <div className="mt-1 text-sm text-slate-700">{label}</div>
                 </div>
               ))}
             </div>
-            <div className="mt-6 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-6 text-slate-100">
+            <div className="mt-6 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-6 text-slate-700">
               Sin matricula. Sin derecho de examen. Una propuesta que ordena mejor la informacion y pone la experiencia educativa al frente.
             </div>
           </motion.div>
@@ -292,7 +291,7 @@ function StatsBand() {
             isVisible && "visible"
           )}
         >
-          <StatItem icon={Clock3} target={35} suffix="+" label="anos de experiencia" />
+          <StatItem icon={Clock3} target={35} suffix="+" label="años de experiencia" />
           <StatItem icon={Users} target={1000} suffix="+" label="alumnos acompanados" />
           <StatItem icon={Building2} target={50} suffix="+" label="empresas asociadas" />
         </div>
@@ -530,7 +529,7 @@ function EmpresasCTA() {
         >
           <div className="grid gap-8 px-6 py-8 md:px-10 md:py-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-center">
             <div>
-              <span className="section-kicker border-white/15 bg-white/10 text-white">
+              <span className="section-kicker border-white/15 bg-white/10 text-slate-900">
                 <Building2 className="h-4 w-4 text-amber-300" />
                 Empresas
               </span>
@@ -542,12 +541,12 @@ function EmpresasCTA() {
               </p>
             </div>
 
-            <div className="section-shell border-white/10 bg-white/10 p-5 text-white">
+            <div className="section-shell border-white/10 bg-white/10 p-5 text-slate-900">
               <div className="grid grid-cols-2 gap-3">
                 {[
                   ["50+", "empresas"],
                   ["500+", "profesionales"],
-                  ["30+", "anos de relacion"],
+                  ["30+", "años de relacion"],
                   ["100%", "programas a medida"],
                 ].map(([value, label]) => (
                   <div

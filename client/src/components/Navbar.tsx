@@ -147,14 +147,14 @@ export function Navbar() {
 
             <div className="hidden items-center gap-3 lg:flex">
               <div className="rounded-full border border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
-                35 anos de trayectoria
+                35 años de trayectoria
               </div>
               <Button
                 asChild
                 className="btn-shine rounded-xl bg-[var(--primary)] px-5 font-bold text-white hover:bg-[var(--primary-light)]"
               >
                 <Link href="/#contacto" onClick={() => handleNavClick("/#contacto")}>
-                  Inscribite
+                  Inscribite ahora
                 </Link>
               </Button>
             </div>
@@ -220,7 +220,7 @@ export function Navbar() {
                       className="btn-shine w-full rounded-xl bg-[var(--primary)] font-bold text-white hover:bg-[var(--primary-light)]"
                     >
                       <Link href="/#contacto" onClick={() => handleNavClick("/#contacto")}>
-                        Inscribite
+                        Inscribite ahora
                       </Link>
                     </Button>
                   </div>

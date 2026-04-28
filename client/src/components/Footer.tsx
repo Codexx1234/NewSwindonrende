@@ -63,9 +63,9 @@ export function Footer() {
               Una identidad mas academica, mas clara y mejor ordenada para contar la misma propuesta educativa con mas presencia visual.
             </p>
 
-            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/80">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-900/80">
               <Sparkles className="h-4 w-4 text-amber-300" />
-              35 anos acompanando trayectorias
+              35 años acompañando trayectorias
             </div>
 
             <div className="mt-6 flex gap-3">
@@ -80,7 +80,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={item.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/10 text-white/80 transition-colors hover:bg-[var(--accent)] hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/10 text-slate-900/80 transition-colors hover:bg-[var(--accent)] hover:text-white"
                 >
                   <item.icon className="h-4 w-4" />
                 </a>

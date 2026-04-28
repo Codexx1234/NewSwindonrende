@@ -101,7 +101,7 @@ const businessBenefits = [
   "Material didactico incluido",
   "Informes periodicos para seguimiento interno",
   "Evaluaciones de nivel sin cargo",
-  "Experiencia sostenida con empresas hace mas de 30 anos",
+  "Experiencia sostenida con empresas hace mas de 30 años",
 ];
 
 function StatCard({
@@ -153,7 +153,7 @@ function EmpresasHero() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/15 bg-white/10 text-white">
+            <span className="section-kicker border-white/15 bg-white/10 text-slate-900">
               <Sparkles className="h-4 w-4 text-amber-300" />
               Capacitacion corporativa
             </span>
@@ -174,14 +174,6 @@ function EmpresasHero() {
                   <ArrowRight className="cta-arrow h-5 w-5" />
                 </a>
               </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="rounded-xl border-white/30 bg-white/10 px-7 text-base text-white hover:bg-white/20"
-              >
-                <a href="tel:+5491130707350">Llamar ahora</a>
-              </Button>
             </div>
           </motion.div>
 
@@ -189,21 +181,21 @@ function EmpresasHero() {
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.75, delay: 0.1 }}
-            className="section-shell hidden border-white/10 bg-white/10 p-6 text-white lg:block"
+            className="section-shell hidden border-white/10 bg-white/10 p-6 text-slate-900 lg:block"
           >
             <p className="text-sm font-semibold uppercase tracking-[0.18em] text-white/60">
               Enfoque
             </p>
-            <h2 className="mt-3 text-3xl text-white">Socio de aprendizaje</h2>
+            <h2 className="mt-3 text-3xl text-slate-900">Socio de aprendizaje</h2>
             <div className="mt-6 space-y-3">
               {[
                 "Programas adaptados al uso real del idioma",
                 "Reportes para RRHH y coordinacion",
-                "Mas de 30 anos de vinculo con empresas",
+                "Mas de 30 años de vinculo con empresas",
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-sm text-slate-100"
+                  className="rounded-2xl border border-white/10 bg-slate-950/20 px-4 py-4 text-sm text-slate-700"
                 >
                   {item}
                 </div>
@@ -229,7 +221,7 @@ function StatsSection() {
             isVisible && "visible"
           )}
         >
-          <StatCard icon={Award} target={30} suffix="+" label="anos con empresas" />
+          <StatCard icon={Award} target={30} suffix="+" label="años con empresas" />
           <StatCard icon={Building2} target={50} suffix="+" label="empresas capacitadas" />
           <StatCard icon={Users} target={500} suffix="+" label="profesionales formados" />
           <StatCard icon={TrendingUp} target={100} suffix="%" label="acompanamiento" />
@@ -335,7 +327,7 @@ function WhyChooseUs() {
               </p>
               <div className="mt-6 grid grid-cols-2 gap-3">
                 {[
-                  ["30+", "anos"],
+                  ["30+", "años"],
                   ["50+", "empresas"],
                   ["500+", "alumnos"],
                   ["100%", "dedicacion"],
