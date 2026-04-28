@@ -196,7 +196,7 @@ export function Chatbot() {
         </ScrollArea>
 
         {messages.length <= 2 && (
-          <div className="border-t border-[rgba(23,50,77,0.08)] bg-white/68 px-4 py-3 backdrop-blur-sm">
+          <div className="border-t border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-3 backdrop-blur-sm">
             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
               Preguntas frecuentes
             </p>
@@ -215,7 +215,7 @@ export function Chatbot() {
           </div>
         )}
 
-        <div className="border-t border-[rgba(23,50,77,0.08)] bg-white/88 p-4 backdrop-blur-sm">
+        <div className="border-t border-[rgba(23,50,77,0.08)] bg-white/90 p-4 backdrop-blur-sm">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
             Escribí tu consulta
           </p>

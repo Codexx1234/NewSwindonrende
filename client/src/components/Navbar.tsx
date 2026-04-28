@@ -2,20 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import {
-  BookOpen,
-  GraduationCap,
-  Mail,
-  Menu,
-  Phone,
-} from "lucide-react";
+import { BookOpen, GraduationCap, Mail, Menu, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 
 const navLinks = [
   { href: "/", label: "Inicio" },
   { href: "/#cursos", label: "Programas" },
-  { href: "/#nosotros", label: "Metodo" },
+  { href: "/#nosotros", label: "Método" },
   { href: "/empresas", label: "Empresas" },
   { href: "/#testimonios", label: "Testimonios" },
   { href: "/#contacto", label: "Contacto" },
@@ -77,7 +71,7 @@ export function Navbar() {
 
   return (
     <>
-      <div className="hidden border-b border-white/10 bg-[#102235] text-white md:block">
+      <div className="hidden border-b border-white/10 bg-[#0f2438] text-white md:block">
         <div className="container flex items-center justify-between gap-6 py-2 text-sm">
           <div className="flex items-center gap-6">
             <a
@@ -105,12 +99,12 @@ export function Navbar() {
         className={cn(
           "sticky top-0 z-50 w-full border-b transition-all duration-300",
           isScrolled
-            ? "border-[rgba(23,50,77,0.08)] bg-[rgba(255,253,249,0.88)] shadow-sm backdrop-blur-xl"
-            : "border-transparent bg-[rgba(255,253,249,0.72)] backdrop-blur-md"
+            ? "border-[rgba(17,31,49,0.08)] bg-[rgba(255,252,247,0.94)] shadow-sm backdrop-blur-xl"
+            : "border-transparent bg-[rgba(255,252,247,0.82)] backdrop-blur-md"
         )}
       >
         <div className="container">
-          <nav className="flex h-[4.5rem] items-center justify-between gap-4 md:h-20">
+          <nav className="flex h-[4.4rem] items-center justify-between gap-4 md:h-[4.8rem]">
             <Link href="/" className="group flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-md shadow-slate-900/10 transition-transform group-hover:scale-[1.03]">
                 <GraduationCap className="h-6 w-6" />
@@ -145,7 +139,7 @@ export function Navbar() {
             </div>
 
             <div className="hidden items-center gap-3 lg:flex">
-              <div className="rounded-full border border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+              <div className="rounded-full border border-[rgba(23,50,77,0.08)] bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
                 35 años de trayectoria
               </div>
             </div>
@@ -154,7 +148,7 @@ export function Navbar() {
               <SheetTrigger asChild className="lg:hidden">
                 <Button variant="ghost" size="icon" className="rounded-xl">
                   <Menu className="h-6 w-6" />
-                  <span className="sr-only">Abrir menu</span>
+                  <span className="sr-only">Abrir menú</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="right" className="w-[320px] border-l-0 bg-[#fffdf9]">

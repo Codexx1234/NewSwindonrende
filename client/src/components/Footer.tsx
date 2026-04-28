@@ -64,17 +64,17 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative mt-10 overflow-hidden bg-[#0d1d2d] text-[var(--text-on-dark)]">
+    <footer className="relative mt-8 overflow-hidden bg-[#0c1f31] text-[var(--text-on-dark)]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(223,155,98,0.16),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(141,183,219,0.12),transparent_32%),linear-gradient(180deg,rgba(9,20,31,0.22),rgba(9,20,31,0.08))]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(189,116,69,0.16),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(141,183,219,0.12),transparent_32%),linear-gradient(180deg,rgba(9,20,31,0.22),rgba(9,20,31,0.08))]" />
         <div className="absolute -right-16 top-8 h-48 w-48 rounded-full bg-amber-300/10 blur-3xl" />
         <div className="absolute -left-12 bottom-0 h-56 w-56 rounded-full bg-sky-300/10 blur-3xl" />
       </div>
 
       <div className="absolute inset-x-0 top-0 h-px bg-white/10" />
 
-      <div className="container relative py-12 md:py-16">
-        <div className="grid gap-10 lg:grid-cols-[1.2fr_0.85fr_0.85fr_1fr]">
+      <div className="container relative py-10 md:py-14">
+        <div className="grid gap-8 lg:grid-cols-[1.2fr_0.85fr_0.85fr_1fr]">
           <div>
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/12 bg-white/10 text-amber-200 shadow-[0_16px_28px_-20px_rgba(0,0,0,0.9)]">
@@ -87,8 +87,9 @@ export function Footer() {
               </div>
             </div>
 
-            <p className="mt-5 max-w-md text-sm leading-7 text-white/78">
-              Formación de inglés con foco en comunicación real, acompañamiento cercano y avance medible en cada etapa.
+            <p className="mt-5 max-w-md text-sm leading-7 text-white/80">
+              Formación de inglés con foco en comunicación real, acompañamiento cercano y
+              avance medible en cada etapa.
             </p>
 
             <div className="dark-glass-chip mt-5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-amber-50">
