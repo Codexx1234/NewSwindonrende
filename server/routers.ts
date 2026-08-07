@@ -397,6 +397,13 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    setBulk: adminProcedure
+      .input(z.array(z.object({ key: z.string(), value: z.string() })))
+      .mutation(async ({ input }) => {
+        await db.setSettingsBulk(input);
+        return { success: true };
+      }),
+
     runMaintenance: adminProcedure
       .input(z.object({ mode: z.enum(['rules', 'ai']).default('rules') }))
       .mutation(async ({ input }) => {

@@ -660,6 +660,20 @@ export async function setSetting(key: string, value: string) {
   return updateSetting(key, value);
 }
 
+export async function setSettingsBulk(updates: { key: string; value: string }[]) {
+  return runQuery(async (db) => {
+    for (const update of updates) {
+      const existing = await db.select().from(settings).where(eq(settings.key, update.key)).limit(1);
+      if (existing.length > 0) {
+        await db.update(settings).set({ value: update.value, updatedAt: new Date() }).where(eq(settings.key, update.key));
+      } else {
+        await db.insert(settings).values({ key: update.key, value: update.value });
+      }
+    }
+  });
+}
+
+
 // ==================== CONTENT BLOCKS ====================
 
 export async function getContentBlocksByPage(page: string) {
