@@ -26,6 +26,7 @@ vi.mock("./db", () => ({
       updatedAt: new Date(),
     },
   ]),
+  getSetting: vi.fn().mockResolvedValue("admin@example.com"),
   getContactStats: vi.fn().mockResolvedValue({
     total: 10,
     nuevo: 5,
@@ -34,6 +35,8 @@ vi.mock("./db", () => ({
     cerrado: 1,
   }),
   updateContactStatus: vi.fn().mockResolvedValue(undefined),
+  updateContact: vi.fn().mockResolvedValue(undefined),
+  trackMetric: vi.fn().mockResolvedValue(undefined),
   deleteContact: vi.fn().mockResolvedValue(undefined),
   getActiveTestimonials: vi.fn().mockResolvedValue([
     {
@@ -208,7 +211,7 @@ describe("contacts.list (admin)", () => {
 
 describe("contacts.stats (admin)", () => {
   // TODO: Implementar stats procedure en routers.ts
-  it.skip("should return contact statistics for admin users", async () => {
+  it("should return contact statistics for admin users", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
 
@@ -232,12 +235,12 @@ describe("testimonials.list", () => {
   });
 });
 
-describe("chatbot.chat", () => {
+describe("chatbot.ask", () => {
   it("should return a response for a user message", async () => {
     const ctx = createPublicContext();
     const caller = appRouter.createCaller(ctx);
 
-    const result = await caller.chatbot.chat({
+    const result = await caller.chatbot.ask({
       message: "¿Qué cursos ofrecen?",
     });
 

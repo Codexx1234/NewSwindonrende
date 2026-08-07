@@ -217,6 +217,12 @@ export const appRouter = router({
         };
       }),
 
+
+    stats: adminProcedure
+      .query(async () => {
+        return await db.getContactStats();
+      }),
+
     list: adminProcedure
       .input(z.object({
         status: z.enum(["nuevo", "contactado", "en_proceso", "cerrado", "no_interesado"]).optional(),

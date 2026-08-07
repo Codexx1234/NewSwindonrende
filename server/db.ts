@@ -310,6 +310,27 @@ export async function getAllContacts(
   });
 }
 
+
+export async function getContactStats() {
+  return runQuery(async (db) => {
+    const results = await db.select({
+      status: contacts.status,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(contacts)
+    .groupBy(contacts.status);
+
+    const stats = results.reduce((acc, curr) => {
+      acc[curr.status as string] = Number(curr.count);
+      return acc;
+    }, { nuevo: 0, contactado: 0, en_proceso: 0, cerrado: 0, no_interesado: 0 } as Record<string, number>);
+
+    const total = Object.values(stats).reduce((sum, count) => sum + count, 0);
+
+    return { total, ...stats };
+  });
+}
+
 export async function getContactsCount(filters?: {
   status?: Contact["status"];
   contactType?: Contact["contactType"];
