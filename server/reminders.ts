@@ -7,8 +7,6 @@ export async function sendAppointmentReminders() {
   const db = await getDb();
   if (!db) return;
 
-  console.log("[Reminders] Checking for upcoming appointments...");
-
   // Get appointments in the next 24-26 hours that haven't received a reminder
   const now = new Date();
   const tomorrowStart = new Date(now.getTime() + 23 * 60 * 60 * 1000);
