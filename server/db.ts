@@ -328,6 +328,34 @@ export async function getContactsCount(filters?: {
   });
 }
 
+
+export async function getContactStats() {
+  return runQuery(async (db) => {
+    const results = await db.select({
+      status: contacts.status,
+      count: sql<number>`count(*)::int`,
+    }).from(contacts).groupBy(contacts.status);
+
+    const stats = {
+      total: 0,
+      nuevo: 0,
+      contactado: 0,
+      en_proceso: 0,
+      cerrado: 0,
+      no_interesado: 0,
+    };
+
+    for (const row of results) {
+      const count = Number(row.count);
+      stats.total += count;
+      if (row.status && row.status in stats) {
+        stats[row.status as keyof typeof stats] += count;
+      }
+    }
+
+    return stats;
+  });
+}
 export async function updateContactStatus(id: number, status: Contact["status"], notes?: string) {
   return runQuery(async (db) => {
     const results = await db.update(contacts)

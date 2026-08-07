@@ -136,6 +136,10 @@ export const appRouter = router({
 
   // ==================== CONTACT ROUTES ====================
   contacts: router({
+
+    stats: adminProcedure.query(async () => {
+      return await db.getContactStats();
+    }),
     // Public: Submit contact form
     submit: publicProcedure
       .input(z.object({
