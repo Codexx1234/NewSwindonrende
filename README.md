@@ -32,7 +32,7 @@ Editá `.env` con tus valores:
 |---|---|---|
 | `JWT_SECRET` | Secreto aleatorio para sesiones | ✅ |
 | `INITIAL_ADMIN_EMAIL` | Email del admin inicial | ✅ |
-| `INITIAL_ADMIN_PASSWORD` | Contraseña del admin inicial | ✅ |
+| `INITIAL_ADMIN_PASSWORD` | Contraseña del admin inicial. Si se omite, se generará una contraseña aleatoria y se mostrará en la consola. | ❌ |
 | `GEMINI_API_KEY` | API key de Google Gemini (gratis) | Para chatbot IA |
 | `EMAIL_USER` | Email de Gmail para enviar mails | Para emails |
 | `EMAIL_PASSWORD` | Contraseña de aplicación de Gmail | Para emails |
@@ -62,7 +62,7 @@ La app abre en http://localhost:3000
 
 - URL: http://localhost:3000/admin
 - Usuario: el que definiste en `INITIAL_ADMIN_EMAIL`
-- Contraseña: la que definiste en `INITIAL_ADMIN_PASSWORD`
+- Contraseña: la que definiste en `INITIAL_ADMIN_PASSWORD` (o la generada aleatoriamente en la consola del servidor al iniciar por primera vez)
 
 ## Despliegue en producción
 

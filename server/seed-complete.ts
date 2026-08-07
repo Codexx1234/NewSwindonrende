@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { getDb } from './db';
 import { users, chatbotFaqs } from '../drizzle/schema';
 import { sql } from 'drizzle-orm';
@@ -90,11 +91,21 @@ export async function seedComplete() {
     
     if (allUsers.length === 0) {
       console.log(`[Seed] Creating initial admin: ${adminEmail}`);
+      let adminPassword = ENV.initialAdminPassword;
+      if (!adminPassword) {
+        adminPassword = crypto.randomBytes(8).toString('hex');
+        console.log('\n=============================================================');
+        console.log('⚠️  SECURITY NOTICE: No INITIAL_ADMIN_PASSWORD provided. ⚠️');
+        console.log(`🔑 A random password has been generated for the admin: ${adminPassword}`);
+        console.log('📝 Please save this password to login for the first time.');
+        console.log('=============================================================\n');
+      }
+
       await db.insert(users).values({
         openId: `admin_${Date.now()}`,
         name: 'Administrator',
         email: adminEmail,
-        password: hashPassword(ENV.initialAdminPassword || 'admin1234'),
+        password: hashPassword(adminPassword),
         role: 'super_admin',
         loginMethod: 'local',
       });
