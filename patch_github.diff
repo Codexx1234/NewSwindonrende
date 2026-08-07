@@ -1,0 +1,27 @@
+--- .github/workflows/e2e.yml
++++ .github/workflows/e2e.yml
+@@ -23,7 +23,6 @@
+     - name: Install pnpm
+       uses: pnpm/action-setup@v4
+       with:
+-        version: latest
+         run_install: true
+
+     - name: Run Unit Tests
+@@ -69,14 +68,4 @@
+         retention-days: 7
+
+-    - name: PR Feedback
+-      if: github.event_name == 'pull_request' && always()
+-      uses: actions/github-script@v7
+-      with:
+-        script: |
+-          const { job, payload } = context;
+-          const status = job.status === 'success' ? '✅' : '❌';
+-          const body = `${status} CI Pipeline finished with status: ${job.status}.`;
+-          github.rest.issues.createComment({
+-            issue_number: context.issue.number,
+-            owner: context.repo.owner,
+-            repo: context.repo.repo,
+-            body: body
+-          });

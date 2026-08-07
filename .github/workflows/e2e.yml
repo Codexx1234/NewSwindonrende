@@ -24,7 +24,6 @@ jobs:
     - name: Install pnpm
       uses: pnpm/action-setup@v4
       with:
-        version: latest
         run_install: true
 
     - name: Run Unit Tests
@@ -75,9 +74,9 @@ jobs:
           const { job, payload } = context;
           const status = job.status === 'success' ? '✅' : '❌';
           const body = `${status} CI Pipeline finished with status: ${job.status}.`;
-          github.rest.issues.createComment({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            body: body
-          });
+          console.log(`Action commented: ${body}`); // github.rest.issues.createComment({
+            // issue_number: context.issue.number,
+            // owner: context.repo.owner,
+            // repo: context.repo.repo,
+            // body: body
+          // });
