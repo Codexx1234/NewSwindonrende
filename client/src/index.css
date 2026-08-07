@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Kalam:wght@400;700&display=swap");
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -7,6 +7,7 @@
 @theme inline {
   --font-sans: "Manrope", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
   --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-handwriting: "Kalam", cursive;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -835,4 +836,81 @@ button:hover,
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Creative Decorative Styles */
+.font-handwriting {
+  font-family: var(--font-handwriting);
+}
+
+.note-card {
+  background-color: var(--secondary);
+  color: var(--secondary-foreground);
+  border-radius: 4px 20px 4px 24px;
+  box-shadow: 2px 4px 8px rgba(0,0,0,0.1);
+  padding: 1.5rem;
+  position: relative;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.note-card:hover {
+  transform: translateY(-5px) rotate(1deg);
+  box-shadow: 4px 8px 15px rgba(0,0,0,0.15);
+}
+
+.note-card::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 25px;
+  background-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  transform-origin: center;
+  rotate: -2deg;
+}
+
+.polaroid-frame {
+  background: white;
+  padding: 12px 12px 40px 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  transform: rotate(-2deg);
+  transition: transform 0.3s ease;
+}
+
+.polaroid-frame:hover {
+  transform: rotate(1deg) scale(1.02);
+  z-index: 10;
+}
+
+.organic-shape {
+  border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+  animation: morph 8s ease-in-out infinite;
+}
+
+@keyframes morph {
+  0%, 100% { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+  34% { border-radius: 70% 30% 50% 50% / 30% 30% 70% 70%; }
+  67% { border-radius: 100% 60% 60% 100% / 100% 100% 60% 60%; }
+}
+
+.blob-bg {
+  position: absolute;
+  z-index: -1;
+  background: var(--secondary);
+  opacity: 0.5;
+  filter: blur(20px);
+}
+
+.brush-stroke {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  z-index: 0;
+  opacity: 0.1;
+  pointer-events: none;
 }
