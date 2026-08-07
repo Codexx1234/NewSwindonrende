@@ -4,6 +4,11 @@ import type { TrpcContext } from "./_core/context";
 
 // Mock the database module
 vi.mock("./db", () => ({
+  createAuditLog: vi.fn().mockResolvedValue(undefined),
+  updateContact: vi.fn().mockResolvedValue(undefined),
+  getSetting: vi.fn().mockResolvedValue("admin@newswindon.com"),
+  getAllUsers: vi.fn().mockResolvedValue([]),
+  trackMetric: vi.fn().mockResolvedValue(undefined),
   createContact: vi.fn().mockResolvedValue({
     id: 1,
     fullName: "Test User",
@@ -207,8 +212,7 @@ describe("contacts.list (admin)", () => {
 });
 
 describe("contacts.stats (admin)", () => {
-  // TODO: Implementar stats procedure en routers.ts
-  it.skip("should return contact statistics for admin users", async () => {
+  it("should return contact statistics for admin users", async () => {
     const ctx = createAdminContext();
     const caller = appRouter.createCaller(ctx);
 
@@ -237,7 +241,7 @@ describe("chatbot.chat", () => {
     const ctx = createPublicContext();
     const caller = appRouter.createCaller(ctx);
 
-    const result = await caller.chatbot.chat({
+    const result = await caller.chatbot.ask({
       message: "¿Qué cursos ofrecen?",
     });
 
