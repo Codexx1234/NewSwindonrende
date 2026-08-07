@@ -23,6 +23,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { GallerySection } from "@/components/GallerySection";
 import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
+import { WaveDivider } from "@/components/WaveDivider";
 
 const heroImage =
   "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80";
@@ -228,12 +229,12 @@ function HeroSection() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/18 bg-slate-950/58 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md">
+            <span className="section-kicker border-white/18 bg-slate-950/58 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
               <BookOpen className="h-4 w-4 text-amber-300" />
               Instituto de inglés en Carapachay
             </span>
 
-            <h1 className="mt-4 max-w-2xl text-4xl font-bold text-white md:text-5xl xl:text-[3.45rem] xl:leading-[1.02]">
+            <h1 className="mt-4 max-w-2xl text-4xl font-bold text-white md:text-5xl xl:text-[3.45rem] xl:leading-[1.02] drop-shadow-md">
               Inglés que acompaña cada etapa con una propuesta más clara
             </h1>
 
@@ -280,36 +281,36 @@ function HeroSection() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="section-shell relative hidden overflow-hidden border-white/12 bg-[rgba(11,27,44,0.92)] p-4 text-white shadow-2xl shadow-slate-950/25 backdrop-blur-md lg:block"
+            className="note-card bg-[var(--secondary)] text-[var(--secondary-foreground)] p-5 hidden lg:block"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-amber-300/10" />
             <div className="relative z-10">
-              <div className="overflow-hidden rounded-[20px] border border-white/10">
+              <div className="polaroid-frame mb-4 mx-auto w-full max-w-[280px]">
                 <img
                   src={bgImage3}
                   alt="Clase de inglés con trabajo guiado"
                   className="h-36 w-full object-cover object-center"
                 />
+                <p className="font-handwriting text-center mt-2 text-gray-700 text-lg">Nuestros alumnos</p>
               </div>
 
-              <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-white/88">
+              <p className="mt-4 text-sm font-semibold uppercase tracking-[0.18em] text-[var(--accent-dark)]">
                 Cómo empezar
               </p>
-              <h2 className="mt-2 text-2xl text-white">Elegí el formato según tu etapa y objetivo</h2>
+              <h2 className="mt-2 text-2xl font-bold font-serif text-[var(--foreground)]">Elegí el formato según tu etapa y objetivo</h2>
 
               <div className="mt-4 space-y-3">
                 {heroAudienceCards.map((item) => (
                   <div
                     key={item.title}
-                    className="rounded-2xl border border-white/14 bg-white/[0.16] px-4 py-3"
+                    className="rounded-xl border border-[var(--primary)]/20 bg-white/50 px-4 py-3 hover:bg-white/80 transition-colors"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-white/[0.18] text-amber-300">
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
                         <item.icon className="h-5 w-5" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-white">{item.title}</p>
-                        <p className="mt-1 text-sm text-white">{item.text}</p>
+                        <h3 className="font-semibold text-[var(--foreground)]">{item.title}</h3>
+                        <p className="mt-1 text-sm text-[var(--foreground)]/80">{item.text}</p>
                       </div>
                     </div>
                   </div>
@@ -378,15 +379,15 @@ function LearningPathways() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.12 });
 
   return (
-    <section id="cursos" className="page-band relative overflow-hidden py-10 md:py-12">
-      <div className="deco-circle deco-circle-1" />
-      <div className="deco-circle deco-circle-2" />
-      <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[rgba(250,243,232,0.72)] to-transparent" />
+    <section id="cursos" className="page-band relative overflow-hidden py-10 md:py-16 bg-[#faf8f5]">
+      <WaveDivider position="top" color="#004d80" />
+      <div className="blob-bg w-[400px] h-[400px] organic-shape top-[-100px] left-[-100px]" />
+      <div className="blob-bg w-[300px] h-[300px] organic-shape bottom-[-50px] right-[-50px] bg-[var(--decorative-light)]" />
 
-      <div className="container relative z-10">
+      <div className="container relative z-10 mt-8">
         <div ref={ref} className={cn("mx-auto max-w-3xl text-center fade-in-up", isVisible && "visible")}>
-          <span className="section-kicker">
-            <BookOpen className="h-4 w-4" />
+          <span className="section-kicker font-handwriting text-lg rotate-[-2deg] inline-block shadow-md">
+            <BookOpen className="h-4 w-4 mr-2" />
             Programas
           </span>
           <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
@@ -398,7 +399,7 @@ function LearningPathways() {
           </p>
         </div>
 
-        <div className="mt-7 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {coursePaths.map((path, index) => (
             <motion.article
               key={path.title}
@@ -406,12 +407,12 @@ function LearningPathways() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ delay: index * 0.06 }}
-              className="course-path-card"
+              className="note-card"
             >
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--primary)]">
+              <p className="text-sm font-handwriting font-bold tracking-widest text-[var(--accent-dark)] uppercase">
                 {path.eyebrow}
               </p>
-              <h3 className="mt-3 text-2xl text-slate-900">{path.title}</h3>
+              <h3 className="mt-3 text-2xl font-serif font-bold text-[var(--secondary-foreground)]">{path.title}</h3>
               <p className="mt-3 text-sm leading-6 text-slate-700 md:text-[0.97rem]">
                 {path.description}
               </p>
@@ -430,91 +431,72 @@ function AcademicStorySection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.2 });
 
   return (
-    <section id="nosotros" className="page-band relative overflow-hidden py-10 md:py-12">
-      <div className="absolute right-0 top-10 h-64 w-64 rounded-full bg-sky-200/25 blur-3xl" />
-      <div className="container">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-stretch">
+    <section id="nosotros" className="page-band relative overflow-hidden py-10 md:py-16">
+      <WaveDivider position="top" color="#faf8f5" />
+      <div className="absolute right-0 top-10 h-64 w-64 organic-shape bg-[var(--decorative-light)]/20 blur-2xl" />
+      <div className="container mt-8">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-center">
           <div className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="relative h-full min-h-[260px] overflow-hidden rounded-[28px] border border-white/20 shadow-xl shadow-slate-900/10">
+            <div className="polaroid-frame relative rotate-[-3deg] z-10 mx-auto max-w-[500px]">
               <img
                 src={bgImage4}
                 alt="Clase de inglés con trabajo en grupo"
-                className="h-full w-full object-cover object-center"
+                className="h-[300px] md:h-[400px] w-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#081421]/94 via-[#102235]/64 to-[#102235]/20" />
+              <p className="font-handwriting text-center mt-4 text-gray-700 text-xl font-bold">Aprender compartiendo</p>
 
-              <div className="absolute left-5 top-5 rounded-2xl border border-white/10 bg-[#fbf4e8] px-4 py-3 text-slate-900 shadow-lg shadow-slate-900/20">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
-                  Trayectoria
-                </p>
-                <p className="mt-1 text-xl font-bold">35+ años de experiencia académica</p>
-              </div>
-
-              <div className="absolute bottom-4 left-4 right-4 rounded-[22px] border border-white/10 bg-[rgba(11,27,44,0.92)] p-3.5 text-white backdrop-blur-md md:p-4">
-                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/80">
-                  Lo que se ve en clase
-                </p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  {[
-                    "Práctica oral, escrita y auditiva en cada etapa.",
-                    "Docentes que siguen el progreso de cada grupo.",
-                    "Recursos digitales para continuar entre clases.",
-                    "Metas reales y preparación sostenida.",
-                  ].map((item) => (
-                    <div
-                      key={item}
-                      className="rounded-2xl border border-white/10 bg-white/[0.10] px-4 py-3 text-sm text-white"
-                    >
-                      {item}
-                    </div>
-                  ))}
-                </div>
+              <div className="absolute -right-6 -bottom-6 note-card p-3 rotate-[10deg] shadow-lg max-w-[200px]">
+                <p className="font-handwriting text-lg text-center leading-tight">¡Más de 35 años enseñando!</p>
               </div>
             </div>
           </div>
 
           <div
             ref={ref}
-            className={cn("section-shell overflow-hidden p-4 md:p-5 slide-in-right", isVisible && "visible")}
+            className={cn("relative p-4 md:p-5 slide-in-right", isVisible && "visible")}
           >
-            <span className="section-kicker">
-              <GraduationCap className="h-4 w-4" />
-              Nuestra propuesta
-            </span>
-            <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
-              Aprender con continuidad cambia el resultado
-            </h2>
-            <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
-              En NewSwindon el inglés se trabaja con criterio académico y cercanía docente.
-              El objetivo es sostener un proceso claro para usar el idioma con más seguridad.
-            </p>
+            <div className="absolute -left-12 -top-12 h-40 w-40 organic-shape bg-[var(--accent-light)]/20 blur-2xl z-[-1]" />
+            <div className="relative">
+              <span className="section-kicker font-handwriting text-xl rotate-[-1deg] inline-block mb-2 bg-[var(--accent)] text-white shadow-md">
+                <GraduationCap className="h-4 w-4 mr-2" />
+                Nuestra propuesta
+              </span>
+              <h2 className="mt-3 text-3xl font-serif font-bold text-[var(--foreground)] md:text-4xl">
+                Aprender con continuidad cambia el resultado
+              </h2>
+              <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)] md:text-lg">
+                En NewSwindon el inglés se trabaja con criterio académico y cercanía docente.
+                El objetivo es sostener un proceso claro para usar el idioma con más seguridad.
+              </p>
 
-            <div className="mt-4 grid gap-3">
-              {teachingPillars.map((pillar) => (
-                <div key={pillar.title} className="feature-tile flex items-start gap-4 bg-white/95 p-4">
-                  <div className="mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
-                    <CheckCircle2 className="h-5 w-5" />
+              <div className="mt-6 grid gap-4">
+                {teachingPillars.map((pillar) => (
+                  <div key={pillar.title} className="flex items-start gap-4 p-4 rounded-xl bg-white shadow-sm border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                    <div className="mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
+                      <CheckCircle2 className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold font-serif text-[var(--foreground)]">{pillar.title}</h3>
+                      <p className="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">{pillar.description}</p>
+                    </div>
                   </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-slate-900">{pillar.title}</h3>
-                    <p className="mt-1 text-sm leading-6 text-slate-700">{pillar.description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
 
-            <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {[
-                "Evaluación inicial para ubicarte mejor desde el comienzo.",
-                "Preparación para Cambridge, carreras y contextos laborales.",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="rounded-2xl border border-[rgba(23,50,77,0.1)] bg-[rgba(255,255,255,0.92)] px-4 py-4 text-sm font-medium text-slate-700"
-                >
-                  {item}
-                </div>
-              ))}
+              <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                {[
+                  "Evaluación inicial para ubicarte mejor desde el comienzo.",
+                  "Preparación para Cambridge, carreras y contextos laborales.",
+                ].map((item) => (
+                  <div
+                    key={item}
+                    className="flex items-center gap-2 rounded-xl bg-[var(--primary)]/5 px-4 py-3 text-sm font-medium text-[var(--primary-dark)]"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+                    {item}
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -527,24 +509,25 @@ function BenefitsSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="beneficios" className="page-band relative overflow-hidden py-10 md:py-12">
-      <div className="absolute left-10 top-12 h-48 w-48 rounded-full bg-amber-200/30 blur-3xl" />
-      <div className="container">
-        <div ref={ref} className={cn("mb-7 text-center fade-in-up", isVisible && "visible")}>
-          <span className="section-kicker">
-            <HeartHandshake className="h-4 w-4" />
+    <section id="beneficios" className="page-band relative overflow-hidden py-10 md:py-16 bg-[var(--primary)]">
+      <WaveDivider position="top" color="#ffffff" />
+      <div className="absolute left-10 top-12 h-64 w-64 organic-shape bg-white/5 blur-3xl" />
+      <div className="container mt-8">
+        <div ref={ref} className={cn("mb-10 text-center fade-in-up", isVisible && "visible")}>
+          <span className="section-kicker font-handwriting text-lg rotate-[2deg] inline-block mb-2 bg-[var(--secondary)] text-[var(--secondary-foreground)] shadow-md">
+            <HeartHandshake className="h-4 w-4 mr-2" />
             Elegir bien
           </span>
-          <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
+          <h2 className="mt-4 text-3xl font-serif font-bold text-white md:text-5xl">
             Condiciones claras para sostener la cursada
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-slate-700 md:text-lg">
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-white/80 md:text-lg">
             La experiencia mejora cuando inscribirte, organizar horarios y seguir el ritmo
             es simple desde el inicio.
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {educationalBenefits.map((benefit, index) => (
             <motion.div
               key={benefit.title}
@@ -552,13 +535,13 @@ function BenefitsSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: index * 0.06 }}
-              className="feature-tile p-4"
+              className="note-card"
             >
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white">
-                <benefit.icon className="h-5 w-5" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[var(--primary)] shadow-sm mb-4">
+                <benefit.icon className="h-6 w-6" />
               </div>
-              <h3 className="mt-4 text-xl text-slate-900">{benefit.title}</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">{benefit.description}</p>
+              <h3 className="text-xl font-bold font-serif text-[var(--secondary-foreground)]">{benefit.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--secondary-foreground)]/80 md:text-base">{benefit.description}</p>
             </motion.div>
           ))}
         </div>
@@ -621,33 +604,34 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band relative py-8 md:py-10">
-      <div className="absolute inset-0 opacity-15 pointer-events-none">
-        <img src={companyImage} alt="" className="h-full w-full object-cover object-center" />
+    <section id="empresas" className="page-band relative py-12 md:py-20 bg-[var(--accent)] overflow-hidden">
+      <WaveDivider position="top" color="#ffffff" />
+      <div className="absolute inset-0 opacity-20 mix-blend-overlay pointer-events-none">
+        <img src={companyImage} alt="" className="h-full w-full object-cover object-center grayscale" />
       </div>
-      <div className="container relative z-10">
+      <div className="container relative z-10 mt-8">
         <div
           ref={ref}
           className={cn(
-            "overflow-hidden rounded-[28px] bg-[#0f2438]/97 backdrop-blur-sm fade-in-up",
+            "note-card bg-[var(--primary)] text-white shadow-xl fade-in-up",
             isVisible && "visible"
           )}
         >
-          <div className="grid gap-4 px-5 py-4 md:px-6 md:py-5 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-center">
+          <div className="grid gap-6 p-2 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
             <div>
-              <span className="section-kicker border-white/18 bg-slate-950/50 text-white">
-                <Building2 className="h-4 w-4 text-amber-300" />
+              <span className="section-kicker border-white/18 bg-white/10 text-white font-handwriting text-lg rotate-[-1deg] inline-block mb-2">
+                <Building2 className="h-4 w-4 text-[var(--secondary)] mr-2" />
                 Empresas
               </span>
-              <h2 className="mt-4 text-3xl text-white md:text-4xl">
+              <h2 className="mt-2 text-3xl font-serif font-bold text-white md:text-5xl">
                 Formación en inglés para equipos que necesitan resolver mejor
               </h2>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
+              <p className="mt-4 max-w-2xl text-base leading-7 text-white/90 md:text-lg">
                 Diseñamos programas corporativos con diagnóstico inicial, contenidos a
                 medida y seguimiento claro para RR. HH. y coordinación.
               </p>
 
-              <div className="mt-5 grid gap-3 text-sm text-white sm:grid-cols-3">
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
                 {[
                   "Clases in-company, virtuales o mixtas",
                   "Contenidos alineados al sector y al rol",
@@ -692,36 +676,39 @@ function ContactSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="contacto" className="page-band py-10 md:py-12">
-      <div className="container">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+    <section id="contacto" className="page-band relative py-10 md:py-16 overflow-hidden">
+      <WaveDivider position="top" color="#ffffff" />
+      <div className="absolute left-[-100px] top-[100px] w-[300px] h-[300px] organic-shape bg-[var(--secondary)]/30 blur-3xl z-[-1]" />
+
+      <div className="container mt-8">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell p-4 md:p-5">
-              <span className="section-kicker">
-                <Phone className="h-4 w-4" />
+            <div className="relative p-4 md:p-5">
+              <span className="section-kicker font-handwriting text-xl rotate-[-2deg] inline-block mb-2 bg-[var(--accent)] text-white shadow-md">
+                <Phone className="h-4 w-4 mr-2" />
                 Empezá hoy
               </span>
-              <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
+              <h2 className="mt-3 text-3xl font-serif font-bold text-[var(--foreground)] md:text-5xl">
                 Contanos qué necesitás y te orientamos
               </h2>
-              <p className="mt-3 text-base leading-7 text-slate-700 md:text-lg">
+              <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)] md:text-lg">
                 Completando el formulario podemos sugerirte el programa más adecuado según
                 edad, nivel actual y objetivo.
               </p>
 
-              <div className="mt-5 space-y-3">
+              <div className="mt-8 space-y-4">
                 {[
                   ["Inscripción guiada", "Te orientamos según edad, nivel y objetivo."],
                   ["Respuesta clara", "Recibís una devolución simple para saber cómo seguir."],
                   ["Proceso ordenado", "Consulta, orientación y confirmación sin vueltas innecesarias."],
                 ].map(([title, text]) => (
-                  <div key={title} className="feature-tile flex gap-4 p-4">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
-                      <CheckCircle2 className="h-5 w-5" />
+                  <div key={title} className="flex gap-4 p-4 bg-white rounded-xl shadow-sm border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                    <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
+                      <CheckCircle2 className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="text-xl text-slate-900">{title}</h3>
-                      <p className="text-sm leading-6 text-slate-700">{text}</p>
+                      <h3 className="text-xl font-bold font-serif text-[var(--foreground)]">{title}</h3>
+                      <p className="text-sm leading-6 text-[var(--muted-foreground)]">{text}</p>
                     </div>
                   </div>
                 ))}
@@ -729,8 +716,12 @@ function ContactSection() {
             </div>
           </div>
 
-          <div className={cn("slide-in-right", isVisible && "visible")}>
-            <ContactForm />
+          <div className={cn("slide-in-right relative", isVisible && "visible")}>
+            <div className="absolute -right-10 -bottom-10 h-[200px] w-[200px] organic-shape bg-[var(--decorative-light)]/20 blur-2xl z-[-1]" />
+            <div className="note-card bg-white p-6 md:p-8">
+              <p className="font-handwriting text-center text-xl mb-4 text-[var(--primary)] rotate-[-1deg]">¡Dejanos tus datos!</p>
+              <ContactForm />
+            </div>
           </div>
         </div>
       </div>

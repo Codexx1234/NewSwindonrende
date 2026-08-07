@@ -20,6 +20,7 @@ import { ContactForm } from "@/components/ContactForm";
 import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
 import { trpc } from "@/lib/trpc";
+import { WaveDivider } from "@/components/WaveDivider";
 
 const companyHeroImage =
   "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=80";
@@ -188,11 +189,11 @@ function EmpresasHero() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/18 bg-slate-950/52 text-white backdrop-blur-md">
-              <Building2 className="h-4 w-4 text-amber-200" />
+            <span className="section-kicker border-white/18 bg-slate-950/52 text-white backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
+              <Building2 className="h-4 w-4 text-[var(--secondary)]" />
               Formación para empresas
             </span>
-            <h1 className="mt-5 max-w-2xl text-4xl font-bold text-white md:text-5xl lg:text-[3.35rem] lg:leading-[1.04]">
+            <h1 className="mt-5 max-w-2xl text-4xl font-bold font-serif text-white md:text-5xl lg:text-[3.35rem] lg:leading-[1.04] drop-shadow-md">
               Inglés útil para equipos que necesitan comunicarse mejor
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
@@ -239,29 +240,29 @@ function StatsSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section className="page-band py-5 md:py-7">
+    <section className="page-band py-8 md:py-12 bg-white relative">
       <div className="container">
         <div
           ref={ref}
           className={cn(
-            "section-shell grid gap-4 p-4 md:p-5 lg:grid-cols-[240px_minmax(0,1fr)] fade-in-up",
+            "note-card bg-[var(--secondary)] text-[var(--secondary-foreground)] grid gap-8 p-6 md:p-8 lg:grid-cols-[300px_minmax(0,1fr)] fade-in-up shadow-xl rotate-[1deg]",
             isVisible && "visible"
           )}
         >
           <div>
-            <span className="section-kicker">
-              <Award className="h-4 w-4" />
+            <span className="section-kicker font-handwriting text-lg rotate-[-2deg] inline-block mb-2 bg-[var(--accent)] text-white shadow-sm">
+              <Award className="h-4 w-4 mr-2" />
               Trayectoria
             </span>
-            <h2 className="mt-4 text-3xl text-slate-900 md:text-4xl">
+            <h2 className="mt-4 text-3xl font-serif font-bold text-[var(--foreground)] md:text-4xl">
               Experiencia que suma contexto y confianza
             </h2>
-            <p className="mt-3 text-sm leading-7 text-slate-700 md:text-base">
+            <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)]">
               Trayectoria concreta para equipos que necesitan avanzar con claridad.
             </p>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <StatCard icon={Award} target={30} suffix="+" label="años con empresas" />
             <StatCard icon={Building2} target={50} suffix="+" label="organizaciones acompañadas" />
             <StatCard icon={Users} target={500} suffix="+" label="profesionales formados" />
@@ -279,17 +280,19 @@ function ServicesSection() {
   const secondaryPrograms = servicePrograms.slice(1);
 
   return (
-    <section className="page-band py-10 md:py-12">
-      <div className="container">
-        <div ref={ref} className={cn("mb-6 max-w-3xl fade-in-up", isVisible && "visible")}>
-          <span className="section-kicker">
-            <Briefcase className="h-4 w-4" />
+    <section className="page-band relative py-12 md:py-16">
+      <WaveDivider position="top" color="#ffffff" />
+      <div className="absolute right-0 top-1/4 h-80 w-80 organic-shape bg-[var(--accent-light)]/10 blur-3xl z-[-1]" />
+      <div className="container mt-8">
+        <div ref={ref} className={cn("mb-10 max-w-3xl fade-in-up", isVisible && "visible")}>
+          <span className="section-kicker font-handwriting text-xl rotate-[-1deg] inline-block mb-2 bg-[var(--primary)] text-white shadow-md">
+            <Briefcase className="h-4 w-4 mr-2" />
             Programas
           </span>
-          <h2 className="mt-4 text-3xl text-slate-900 md:text-5xl">
+          <h2 className="mt-4 text-3xl font-serif font-bold text-[var(--foreground)] md:text-5xl">
             Formación en inglés pensada para necesidades reales de trabajo
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-700 md:text-lg">
+          <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)] md:text-lg">
             Cada programa parte del uso real del idioma dentro de la empresa y se adapta al
             sector, al rol y a los objetivos de cada equipo.
           </p>
@@ -399,35 +402,36 @@ function WhyChooseUs() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section className="page-band py-10 md:py-12">
+    <section className="page-band relative py-12 md:py-16">
       <div className="container">
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell p-4 md:p-5">
-              <span className="section-kicker">
-                <Handshake className="h-4 w-4" />
+        <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
+          <div ref={ref} className={cn("slide-in-left relative", isVisible && "visible")}>
+            <div className="absolute -left-10 -top-10 h-[250px] w-[250px] organic-shape bg-[var(--accent-light)]/20 blur-2xl z-[-1]" />
+            <div className="p-4 md:p-5">
+              <span className="section-kicker font-handwriting text-xl rotate-[-2deg] inline-block mb-2 bg-[var(--secondary)] text-[var(--secondary-foreground)] shadow-sm">
+                <Handshake className="h-4 w-4 mr-2" />
                 Forma de trabajo
               </span>
-              <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
+              <h2 className="mt-3 text-3xl font-serif font-bold text-[var(--foreground)] md:text-4xl">
                 Una academia que entiende el ritmo empresarial
               </h2>
-              <p className="mt-3 text-base leading-7 text-slate-700 md:text-lg">
+              <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)] md:text-lg">
                 Cuidamos la calidad de cursada sin perder de vista tiempos, roles y
                 necesidades concretas de cada organización.
               </p>
 
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {deliveryPrinciples.map((item, index) => (
                   <div
                     key={item.title}
-                    className="rounded-[22px] border border-slate-200/85 bg-white/88 px-4 py-4"
+                    className="rounded-xl border border-[var(--border)] bg-white p-5 shadow-sm hover:shadow-md transition-shadow hover:border-[var(--accent)]"
                   >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--secondary)] text-sm font-extrabold text-[var(--primary)]">
-                      0{index + 1}
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--secondary)] font-handwriting text-2xl font-bold text-[var(--primary)] mb-4 rotate-[5deg]">
+                      {index + 1}
                     </div>
                     <div>
-                      <h3 className="mt-3 text-lg font-semibold text-slate-900">{item.title}</h3>
-                      <p className="mt-1.5 text-sm leading-6 text-slate-700">{item.description}</p>
+                      <h3 className="text-lg font-bold font-serif text-[var(--foreground)]">{item.title}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-[var(--muted-foreground)]">{item.description}</p>
                     </div>
                   </div>
                 ))}
@@ -488,27 +492,21 @@ function WhyChooseUs() {
 function ProcessSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
-  const stepStyles = [
-    { bg: "#fff9f0", border: "rgba(159,84,39,0.10)" },
-    { bg: "#f0f6fa", border: "rgba(15,43,70,0.10)" },
-    { bg: "#f0faf5", border: "rgba(36,98,71,0.10)" },
-    { bg: "#fdf6ec", border: "rgba(122,98,16,0.10)" },
-  ];
-
   return (
-    <section className="page-band py-8 md:py-10">
-      <div className="container">
-        <div ref={ref} className={cn("mb-5 max-w-2xl fade-in-up", isVisible && "visible")}>
-          <span className="section-kicker">
-            <TrendingUp className="h-4 w-4" />
+    <section className="page-band py-12 md:py-16 bg-[#faf8f5] relative">
+      <WaveDivider position="top" color="#ffffff" />
+      <div className="container mt-8">
+        <div ref={ref} className={cn("mb-10 max-w-2xl fade-in-up", isVisible && "visible")}>
+          <span className="section-kicker font-handwriting text-lg rotate-[-2deg] inline-block mb-2 shadow-sm bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            <TrendingUp className="h-4 w-4 mr-2" />
             Implementación
           </span>
-          <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
+          <h2 className="mt-4 text-3xl font-serif font-bold text-[var(--foreground)] md:text-4xl">
             Proceso simple, resultados concretos
           </h2>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
           {process.map((item, index) => (
             <motion.article
               key={item.step}
@@ -556,24 +554,26 @@ function ContactSection() {
   const displayHours = hours || "Lunes a Viernes: 9:00 - 20:00";
 
   return (
-    <section id="contacto-empresas" className="page-band py-10 md:py-12">
-      <div className="container">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="section-shell p-4 md:p-5">
-              <span className="section-kicker">
-                <Mail className="h-4 w-4" />
+    <section id="contacto-empresas" className="page-band relative py-12 md:py-16 overflow-hidden">
+      <WaveDivider position="top" color="#ffffff" />
+      <div className="absolute left-[-100px] top-[100px] w-[300px] h-[300px] organic-shape bg-[var(--secondary)]/30 blur-3xl z-[-1]" />
+      <div className="container mt-8">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
+          <div ref={ref} className={cn("slide-in-left relative", isVisible && "visible")}>
+            <div className="relative p-4 md:p-5">
+              <span className="section-kicker font-handwriting text-xl rotate-[-2deg] inline-block mb-2 bg-[var(--accent)] text-white shadow-md">
+                <Mail className="h-4 w-4 mr-2" />
                 Conversemos
               </span>
-              <h2 className="mt-3 text-3xl text-slate-900 md:text-4xl">
+              <h2 className="mt-3 text-3xl font-serif font-bold text-[var(--foreground)] md:text-5xl">
                 Contanos qué necesita hoy tu equipo
               </h2>
-              <p className="mt-3 text-base leading-7 text-slate-700 md:text-lg">
+              <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)] md:text-lg">
                 Completá el formulario y coordinamos una primera conversación para entender
                 objetivos, modalidad y alcance del programa.
               </p>
 
-              <div className="mt-6 space-y-3">
+              <div className="mt-8 space-y-4">
                 {[
                   {
                     href: `tel:${displayPhone.replace(/\s/g, "")}`,
@@ -591,37 +591,41 @@ function ContactSection() {
                   <a
                     key={item.label}
                     href={item.href}
-                    className="feature-tile flex items-center gap-4"
+                    className="flex items-center gap-4 p-4 bg-white rounded-xl shadow-sm border border-[var(--border)] hover:border-[var(--accent)] transition-all group"
                   >
-                    <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-white">
+                    <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)] transition-transform group-hover:scale-110">
                       <item.icon className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="mb-0 text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
+                      <p className="text-xs font-handwriting font-bold uppercase tracking-wider text-[var(--accent-dark)]">
                         {item.label}
                       </p>
-                      <p className="mb-0 text-base font-semibold text-slate-900">{item.value}</p>
+                      <p className="mt-1 text-[1rem] font-serif font-bold text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">{item.value}</p>
                     </div>
                   </a>
                 ))}
 
-                <div className="feature-tile flex items-center gap-4">
-                  <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--secondary)] text-[var(--primary)]">
+                <div className="flex items-center gap-4 p-4 bg-white rounded-xl shadow-sm border border-[var(--border)] group">
+                  <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
                     <CalendarClock className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="mb-0 text-sm font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <p className="text-xs font-handwriting font-bold uppercase tracking-wider text-[var(--accent-dark)]">
                       Horario de atención
                     </p>
-                    <p className="mb-0 text-base font-semibold text-slate-900">{displayHours}</p>
+                    <p className="mt-1 text-[1rem] font-serif font-bold text-[var(--foreground)]">{displayHours}</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className={cn("slide-in-right", isVisible && "visible")}>
-            <ContactForm contactType="empresa" />
+          <div className={cn("slide-in-right relative", isVisible && "visible")}>
+            <div className="absolute -right-10 -bottom-10 h-[200px] w-[200px] organic-shape bg-[var(--decorative-light)]/20 blur-2xl z-[-1]" />
+            <div className="note-card bg-white p-6 md:p-8">
+              <p className="font-handwriting text-center text-xl mb-4 text-[var(--primary)] rotate-[-1deg]">Asesoramiento corporativo</p>
+              <ContactForm contactType="empresa" />
+            </div>
           </div>
         </div>
       </div>
