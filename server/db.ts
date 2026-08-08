@@ -328,34 +328,6 @@ export async function getContactsCount(filters?: {
   });
 }
 
-
-export async function getContactStats() {
-  return runQuery(async (db) => {
-    const results = await db.select({
-      status: contacts.status,
-      count: sql<number>`count(*)::int`,
-    }).from(contacts).groupBy(contacts.status);
-
-    const stats = {
-      total: 0,
-      nuevo: 0,
-      contactado: 0,
-      en_proceso: 0,
-      cerrado: 0,
-      no_interesado: 0,
-    };
-
-    for (const row of results) {
-      const count = Number(row.count);
-      stats.total += count;
-      if (row.status && row.status in stats) {
-        stats[row.status as keyof typeof stats] += count;
-      }
-    }
-
-    return stats;
-  });
-}
 export async function updateContactStatus(id: number, status: Contact["status"], notes?: string) {
   return runQuery(async (db) => {
     const results = await db.update(contacts)
@@ -687,20 +659,6 @@ export async function updateSetting(key: string, value: string) {
 export async function setSetting(key: string, value: string) {
   return updateSetting(key, value);
 }
-
-export async function setSettingsBulk(updates: { key: string; value: string }[]) {
-  return runQuery(async (db) => {
-    for (const update of updates) {
-      const existing = await db.select().from(settings).where(eq(settings.key, update.key)).limit(1);
-      if (existing.length > 0) {
-        await db.update(settings).set({ value: update.value, updatedAt: new Date() }).where(eq(settings.key, update.key));
-      } else {
-        await db.insert(settings).values({ key: update.key, value: update.value });
-      }
-    }
-  });
-}
-
 
 // ==================== CONTENT BLOCKS ====================
 

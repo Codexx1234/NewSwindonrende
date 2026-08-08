@@ -87,6 +87,8 @@ export const sendEmail = async (options: EmailOptions) => {
     const fromEmail =
       ENV.emailFrom || "NewSwindon <onboarding@resend.dev>";
 
+    console.log(`[Email] Sending email to ${options.to} from ${fromEmail}...`);
+
     const { data, error } = await resend.emails.send({
       from: fromEmail,
       to: [options.to],

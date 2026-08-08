@@ -6,7 +6,6 @@ import path from "path";
 import fs from "fs";
 import helmet from "helmet";
 import sharp from "sharp";
-import crypto from "crypto";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { authRateLimiter, globalRateLimiter } from "./rateLimit";
@@ -111,8 +110,8 @@ async function startServer() {
         return res.status(400).json({ error: "La imagen es demasiado grande (máximo 7.5MB)" });
       }
       
-      // Generar nombre único seguro con extensión .webp
-      const fileName = `${crypto.randomUUID()}.webp`;
+      // Generar nombre único con extensión .webp
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}.webp`;
       const uploadDir = path.join(process.cwd(), "client", "public", "uploads");
       const uploadPath = path.join(uploadDir, fileName);
 
