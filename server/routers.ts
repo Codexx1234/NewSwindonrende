@@ -136,6 +136,10 @@ export const appRouter = router({
 
   // ==================== CONTACT ROUTES ====================
   contacts: router({
+
+    stats: adminProcedure.query(async () => {
+      return await db.getContactStats();
+    }),
     // Public: Submit contact form
     submit: publicProcedure
       .input(z.object({
@@ -397,6 +401,13 @@ export const appRouter = router({
         return { success: true };
       }),
 
+    setBulk: adminProcedure
+      .input(z.array(z.object({ key: z.string(), value: z.string() })))
+      .mutation(async ({ input }) => {
+        await db.setSettingsBulk(input);
+        return { success: true };
+      }),
+
     runMaintenance: adminProcedure
       .input(z.object({ mode: z.enum(['rules', 'ai']).default('rules') }))
       .mutation(async ({ input }) => {
@@ -456,6 +467,7 @@ export const appRouter = router({
         const findFaqMatch = (userMsg: string): string | null => {
           const normalizedMsg = userMsg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ");
           const msgWords = normalizedMsg.split(/\s+/).filter(w => w.length >= 2);
+          const msgWordsSet = new Set(msgWords);
           
           let bestMatch: { answer: string; score: number } | null = null;
           
@@ -472,7 +484,7 @@ export const appRouter = router({
             const questionWords = faq.question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 2);
             let matchingWords = 0;
             for (const qw of questionWords) {
-              if (msgWords.includes(qw)) matchingWords++;
+              if (msgWordsSet.has(qw)) matchingWords++;
             }
             if (questionWords.length > 0) {
               score += (matchingWords / questionWords.length) * 5;
@@ -481,7 +493,7 @@ export const appRouter = router({
             // 3. Match por palabras en la respuesta (para preguntas muy específicas)
             const answerWords = faq.answer.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3);
             for (const aw of answerWords.slice(0, 20)) { // Solo primeras 20 palabras para eficiencia
-              if (msgWords.includes(aw)) score += 0.5;
+              if (msgWordsSet.has(aw)) score += 0.5;
             }
             
             // Umbral de confianza: necesita al menos una keyword o 30% de palabras de la pregunta

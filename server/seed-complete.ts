@@ -90,6 +90,10 @@ export async function seedComplete() {
     const allUsers = await db.select().from(users).limit(1);
     
     if (allUsers.length === 0) {
+      if (!ENV.initialAdminPassword) {
+        throw new Error('INITIAL_ADMIN_PASSWORD environment variable must be set to create the initial admin user.');
+      }
+
       console.log(`[Seed] Creating initial admin: ${adminEmail}`);
       let adminPassword = ENV.initialAdminPassword;
       if (!adminPassword) {
@@ -105,7 +109,7 @@ export async function seedComplete() {
         openId: `admin_${Date.now()}`,
         name: 'Administrator',
         email: adminEmail,
-        password: hashPassword(adminPassword),
+        password: hashPassword(ENV.initialAdminPassword),
         role: 'super_admin',
         loginMethod: 'local',
       });
