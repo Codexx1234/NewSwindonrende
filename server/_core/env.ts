@@ -6,7 +6,7 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
   DATABASE_URL: z.string().min(1),
   INITIAL_ADMIN_EMAIL: z.string().email().optional().default("admin@newswindon.com"),
-  INITIAL_ADMIN_PASSWORD: z.string().optional().default("admin1234"),
+  INITIAL_ADMIN_PASSWORD: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),

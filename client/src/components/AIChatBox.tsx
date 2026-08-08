@@ -262,7 +262,8 @@ export function AIChatBox({
                     >
                       {message.role === "assistant" ? (
                         <div className="prose prose-sm dark:prose-invert max-w-none">
-                            <Streamdown>{message.content}</Streamdown>
+                          <Streamdown>{message.content}</Streamdown>
+                        </div>
                       ) : (
                         <p className="whitespace-pre-wrap text-sm">
                           {message.content}
@@ -332,7 +333,3 @@ export function AIChatBox({
     </div>
   );
 }
-
-                                <div className="size-8 shrink-0 mt-1 rounded-full bg-primary/10 flex items-center justify-center">
-                                  <div className="h-3 w-3 rounded-full bg-primary" />
-                                </div>
