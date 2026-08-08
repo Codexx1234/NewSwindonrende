@@ -1438,16 +1438,6 @@ function SettingsManagement() {
   }, [allSettings]);
 
   const utils = trpc.useUtils();
-  const setSettingBulkMutation = trpc.settings.setBulk.useMutation({
-    onSuccess: () => {
-      utils.settings.getAll.invalidate();
-      toast.success('Configuración guardada correctamente');
-    },
-    onError: (err) => {
-      toast.error(err.message || 'Error al guardar la configuración');
-    },
-  });
-
   const setSettingMutation = trpc.settings.set.useMutation({
     onSuccess: () => {
       utils.settings.getAll.invalidate();
@@ -1480,7 +1470,7 @@ function SettingsManagement() {
         { key: 'site_hours', value: hours },
       ];
       
-      await setSettingBulkMutation.mutateAsync(updates);
+      await Promise.all(updates.map(u => setSettingMutation.mutateAsync(u)));
       toast.success('Información del sitio guardada correctamente');
     } catch (error) {
       toast.error('Error al guardar la información del sitio');
@@ -1553,8 +1543,8 @@ function SettingsManagement() {
               placeholder="Ej: Lunes a Viernes 9:00 - 20:00"
             />
           </div>
-          <Button onClick={handleSaveSiteInfo} disabled={setSettingBulkMutation.isPending} className="w-full md:w-auto">
-            {setSettingBulkMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          <Button onClick={handleSaveSiteInfo} disabled={setSettingMutation.isPending} className="w-full md:w-auto">
+            {setSettingMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Guardar Información del Sitio
           </Button>
         </CardContent>
