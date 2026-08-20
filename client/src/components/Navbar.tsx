@@ -104,9 +104,9 @@ export function Navbar() {
         )}
       >
         <div className="container">
-          <nav className="flex h-[4.4rem] items-center justify-between gap-4 md:h-[4.8rem]">
-            <Link href="/" className="group flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-md shadow-slate-900/10 transition-transform group-hover:scale-[1.03]">
+          <nav className="flex min-h-[4.5rem] items-center justify-between gap-3 py-2 md:min-h-[4.9rem] md:gap-5">
+            <Link href="/" aria-label="NewSwindon, volver al inicio" className="group flex shrink-0 items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-lg shadow-slate-900/15 ring-4 ring-white/70 transition-transform group-hover:scale-[1.04] md:h-12 md:w-12">
                 <GraduationCap className="h-6 w-6" />
               </div>
               <div className="flex flex-col">
@@ -119,7 +119,7 @@ export function Navbar() {
               </div>
             </Link>
 
-            <div className="hidden items-center gap-1 lg:flex">
+            <div className="hidden items-center gap-1 rounded-2xl border border-slate-900/5 bg-white/55 p-1 shadow-sm lg:flex">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -127,7 +127,7 @@ export function Navbar() {
                   onClick={() => handleNavClick(link.href)}
                   data-active={isLinkActive(link.href)}
                   className={cn(
-                    "nav-link rounded-xl px-4 py-2 text-sm font-semibold transition-colors",
+                    "nav-link rounded-xl px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5",
                     isLinkActive(link.href)
                       ? "bg-[rgba(23,50,77,0.06)] text-[var(--primary)]"
                       : "text-slate-600 hover:bg-[rgba(23,50,77,0.04)] hover:text-slate-900"
@@ -138,20 +138,27 @@ export function Navbar() {
               ))}
             </div>
 
-            <div className="hidden items-center gap-3 lg:flex">
-              <div className="rounded-full border border-[rgba(23,50,77,0.08)] bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-500">
+            <div className="hidden items-center gap-2 xl:flex">
+              <div className="hidden rounded-full border border-[rgba(23,50,77,0.1)] bg-white/75 px-3 py-2 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-slate-500 2xl:block">
                 35 años de trayectoria
               </div>
+              <Button
+                asChild
+                size="sm"
+                className="rounded-xl bg-[var(--primary)] px-4 font-bold text-white shadow-md shadow-slate-900/10 hover:bg-[var(--primary-light)]"
+              >
+                <a href="/#contacto" onClick={() => handleNavClick("/#contacto")}>Hablemos</a>
+              </Button>
             </div>
 
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild className="lg:hidden">
-                <Button variant="ghost" size="icon" className="rounded-xl">
+                <Button variant="ghost" size="icon" className="rounded-xl border border-slate-900/8 bg-white/70 text-[var(--primary)] shadow-sm hover:bg-white" aria-label="Abrir menú de navegación">
                   <Menu className="h-6 w-6" />
                   <span className="sr-only">Abrir menú</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[320px] border-l-0 bg-[#fffdf9]">
+              <SheetContent side="right" className="w-[min(88vw,360px)] border-l border-[rgba(23,50,77,0.1)] bg-[#fffdf9] p-6 shadow-2xl">
                 <div className="flex h-full flex-col">
                   <div className="flex items-center gap-3 pb-8">
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--primary)] text-white">
@@ -165,14 +172,14 @@ export function Navbar() {
                     </div>
                   </div>
 
-                  <nav className="flex flex-col gap-2">
+                  <nav aria-label="Navegación principal" className="flex flex-col gap-2 border-y border-slate-900/8 py-5">
                     {navLinks.map((link) => (
                       <Link
                         key={link.href}
                         href={link.href}
                         onClick={() => handleNavClick(link.href)}
                         className={cn(
-                          "rounded-xl px-4 py-3 text-base font-semibold transition-colors",
+                          "rounded-xl border border-transparent px-4 py-3 text-base font-semibold transition-colors",
                           isLinkActive(link.href)
                             ? "bg-[rgba(23,50,77,0.06)] text-[var(--primary)]"
                             : "text-slate-600 hover:bg-[rgba(23,50,77,0.04)] hover:text-slate-900"

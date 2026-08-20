@@ -604,7 +604,7 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band relative py-12 md:py-20 bg-[var(--accent)] overflow-hidden">
+    <section id="empresas" className="page-band relative overflow-hidden bg-[#9f5427] py-12 md:py-20">
       <WaveDivider position="top" color="#ffffff" />
       <div className="absolute inset-0 opacity-20 mix-blend-overlay pointer-events-none">
         <img src={companyImage} alt="" className="h-full w-full object-cover object-center grayscale" />
@@ -613,9 +613,10 @@ function EmpresasCTA() {
         <div
           ref={ref}
           className={cn(
-            "note-card bg-[var(--primary)] text-white shadow-xl fade-in-up",
+            "note-card border border-white/20 bg-[#0f2b46] text-slate-50 shadow-2xl shadow-slate-950/20 fade-in-up",
             isVisible && "visible"
           )}
+          style={{ backgroundColor: "#0f2b46" }}
         >
           <div className="grid gap-6 p-2 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
             <div>
@@ -623,10 +624,10 @@ function EmpresasCTA() {
                 <Building2 className="h-4 w-4 text-[var(--secondary)] mr-2" />
                 Empresas
               </span>
-              <h2 className="mt-2 text-3xl font-serif font-bold text-white md:text-5xl">
+              <h2 className="mt-2 text-3xl font-serif font-bold text-[#f8fbff] md:text-5xl">
                 Formación en inglés para equipos que necesitan resolver mejor
               </h2>
-              <p className="mt-4 max-w-2xl text-base leading-7 text-white/90 md:text-lg">
+              <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
                 Diseñamos programas corporativos con diagnóstico inicial, contenidos a
                 medida y seguimiento claro para RR. HH. y coordinación.
               </p>
@@ -639,7 +640,7 @@ function EmpresasCTA() {
                 ].map((item) => (
                   <div
                     key={item}
-                    className="rounded-2xl border border-white/14 bg-slate-950/48 px-4 py-3"
+                    className="rounded-2xl border border-white/20 bg-slate-950/55 px-4 py-3 text-sm font-medium leading-6 text-slate-50 shadow-inner shadow-white/5"
                   >
                     {item}
                   </div>

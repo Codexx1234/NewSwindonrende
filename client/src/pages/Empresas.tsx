@@ -310,7 +310,8 @@ function ServicesSection() {
             initial={{ opacity: 0, y: 22 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="section-shell relative overflow-hidden border-slate-900/5 bg-[linear-gradient(160deg,#0d2236_0%,#163552_52%,#1f4f79_100%)] p-5 text-white md:p-6"
+            className="section-shell relative overflow-hidden border-white/15 bg-[#0d2236] p-5 text-slate-50 shadow-2xl shadow-slate-950/15 md:p-6"
+            style={{ background: "linear-gradient(160deg, #0d2236 0%, #163552 52%, #1f4f79 100%)" }}
           >
             <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-amber-300/15 blur-3xl" />
             <div className="absolute -bottom-10 left-[-20px] h-36 w-36 rounded-full bg-sky-300/10 blur-3xl" />
@@ -332,7 +333,7 @@ function ServicesSection() {
                   <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-200">
                     {featuredProgram.eyebrow}
                   </p>
-                  <h3 className="mt-2 text-3xl font-bold text-white md:text-4xl">
+                  <h3 className="mt-2 text-3xl font-bold text-[#f8fbff] md:text-4xl">
                     {featuredProgram.title}
                   </h3>
                 </div>
@@ -346,7 +347,7 @@ function ServicesSection() {
                 {featuredProgram.bullets.map((bullet) => (
                   <div
                     key={bullet}
-                    className="flex items-start gap-3 rounded-2xl border border-white/14 bg-slate-950/46 px-4 py-2.5 backdrop-blur-sm"
+                    className="flex items-start gap-3 rounded-2xl border border-white/20 bg-slate-950/55 px-4 py-2.5 text-slate-50 shadow-inner shadow-white/5 backdrop-blur-sm"
                   >
                     <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-amber-300" />
                     <p className="mb-0 text-sm text-white">{bullet}</p>
