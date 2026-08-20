@@ -335,7 +335,7 @@ function StatItem({
   suffix: string;
   label: string;
 }) {
-  const { count, ref } = useCounterAnimation(target, 2200);
+  const { count, ref } = useCounterAnimation<HTMLDivElement>(target, 2200);
 
   return (
     <div className="stat-card flex items-center gap-4">

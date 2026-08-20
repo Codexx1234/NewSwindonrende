@@ -15,6 +15,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { runMigrations } from "../db";
 import { seedComplete } from "../seed-complete";
+import { sdk } from "./sdk";
 
 async function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -83,56 +84,54 @@ async function startServer() {
   }
   app.use("/uploads", express.static(uploadsDir));
 
-  // File Upload Endpoint (Protegido con Rate Limit)
+  // File Upload Endpoint: solo admins autenticados y con validación de contenido real.
   app.post("/api/upload", authRateLimiter, async (req, res) => {
     try {
-      const { image, name } = req.body;
-      if (!image || !name) {
+      const user = await sdk.authenticateRequest(req);
+      if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
+        return res.status(401).json({ error: "Se requiere una sesión de administrador" });
+      }
+
+      const { image } = req.body as { image?: unknown };
+      if (typeof image !== "string") {
         return res.status(400).json({ error: "Faltan datos de la imagen" });
       }
 
-      // Validar que sea una imagen base64
-      const matches = image.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-      if (!matches || matches.length !== 3) {
+      const matches = image.match(/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
+      if (!matches) {
         return res.status(400).json({ error: "Formato de imagen inválido" });
       }
 
-      const mimeType = `image/${matches[1]}`;
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-      if (!allowedTypes.includes(mimeType)) {
-        return res.status(400).json({ error: "Tipo de imagen no permitido. Solo JPEG, PNG, WebP o GIF." });
+      const buffer = Buffer.from(matches[2], "base64");
+      const maxSize = 10 * 1024 * 1024;
+      if (buffer.length === 0 || buffer.length > maxSize) {
+        return res.status(400).json({ error: "La imagen debe pesar entre 1 byte y 10 MB" });
       }
 
-      const buffer = Buffer.from(matches[2], "base64");
-      
-      // Validar tamaño máximo (10MB base64 ≈ 7.5MB binario)
-      const maxSize = 10 * 1024 * 1024;
-      if (buffer.length > maxSize) {
-        return res.status(400).json({ error: "La imagen es demasiado grande (máximo 7.5MB)" });
+      const metadata = await sharp(buffer).metadata();
+      if (!metadata.format || !["jpeg", "png", "webp", "gif"].includes(metadata.format)) {
+        return res.status(400).json({ error: "El contenido no es una imagen válida" });
       }
-      
-      // Generar nombre único seguro con extensión .webp
+
       const fileName = `${crypto.randomUUID()}.webp`;
       const uploadDir = path.join(process.cwd(), "client", "public", "uploads");
       const uploadPath = path.join(uploadDir, fileName);
+      fs.mkdirSync(uploadDir, { recursive: true });
 
-      // Crear directorio de uploads si no existe
-      if (!fs.existsSync(uploadDir)) {
-        fs.mkdirSync(uploadDir, { recursive: true });
-      }
-
-      // Optimizar imagen: Redimensionar (máx 1200px ancho) y convertir a WebP
       await sharp(buffer)
         .resize(1200, null, { withoutEnlargement: true })
         .webp({ quality: 80 })
         .toFile(uploadPath);
 
-      res.json({ url: `/uploads/${fileName}` });
+      return res.json({ url: `/uploads/${fileName}` });
     } catch (error) {
-      console.error("[Upload Error]:", error);
-      res.status(500).json({ error: "Error al subir la imagen" });
+      console.error("[Upload Error]:", error instanceof Error ? error.message : "unknown error");
+      return res.status(500).json({ error: "Error al subir la imagen" });
     }
   });
+
+  // Login local: limitar intentos antes del middleware tRPC.
+  app.use("/api/trpc/auth.login", authRateLimiter);
 
   // tRPC API
   app.use(

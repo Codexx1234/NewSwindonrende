@@ -28,9 +28,6 @@
     <meta name="format-detection" content="telephone=no" />
     <link rel="manifest" href="/manifest.json" />
 
-    <!-- Preconnect / DNS prefetch -->
-    <link rel="dns-prefetch" href="%VITE_ANALYTICS_ENDPOINT%" />
-
     <!-- Canonical URL -->
     <link rel="canonical" href="https://newswindon.com" />
     
@@ -207,10 +204,6 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <script
-      defer
-      src="%VITE_ANALYTICS_ENDPOINT%/umami"
-      data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script>
   </body>
 
 </html>

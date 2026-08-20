@@ -7,7 +7,7 @@ import { ENV } from "./env";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const resend = new Resend(ENV.resendApiKey || "");
+const resend = ENV.resendApiKey ? new Resend(ENV.resendApiKey) : null;
 
 interface EmailOptions {
   to: string;
@@ -50,7 +50,7 @@ const loadTemplate = (templateName: string) => {
 };
 
 export const sendEmail = async (options: EmailOptions) => {
-  if (!isEnabled) {
+  if (!isEnabled || !resend) {
     console.warn(
       `[Email] Skipping email to ${options.to} - Resend not configured`
     );

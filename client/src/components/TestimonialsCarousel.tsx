@@ -136,21 +136,22 @@ export function TestimonialsCarousel() {
                           "{testimonial.content}"
                         </p>
 
-                        {testimonial.rating && (
-                          <div className="mb-4 flex justify-center gap-1">
-                            {[...Array(5)].map((_, i) => (
-                              <Star
-                                key={i}
-                                className={cn(
-                                  "h-5 w-5",
-                                  i < testimonial.rating
-                                    ? "fill-yellow-400 text-yellow-400"
-                                    : "text-gray-300"
-                                )}
-                              />
-                            ))}
-                          </div>
-                        )}
+                        {typeof testimonial.rating === "number" && (() => {
+                          const rating = testimonial.rating;
+                          return (
+                            <div className="mb-4 flex justify-center gap-1">
+                              {[...Array(5)].map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={cn(
+                                    "h-5 w-5",
+                                    i < rating ? "fill-yellow-400 text-yellow-400" : "text-gray-300"
+                                  )}
+                                />
+                              ))}
+                            </div>
+                          );
+                        })()}
 
                         <div>
                           <p className="font-semibold text-foreground">{testimonial.authorName}</p>

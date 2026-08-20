@@ -1,107 +1,72 @@
-# NewSwindon - Instituto de Inglés
+# NewSwindon
 
-Aplicación web completa para gestión del instituto, 100% independiente y gratuita.
+Aplicación web para la gestión y presentación del instituto de inglés NewSwindon. Incluye sitio público, página para empresas, formulario de contactos, chatbot, métricas y panel administrativo protegido.
 
 ## Stack
 
-- **Frontend**: React + TypeScript + Tailwind CSS
-- **Backend**: Node.js + Express + tRPC
-- **Base de datos**: SQLite (archivo local, sin servidor)
-- **Chatbot IA**: Google Gemini API (gratis)
-- **Mapa**: Leaflet + OpenStreetMap (gratis, sin API key)
-- **Email**: Gmail SMTP
+| Capa | Tecnología |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Node.js, Express, tRPC |
+| Persistencia | PostgreSQL, Drizzle ORM |
+| Autenticación | Sesión httpOnly y Google OAuth 2.0 |
+| Correo | Resend opcional |
+| Chatbot | FAQs administrables y fallback de LLM |
+| Despliegue | Render |
 
-## Primeros pasos
-
-### 1. Instalar dependencias
+## Desarrollo local
 
 ```bash
-npm install -g pnpm   # si no tenés pnpm
 pnpm install
-```
-
-### 2. Configurar variables de entorno
-
-```bash
 cp .env.example .env
-```
-
-Editá `.env` con tus valores:
-
-| Variable | Descripción | Requerida |
-|---|---|---|
-| `JWT_SECRET` | Secreto aleatorio para sesiones | ✅ |
-| `INITIAL_ADMIN_EMAIL` | Email del admin inicial | ✅ |
-| `INITIAL_ADMIN_PASSWORD` | Contraseña del admin inicial | ✅ |
-| `GEMINI_API_KEY` | API key de Google Gemini (gratis) | Para chatbot IA |
-| `EMAIL_USER` | Email de Gmail para enviar mails | Para emails |
-| `EMAIL_PASSWORD` | Contraseña de aplicación de Gmail | Para emails |
-
-### 3. Obtener API key de Gemini (gratis)
-
-1. Ir a https://aistudio.google.com/app/apikey
-2. Crear un proyecto y generar API key
-3. Copiarla en `GEMINI_API_KEY` del `.env`
-
-### 4. Configurar Gmail (opcional)
-
-1. Activar verificación en dos pasos en tu cuenta Google
-2. Ir a Seguridad → Contraseñas de aplicaciones
-3. Generar una contraseña para "Correo"
-4. Usarla como `EMAIL_PASSWORD` en `.env`
-
-### 5. Iniciar en desarrollo
-
-```bash
 pnpm dev
 ```
 
-La app abre en http://localhost:3000
+La aplicación queda disponible en `http://localhost:3000`.
 
-### 6. Panel de administración
+## Variables de entorno
 
-- URL: http://localhost:3000/admin
-- Usuario: el que definiste en `INITIAL_ADMIN_EMAIL`
-- Contraseña: la que definiste en `INITIAL_ADMIN_PASSWORD`
+| Variable | Descripción | Requerida |
+|---|---|---|
+| `DATABASE_URL` | URL de PostgreSQL | Sí |
+| `JWT_SECRET` | Secreto de sesiones de al menos 16 caracteres | Sí |
+| `INITIAL_ADMIN_EMAIL` | Correo del administrador inicial | Sí |
+| `INITIAL_ADMIN_PASSWORD` | Contraseña inicial del administrador local | Recomendado como respaldo |
+| `GOOGLE_CLIENT_ID` | Client ID de Google Cloud OAuth | Para Google OAuth |
+| `GOOGLE_CLIENT_SECRET` | Client secret de Google Cloud OAuth | Para Google OAuth |
+| `GOOGLE_REDIRECT_URI` | Callback, por ejemplo `https://newswindon.com/api/oauth/google/callback` | Recomendado en producción |
+| `GOOGLE_ALLOWED_EMAILS` | Lista separada por comas de correos autorizados | Sí para Google OAuth |
+| `RESEND_API_KEY` | API key de Resend | Opcional |
+| `EMAIL_FROM` | Remitente verificado de Resend | Opcional |
+| `ADMIN_EMAIL` | Correo para notificaciones administrativas | Opcional |
+| `GEMINI_API_KEY` | API key para respuestas LLM del chatbot | Opcional; las FAQs funcionan sin ella |
 
-## Despliegue en producción
+La configuración de Render deja autorizado por defecto a `gabinicogomez@gmail.com`. Los secretos de Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) y la URL final de callback deben cargarse en los secretos del servicio, no en el código fuente. En Google Cloud, la URI autorizada debe coincidir exactamente con:
 
-### Opción A: Railway (recomendado, gratis)
-1. Crear cuenta en railway.app
-2. Conectar el repo de GitHub
-3. Agregar variables de entorno en Railway
-4. Deploy automático
-
-### Opción B: Render (gratis)
-1. Crear cuenta en render.com
-2. Nuevo Web Service → conectar repo
-3. Build command: `pnpm install && pnpm build`
-4. Start command: `pnpm start`
-
-### Opción C: VPS propio
-```bash
-pnpm build
-NODE_ENV=production pnpm start
+```text
+https://newswindon.com/api/oauth/google/callback
 ```
 
-## Base de datos
+El acceso de Google valida el estado anti-CSRF, verifica el correo recibido por Google, comprueba la lista permitida y crea la misma sesión administrativa httpOnly usada por el login local. Un correo no autorizado no puede entrar aunque tenga una cuenta válida de Google.
 
-La base de datos SQLite se crea automáticamente como `newswindon.db` la primera vez que iniciás el servidor. No necesitás configurar nada.
+## Panel de administración
 
-Para producción, el archivo `newswindon.db` persiste entre reinicios siempre que el disco del servidor no se borre.
+El panel se encuentra en `/admin`. El botón **Continuar con Google** inicia el flujo OAuth; el login local queda disponible como respaldo. Las secciones administrativas cubren contactos, testimonios, galería, FAQs del chatbot, métricas y configuración del sitio. La funcionalidad de reservas fue retirada del panel y del router de la aplicación.
 
-## Funcionalidades
+## Funcionalidades públicas
 
-- ✅ **Página principal** - Hero, cursos, testimonios, galería, contacto
-- ✅ **Página empresas** - Contenido específico para empresas
-- ✅ **Formulario de contacto** - Con envío de email
-- ✅ **Chatbot con IA** - Powered by Google Gemini
-- ✅ **Mapa de ubicación** - OpenStreetMap sin API key
-- ✅ **Panel admin** - Gestión completa
-  - Contactos (CRM)
-  - Citas/Turnos
-  - Testimonios
-  - Galería de imágenes
-  - FAQs del chatbot
-  - Métricas
-  - Configuración del sitio
+La página principal presenta cursos, testimonios, galería, contacto y métricas básicas. La página `/empresas` contiene la propuesta para capacitación corporativa y carga de forma independiente de datos opcionales. El chatbot aparece por defecto y solo se oculta si la configuración `feature_chatbot` tiene explícitamente el valor `false`; usa primero las FAQs configuradas desde el panel y luego el proveedor LLM si está disponible.
+
+## Comandos de verificación
+
+```bash
+pnpm check
+pnpm test
+pnpm build
+```
+
+Las pruebas no requieren una clave real de Resend. Si no hay PostgreSQL local disponible, las consultas de configuración utilizan valores de respaldo para que el sitio público y el chatbot no desaparezcan por una caída temporal de la base.
+
+## Despliegue en Render
+
+El archivo `render.yaml` define el servicio Node, PostgreSQL, `JWT_SECRET` generado, el correo autorizado, las variables públicas y los secretos OAuth. Después de conectar el repositorio, hay que completar en Render los valores marcados como `sync: false`, especialmente `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` y `GOOGLE_REDIRECT_URI`.

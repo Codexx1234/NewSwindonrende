@@ -85,14 +85,14 @@ export function useScrollToTop() {
   return { isVisible, scrollToTop };
 }
 
-export function useCounterAnimation(
+export function useCounterAnimation<T extends HTMLElement = HTMLSpanElement>(
   targetValue: number,
   duration: number = 2000,
   startOnVisible: boolean = true
 ) {
   const [count, setCount] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
-  const ref = useRef<HTMLSpanElement>(null);
+  const ref = useRef<T>(null);
 
   useEffect(() => {
     if (!startOnVisible) {

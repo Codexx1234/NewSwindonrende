@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { fromError } from "zod-validation-error";
 
+const isTestEnvironment = process.env.NODE_ENV === "test";
+const testDefaults = isTestEnvironment
+  ? {
+      JWT_SECRET: "test-only-secret-change-me-1234567890",
+      DATABASE_URL: "postgres://test:test@127.0.0.1:5432/newswindon_test",
+    }
+  : {};
+
 const envSchema = z.object({
   VITE_APP_ID: z.string().min(1).default("newswindon-local"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
@@ -11,16 +19,28 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   ADMIN_EMAIL: z.string().email().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_REDIRECT_URI: z.string().url().optional(),
+  GOOGLE_ALLOWED_EMAILS: z.string().optional(),
+  BUILT_IN_FORGE_API_URL: z.string().url().optional(),
+  BUILT_IN_FORGE_API_KEY: z.string().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 });
 
-const _env = envSchema.safeParse(process.env);
+const _env = envSchema.safeParse({ ...testDefaults, ...process.env });
 
 if (!_env.success) {
   console.error("❌ Invalid environment variables:");
   console.error(fromError(_env.error).toString());
   process.exit(1);
 }
+
+const parseEmailList = (value: string | undefined) =>
+  (value ?? "")
+    .split(",")
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
 
 export const ENV = {
   appId: _env.data.VITE_APP_ID,
@@ -31,6 +51,14 @@ export const ENV = {
   geminiApiKey: _env.data.GEMINI_API_KEY ?? "",
   resendApiKey: _env.data.RESEND_API_KEY ?? "",
   emailFrom: _env.data.EMAIL_FROM ?? "",
-  adminEmail: _env.data.ADMIN_EMAIL ?? "admin@newswindon.com",
+  adminEmail: _env.data.ADMIN_EMAIL ?? "",
+  googleClientId: _env.data.GOOGLE_CLIENT_ID ?? "",
+  googleClientSecret: _env.data.GOOGLE_CLIENT_SECRET ?? "",
+  googleRedirectUri: _env.data.GOOGLE_REDIRECT_URI ?? "",
+  googleAllowedEmails: parseEmailList(
+    _env.data.GOOGLE_ALLOWED_EMAILS ?? _env.data.ADMIN_EMAIL ?? ""
+  ),
+  forgeApiUrl: _env.data.BUILT_IN_FORGE_API_URL ?? "",
+  forgeApiKey: _env.data.BUILT_IN_FORGE_API_KEY ?? "",
   isProduction: _env.data.NODE_ENV === "production",
 };

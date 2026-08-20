@@ -4,19 +4,30 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, Lock, Mail, GraduationCap } from 'lucide-react';
-import { TRPCClientError } from '@trpc/client';
+import { Chrome, Loader2, Lock, Mail, GraduationCap } from 'lucide-react';
+
+const oauthMessages: Record<string, string> = {
+  google_not_configured: 'El acceso con Google todavía no está configurado en el servidor.',
+  google_not_allowed: 'Ese correo no está autorizado para acceder al panel.',
+  google_cancelled: 'Cancelaste el acceso con Google.',
+  google_invalid_state: 'La solicitud de acceso expiró. Volvé a intentarlo.',
+  google_unavailable: 'Google no pudo completar el acceso. Volvé a intentarlo en unos segundos.',
+};
 
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [oauthError] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('error') ?? '';
+  });
 
   const loginMutation = trpc.auth.login.useMutation({
     onSuccess: () => {
-      window.location.href = '/admin';
+      window.location.assign('/admin');
     },
-    onError: (err) => {
+    onError: () => {
       setError('Email o contraseña incorrectos.');
     },
   });
@@ -27,30 +38,45 @@ export default function LoginPage() {
     loginMutation.mutate({ email, password });
   };
 
+  const visibleError = error || oauthMessages[oauthError];
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
-      {/* Background decoration */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 -left-20 w-80 h-80 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-1/4 -right-20 w-80 h-80 bg-accent/10 rounded-full blur-3xl" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-primary/10 via-background to-accent/10 p-4">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-[-5rem] top-1/4 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
+        <div className="absolute bottom-1/4 right-[-5rem] h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
       </div>
 
-      <Card className="w-full max-w-md relative shadow-2xl border-0 bg-card/95 backdrop-blur">
-        <CardHeader className="text-center pb-2">
-          <div className="w-20 h-20 rounded-3xl bg-primary flex items-center justify-center mx-auto mb-4 shadow-lg">
-            <GraduationCap className="w-10 h-10 text-primary-foreground" />
+      <Card className="relative w-full max-w-md border-0 bg-card/95 shadow-2xl backdrop-blur">
+        <CardHeader className="pb-2 text-center">
+          <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-3xl bg-primary shadow-lg">
+            <GraduationCap className="h-10 w-10 text-primary-foreground" />
           </div>
           <CardTitle className="text-2xl font-bold">NewSwindon</CardTitle>
-          <CardDescription className="text-base">
-            Panel de Administración
-          </CardDescription>
+          <CardDescription className="text-base">Panel de Administración</CardDescription>
         </CardHeader>
 
         <CardContent className="pt-4">
+          <Button
+            type="button"
+            variant="outline"
+            className="h-11 w-full text-base font-semibold"
+            onClick={() => window.location.assign('/api/oauth/google?returnTo=%2Fadmin')}
+          >
+            <Chrome className="mr-2 h-5 w-5" />
+            Continuar con Google
+          </Button>
+
+          <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-[0.16em] text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            <span>o acceso local</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="font-semibold flex items-center gap-2">
-                <Mail className="w-4 h-4" /> Email
+              <Label htmlFor="email" className="flex items-center gap-2 font-semibold">
+                <Mail className="h-4 w-4" /> Email
               </Label>
               <Input
                 id="email"
@@ -65,8 +91,8 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="font-semibold flex items-center gap-2">
-                <Lock className="w-4 h-4" /> Contraseña
+              <Label htmlFor="password" className="flex items-center gap-2 font-semibold">
+                <Lock className="h-4 w-4" /> Contraseña
               </Label>
               <Input
                 id="password"
@@ -80,20 +106,20 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && (
-              <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-lg px-4 py-3 font-medium">
-                {error}
+            {visibleError && (
+              <div role="alert" aria-live="polite" className="rounded-lg border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                {visibleError}
               </div>
             )}
 
             <Button
               type="submit"
-              className="w-full h-11 text-base font-semibold"
+              className="h-11 w-full text-base font-semibold"
               disabled={loginMutation.isPending}
             >
               {loginMutation.isPending ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Ingresando...
                 </>
               ) : (
@@ -102,8 +128,11 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 text-center">
-            <a href="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+          <p className="mt-5 text-center text-xs text-muted-foreground">
+            El acceso con Google está limitado a los correos autorizados por el administrador.
+          </p>
+          <div className="mt-4 text-center">
+            <a href="/" className="text-sm text-muted-foreground transition-colors hover:text-primary">
               ← Volver al sitio
             </a>
           </div>

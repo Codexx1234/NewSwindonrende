@@ -251,15 +251,6 @@ function DashboardOverview() {
             }}>
               <Users className="w-4 h-4 mr-2 text-blue-500" /> Exportar Contactos
             </Button>
-            <Button variant="outline" className="w-full justify-start" onClick={() => {
-              if (!appointments) return;
-              const csv = 'Nombre,Email,Telefono,Tipo,Fecha,Estado\n' + appointments.map(a => `"${a.fullName}","${a.email}","${a.phone}","${a.appointmentType}","${new Date(a.appointmentDate).toLocaleString()}","${a.status}"`).join('\n');
-              const el = document.createElement('a'); el.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-              el.download = `reservas_${new Date().toISOString().split('T')[0]}.csv`; el.click();
-              toast.success('Exportando reservas...');
-            }}>
-
-            </Button>
           </CardContent>
         </Card>
       </div>
@@ -1586,7 +1577,7 @@ function SettingsManagement() {
           <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border">
             <div className="space-y-0.5">
               <Label className="text-base font-bold">Inscripciones Abiertas</Label>
-              <p className="text-sm text-muted-foreground">Muestra el formulario de contacto y reserva de entrevistas.</p>
+              <p className="text-sm text-muted-foreground">Muestra el formulario de contacto y las opciones de atención.</p>
             </div>
             <Switch 
               checked={featureInscriptions === 'true'} 
@@ -1847,130 +1838,6 @@ function AIDoctorManagement() {
   );
 }
 
-// Appointments Management
-function AppointmentsManagement() {
-  const utils = trpc.useUtils();
-  const { data: appointments, isLoading } = trpc.appointments.list.useQuery();
-  const updateStatusMutation = trpc.appointments.updateStatus.useMutation({
-    onSuccess: () => {
-      toast.success('Estado de reserva actualizado');
-      utils.appointments.list.invalidate();
-    },
-  });
-
-  const statusColors: Record<string, string> = {
-    pendiente: 'bg-yellow-100 text-yellow-800',
-    confirmada: 'bg-blue-100 text-blue-800',
-    cancelada: 'bg-red-100 text-red-800',
-    completada: 'bg-green-100 text-green-800',
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Reservas</h1>
-        <p className="text-muted-foreground">Gestiona las entrevistas de nivelación y consultas agendadas</p>
-      </div>
-
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Fecha y Hora</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Contacto</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {appointments?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                    No hay reservas registradas
-                  </TableCell>
-                </TableRow>
-              ) : (
-                appointments?.map((appointment) => (
-                  <TableRow key={appointment.id}>
-                    <TableCell className="font-medium">{appointment.fullName}</TableCell>
-                    <TableCell>
-                      {new Date(appointment.appointmentDate).toLocaleString('es-AR')}
-                    </TableCell>
-                    <TableCell className="capitalize">
-                      {appointment.appointmentType.replace('_', ' ')}
-                    </TableCell>
-                    <TableCell>
-                      <div className="text-sm">
-                        <p>{appointment.email}</p>
-                        <p className="text-muted-foreground">{appointment.phone}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Select
-                        value={appointment.status}
-                        onValueChange={(value) => updateStatusMutation.mutate({ 
-                          id: appointment.id, 
-                          status: value as any 
-                        })}
-                      >
-                        <SelectTrigger className={cn('w-32', statusColors[appointment.status])}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pendiente">Pendiente</SelectItem>
-                          <SelectItem value="confirmada">Confirmada</SelectItem>
-                          <SelectItem value="cancelada">Cancelada</SelectItem>
-                          <SelectItem value="completada">Completada</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell className="text-right flex gap-2 justify-end">
-                      <Button 
-                        variant="destructive" 
-                        size="sm" 
-                        disabled={appointment.status === 'cancelada' || updateStatusMutation.isPending}
-                        onClick={() => {
-                          if (confirm('¿Estás seguro de cancelar esta cita? Se enviará un correo de notificación al usuario.')) {
-                            updateStatusMutation.mutate({ id: appointment.id, status: 'cancelada' });
-                          }
-                        }}
-                      >
-                        Cancelar
-                      </Button>
-                      <Button variant="outline" size="sm" asChild>
-                        <a 
-                          href={`https://wa.me/${appointment.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`¡Hola ${appointment.fullName}! Te escribimos de NewSwindon para recordarte tu cita agendada para el ${new Date(appointment.appointmentDate).toLocaleString('es-AR')}. ¡Te esperamos!`)}`} 
-                          target="_blank" 
-                          rel="noopener noreferrer"
-                          className="bg-green-50 text-green-700 border-green-200 hover:bg-green-100"
-                        >
-                          <MessageCircle className="w-4 h-4 mr-1" />
-                          Recordar
-                        </a>
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 // Main Admin Page
 export default function Admin() {
   const { user, loading, isAuthenticated } = useAuth();
@@ -2013,7 +1880,6 @@ export default function Admin() {
 
   const renderContent = () => {
     if (path === '/admin/contacts') return <ContactsManagement />;
-    if (path === '/admin/appointments') return <AppointmentsManagement />;
     if (path === '/admin/testimonials') return <TestimonialsManagement />;
     if (path === '/admin/chatbot') return <ChatbotManagement />;
     if (path === '/admin/audit') return <AuditLogsManagement />;

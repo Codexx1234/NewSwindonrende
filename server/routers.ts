@@ -32,30 +32,41 @@ export const appRouter = router({
     me: publicProcedure.query(opts => opts.ctx.user),
     login: publicProcedure
       .input(z.object({
-        email: z.string().email(),
-        password: z.string(),
+        email: z.string().trim().toLowerCase().email(),
+        password: z.string().min(1).max(128),
       }))
       .mutation(async ({ input, ctx }) => {
         const user = await db.getUserByEmail(input.email);
-        if (!user || !user.password) {
+        if (!user || !user.password || (user.role !== 'admin' && user.role !== 'super_admin')) {
           throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Credenciales inválidas' });
         }
 
         const { verifyPassword } = await import('./passwordUtils');
         const isValid = verifyPassword(input.password, user.password);
-        
         if (!isValid) {
           throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Credenciales inválidas' });
         }
 
-        const sessionToken = await sdk.createSessionToken(user.openId, {
-          name: user.name || user.email || "Admin",
+        const refreshedUser = await db.updateUser(user.id, {
+          lastSignedIn: new Date(),
+          loginMethod: 'local',
+        }) ?? user;
+        const sessionToken = await sdk.createSessionToken(refreshedUser.openId, {
+          name: refreshedUser.name || refreshedUser.email || "Admin",
         });
 
         const cookieOptions = getSessionCookieOptions(ctx.req);
         ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 30 * 24 * 60 * 60 * 1000 });
 
-        return { success: true, user };
+        return {
+          success: true,
+          user: {
+            id: refreshedUser.id,
+            name: refreshedUser.name,
+            email: refreshedUser.email,
+            role: refreshedUser.role,
+          },
+        };
       }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -69,7 +80,17 @@ export const appRouter = router({
       }
       return next({ ctx });
     }).query(async () => {
-      return await db.getAllUsers();
+      const users = await db.getAllUsers();
+      return users.map(user => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        loginMethod: user.loginMethod,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        lastSignedIn: user.lastSignedIn,
+      }));
     }),
     createUser: protectedProcedure.use(({ ctx, next }) => {
       if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
@@ -509,6 +530,7 @@ export const appRouter = router({
 
         // SIEMPRE intentar FAQ matching primero — respuestas configuradas por el admin tienen prioridad
         const faqMatch = findFaqMatch(input.message);
+        await db.trackMetric("chatbotInteractions").catch(() => undefined);
         if (faqMatch) {
           return { response: faqMatch };
         }

@@ -275,37 +275,26 @@ export async function getAllContacts(
   pagination?: { page: number; limit: number }
 ) {
   return runQuery(async (db) => {
+    const conditions = [];
+    if (filters?.status) conditions.push(eq(contacts.status, filters.status));
+    if (filters?.contactType) conditions.push(eq(contacts.contactType, filters.contactType));
+    if (filters?.search?.trim()) {
+      const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
+      conditions.push(sql`LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm}`);
+    }
+
     let query = db.select().from(contacts);
-    
-    if (filters) {
-      const conditions = [];
-      if (filters.status) {
-        conditions.push(eq(contacts.status, filters.status));
-      }
-      if (filters.contactType) {
-        conditions.push(eq(contacts.contactType, filters.contactType));
-      }
-      if (conditions.length > 0) {
-        // @ts-ignore — drizzle dynamic where
-        query = query.where(and(...conditions));
-      }
-      if (filters.search) {
-        const searchTerm = `%${filters.search.toLowerCase()}%`;
-        // @ts-ignore — dynamic search
-        query = query.where(
-          sql`LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm}`
-        );
-      }
+    if (conditions.length > 0) {
+      query = query.where(and(...conditions)) as typeof query;
     }
-    
-    query = query.orderBy(desc(contacts.createdAt));
-    
+    query = query.orderBy(desc(contacts.createdAt)) as typeof query;
+
     if (pagination) {
-      const limit = pagination.limit;
-      const offset = (pagination.page - 1) * limit;
-      query = query.limit(limit).offset(offset);
+      const limit = Math.min(Math.max(Math.trunc(pagination.limit), 1), 100);
+      const offset = Math.max((Math.trunc(pagination.page) - 1) * limit, 0);
+      query = query.limit(limit).offset(offset) as typeof query;
     }
-    
+
     return query;
   });
 }
@@ -660,17 +649,45 @@ export async function getActiveGalleryImages() {
 
 // ==================== SETTINGS ====================
 
+const DEFAULT_SETTINGS: Record<string, string> = {
+  feature_chatbot: "true",
+  feature_inscriptions: "true",
+  site_phone: "15 3070-7350",
+  site_email: "swindoncollege2@gmail.com",
+  site_address: "Carapachay, Buenos Aires, Argentina",
+  site_hours: "Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00",
+  google_admin_email: "",
+  admin_email: "",
+};
+
 export async function getSetting(key: string) {
-  return runQuery(async (db) => {
-    const results = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
-    return results[0]?.value || null;
-  });
+  try {
+    return await runQuery(async (db) => {
+      const results = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+      return results[0]?.value ?? DEFAULT_SETTINGS[key] ?? null;
+    });
+  } catch (error) {
+    console.warn(`[Settings] Using fallback for ${key}:`, error instanceof Error ? error.message : "database unavailable");
+    return DEFAULT_SETTINGS[key] ?? null;
+  }
 }
 
 export async function getAllSettings() {
-  return runQuery(async (db) => {
-    return db.select().from(settings);
-  });
+  try {
+    return await runQuery(async (db) => {
+      const persisted = await db.select().from(settings);
+      const values = new Map(persisted.map(setting => [setting.key, setting.value]));
+      return Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({
+        id: 0,
+        key,
+        value: values.get(key) ?? value,
+        updatedAt: new Date(),
+      }));
+    });
+  } catch (error) {
+    console.warn("[Settings] Using fallback settings:", error instanceof Error ? error.message : "database unavailable");
+    return Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ id: 0, key, value, updatedAt: new Date() }));
+  }
 }
 
 export async function updateSetting(key: string, value: string) {

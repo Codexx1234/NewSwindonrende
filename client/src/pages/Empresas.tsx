@@ -139,6 +139,13 @@ const process = [
   },
 ];
 
+const stepStyles = [
+  { bg: "#fffdf8", border: "rgba(15, 43, 70, 0.12)" },
+  { bg: "#f4f8fb", border: "rgba(15, 43, 70, 0.12)" },
+  { bg: "#fff8ef", border: "rgba(245, 158, 11, 0.2)" },
+  { bg: "#f5f7fb", border: "rgba(15, 43, 70, 0.12)" },
+];
+
 function StatCard({
   icon: Icon,
   target,
@@ -150,7 +157,7 @@ function StatCard({
   suffix: string;
   label: string;
 }) {
-  const { count, ref } = useCounterAnimation(target, 2100);
+  const { count, ref } = useCounterAnimation<HTMLDivElement>(target, 2100);
 
   return (
     <div className="stat-card flex items-center gap-4">

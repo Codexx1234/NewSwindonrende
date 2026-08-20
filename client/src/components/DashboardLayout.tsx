@@ -27,7 +27,6 @@ import {
   PanelLeft, 
   Users, 
   MessageSquare, 
-  Clock, 
   Star, 
   HelpCircle, 
   Image as ImageIcon, 
@@ -43,7 +42,6 @@ import { Button } from "./ui/button";
 const menuItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/admin" },
   { icon: MessageSquare, label: "Contactos", path: "/admin/contacts" },
-  { icon: Clock, label: "Reservas", path: "/admin/appointments" },
   { icon: Star, label: "Testimonios", path: "/admin/testimonials" },
   { icon: HelpCircle, label: "Chatbot FAQs", path: "/admin/chatbot" },
   { icon: ImageIcon, label: "Galería", path: "/admin/gallery" },

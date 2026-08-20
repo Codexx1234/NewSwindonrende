@@ -21,6 +21,7 @@ import { Chatbot } from "./components/Chatbot";
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   const { data: featureChatbot } = trpc.settings.get.useQuery({ key: 'feature_chatbot' });
+  const chatbotEnabled = featureChatbot !== 'false';
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -37,7 +38,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
       </main>
       <Footer />
       <WhatsAppButton />
-      {featureChatbot === 'true' && <Chatbot />}
+      {chatbotEnabled && <Chatbot />}
       <ScrollToTop />
     </div>
   );
