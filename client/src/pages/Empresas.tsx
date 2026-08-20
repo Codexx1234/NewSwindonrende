@@ -183,6 +183,9 @@ function EmpresasHero() {
           src={companyHeroImage}
           alt="Equipo profesional en una reunión corporativa"
           className="h-full w-full object-cover"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
         />
         <div className="hero-overlay absolute inset-0 bg-gradient-to-r from-[#07111b]/96 via-[#0d2234]/92 to-[#102235]/82" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(245,158,11,0.16),transparent_28%)]" />
@@ -321,7 +324,9 @@ function ServicesSection() {
                 <img
                   src={companyPlanningImage}
                   alt="Equipo organizando un programa de capacitación"
-                  className="h-40 w-full object-cover"
+                  className="h-full w-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
 
@@ -462,6 +467,8 @@ function WhyChooseUs() {
                     src={companyWorkshopImage}
                     alt="Capacitación de equipos en un entorno profesional"
                     className="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                    decoding="async"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#07111b]/96 via-[#102235]/78 to-[#102235]/34" />
                   <div className="relative z-10 flex h-full items-end p-5 md:p-6">
@@ -645,8 +652,8 @@ export default function Empresas() {
   return (
     <>
       <Helmet
-        title="Empresas"
-        description="Capacitación en inglés para empresas con una presentación más clara, más compacta y enfocada en objetivos concretos."
+        title="Inglés para Empresas"
+        description="Capacitación en inglés para empresas: programas a medida, Business English, coaching para líderes y seguimiento para RR. HH. desde Carapachay."
       />
       <EmpresasHero />
       <StatsSection />

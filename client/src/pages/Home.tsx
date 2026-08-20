@@ -216,6 +216,9 @@ function HeroSection() {
           src={heroImage}
           alt="Estudiantes en una clase colaborativa"
           className="h-full w-full object-cover object-center"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
         />
         <div className="hero-overlay absolute inset-0" />
         <div className="absolute inset-0 bg-[linear-gradient(110deg,rgba(7,19,31,0.96),rgba(7,19,31,0.84)_55%,rgba(7,19,31,0.90))]" />
@@ -289,6 +292,8 @@ function HeroSection() {
                   src={bgImage3}
                   alt="Clase de inglés con trabajo guiado"
                   className="h-36 w-full object-cover object-center"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <p className="font-handwriting text-center mt-2 text-gray-700 text-lg">Nuestros alumnos</p>
               </div>
@@ -442,6 +447,8 @@ function AcademicStorySection() {
                 src={bgImage4}
                 alt="Clase de inglés con trabajo en grupo"
                 className="h-[300px] md:h-[400px] w-full object-cover object-center"
+                loading="lazy"
+                decoding="async"
               />
               <p className="font-handwriting text-center mt-4 text-gray-700 text-xl font-bold">Aprender compartiendo</p>
 
@@ -607,7 +614,13 @@ function EmpresasCTA() {
     <section id="empresas" className="page-band relative overflow-hidden bg-[#9f5427] py-12 md:py-20">
       <WaveDivider position="top" color="#ffffff" />
       <div className="absolute inset-0 opacity-20 mix-blend-overlay pointer-events-none">
-        <img src={companyImage} alt="" className="h-full w-full object-cover object-center grayscale" />
+        <img
+          src={companyImage}
+          alt=""
+          className="h-full w-full object-cover object-center grayscale"
+          loading="lazy"
+          decoding="async"
+        />
       </div>
       <div className="container relative z-10 mt-8">
         <div
@@ -664,6 +677,8 @@ function EmpresasCTA() {
                 src={companyImage}
                 alt="Capacitación de inglés para equipos profesionales"
                 className="h-full min-h-[210px] w-full object-cover object-center"
+                loading="lazy"
+                decoding="async"
               />
             </div>
           </div>
@@ -734,8 +749,8 @@ export default function Home() {
   return (
     <>
       <Helmet
-        title="Inicio"
-        description="Instituto de inglés en Carapachay con una propuesta académica clara, recorridos concretos y una experiencia de consulta simple."
+        title="Academia de Inglés en Carapachay"
+        description="Aprendé inglés en NewSwindon, academia de Carapachay con grupos reducidos, clases para todas las edades y preparación para exámenes Cambridge."
       />
       <HeroSection />
       <StatsBand />

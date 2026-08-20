@@ -1,43 +1,11 @@
 # Robots.txt for NewSwindon - Academia de Inglés
 # https://newswindon.com
 
-# Global rules
 User-agent: *
 Disallow: /admin
 Disallow: /api/
 Disallow: /_*
-
 Allow: /
 Allow: /assets/
-Allow: /*.js$
-Allow: /*.css$
-Allow: /*.png$
-Allow: /*.jpg$
-Allow: /*.svg$
-Allow: /*.webp$
 
-Crawl-delay: 1
-
-Host: https://newswindon.com
 Sitemap: https://newswindon.com/sitemap.xml
-
-# Google specific
-User-agent: Googlebot
-Allow: /
-Crawl-delay: 0
-
-# Bing specific
-User-agent: Bingbot
-Allow: /
-Crawl-delay: 1
-
-# Block bad bots
-User-agent: AhrefsBot
-Disallow: /
-
-User-agent: SemrushBot
-Disallow: /
-
-User-agent: MJ12bot
-Disallow: /
-

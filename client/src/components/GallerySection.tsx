@@ -40,6 +40,8 @@ export function GallerySection() {
                 src={image.url}
                 alt={image.caption || "Foto de NewSwindon"}
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                loading="lazy"
+                decoding="async"
               />
               {image.caption && (
                 <div className="absolute inset-0 flex items-end bg-[linear-gradient(180deg,transparent,rgba(7,19,31,0.78))] p-4 opacity-0 transition-opacity group-hover:opacity-100">
