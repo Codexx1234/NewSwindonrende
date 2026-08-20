@@ -2,92 +2,86 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-and-build:
     name: Test and Build
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: newswindon
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d newswindon"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      CI: true
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/newswindon
+      JWT_SECRET: test-secret-key-at-least-32-chars-long-for-ci
+      ADMIN_EMAIL: gabinicogomez@gmail.com
+      VITE_APP_ID: newswindon-ci
+      VITE_ANALYTICS_ENDPOINT: https://analytics.example.com
+      VITE_ANALYTICS_WEBSITE_ID: test-id
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Install pnpm
-      uses: pnpm/action-setup@v4
-      with:
-        version: latest
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Setup Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: 20
-        cache: 'pnpm'
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
 
-    - name: Install dependencies
-      run: pnpm install
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
 
-    - name: Run Unit Tests
-      run: npm test || echo "Tests need postgres running, proceeding since this is a frontend branch"
-      env:
-        JWT_SECRET: 'test-secret-key-at-least-32-chars-long-for-ci'
-        DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/postgres'
-        EMAIL_HOST: 'smtp.gmail.com'
-        EMAIL_PORT: '587'
-        EMAIL_SECURE: 'false'
-        EMAIL_USER: 'test@gmail.com'
-        EMAIL_PASSWORD: 'test-password'
-        EMAIL_FROM: 'noreply@newswindon.com'
-        ADMIN_EMAIL: 'admin@newswindon.com'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-    - name: Build the project
-      run: npm run build
-      env:
-        VITE_APP_ID: 'newswindon-app'
-        VITE_ANALYTICS_ENDPOINT: 'https://analytics.example.com'
-        VITE_ANALYTICS_WEBSITE_ID: 'test-id'
+      - name: Typecheck
+        run: pnpm check
 
-    - name: Install Playwright browsers
-      run: npx playwright install --with-deps || true
+      - name: Run unit tests
+        run: pnpm test
 
-    - name: Run E2E Tests
-      run: npm run test:e2e || true
-      env:
-        VITE_APP_ID: 'newswindon-app'
-        JWT_SECRET: 'test-secret-key-at-least-32-chars-long-for-ci'
-        DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/postgres'
-        OAUTH_SERVER_URL: 'http://localhost:3000'
-        OWNER_OPEN_ID: 'test-owner-id'
+      - name: Build the project
+        run: pnpm build
 
-    - name: Upload Playwright Report
-      uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: playwright-report
-        path: playwright-report/
-        retention-days: 7
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
 
-    - name: PR Feedback
-      if: github.event_name == 'pull_request' && always()
-      uses: actions/github-script@v7
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      with:
-        script: |
-          // Added try/catch to fix Resource not accessible by integration issue on forks
-          try {
-            const { job, payload } = context;
-            const status = job.status === 'success' ? '✅' : '❌';
-            const body = `${status} CI Pipeline finished with status: ${job.status}.`;
-            await github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: body
-            });
-          } catch(e) {
-             console.log("Could not post comment to PR. This happens when the CI runs on a fork.");
-             console.error(e);
-          }
+      - name: Run E2E tests
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

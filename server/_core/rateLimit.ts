@@ -26,6 +26,7 @@ export const globalRateLimiter = rateLimit({
   message: {
     error: 'Demasiadas peticiones. Por favor, espera un momento.',
   },
+  skip: () => process.env.NODE_ENV === 'test' || process.env.CI === 'true' || process.env.CI === '1',
   standardHeaders: true,
   legacyHeaders: false,
 });
