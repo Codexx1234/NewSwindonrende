@@ -19,11 +19,6 @@ const navLinks = [
   { href: "/#contacto", label: "Contacto" },
 ];
 
-const legalLinks = [
-  { href: "/politica-de-privacidad", label: "Política de privacidad" },
-  { href: "/terminos-y-condiciones", label: "Términos y condiciones" },
-];
-
 const offerings = [
   "Inglés para niños, jóvenes y adultos",
   "Preparación Cambridge",
@@ -174,14 +169,9 @@ export function Footer() {
         <div className="relative border-t border-white/10">
         <div className="container flex flex-col gap-3 py-5 text-sm text-white/80 md:flex-row md:items-center md:justify-between">
           <p>© {currentYear} NewSwindon. Todos los derechos reservados.</p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
             <span>Sin matrícula</span>
             <span>Sin derecho de examen</span>
-            {legalLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="font-semibold text-white/90 underline-offset-4 transition-colors hover:text-white hover:underline">
-                {link.label}
-              </Link>
-            ))}
           </div>
         </div>
       </div>

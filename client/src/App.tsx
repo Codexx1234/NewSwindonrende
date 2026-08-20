@@ -11,7 +11,6 @@ import Home from "./pages/Home";
 const Empresas = lazy(() => import("./pages/Empresas"));
 const Admin = lazy(() => import("./pages/Admin"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
-const LegalPage = lazy(() => import("./pages/LegalPage"));
 import { Navbar } from "./components/Navbar";
 import { trpc } from "./lib/trpc";
 import { Footer } from "./components/Footer";
@@ -82,20 +81,6 @@ function Router() {
           <PageTransition key="empresas">
             <PublicLayout>
               <Empresas />
-            </PublicLayout>
-          </PageTransition>
-        </Route>
-        <Route path="/politica-de-privacidad">
-          <PageTransition key="privacy">
-            <PublicLayout>
-              <LegalPage kind="privacy" />
-            </PublicLayout>
-          </PageTransition>
-        </Route>
-        <Route path="/terminos-y-condiciones">
-          <PageTransition key="terms">
-            <PublicLayout>
-              <LegalPage kind="terms" />
             </PublicLayout>
           </PageTransition>
         </Route>
