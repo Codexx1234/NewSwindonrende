@@ -116,13 +116,14 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
       ref={ref}
       onSubmit={handleSubmit(onSubmit)}
       onFocus={() => trackInteraction.mutate()}
+      aria-labelledby="contact-form-title"
       className={cn(
         'bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up',
         isVisible && 'visible'
       )}
     >
       <div className="text-center mb-6">
-        <h3 className="text-2xl font-bold mb-2">
+        <h3 id="contact-form-title" className="text-2xl font-bold mb-2">
           {contactType === 'empresa' ? 'Solicitar información para empresas' : 'Quiero estudiar inglés'}
         </h3>
         <p className="text-muted-foreground">
@@ -145,11 +146,13 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           <Input
             id="fullName"
             placeholder="Tu nombre"
+            aria-invalid={errors.fullName ? 'true' : 'false'}
+            aria-describedby={errors.fullName ? 'fullName-error' : undefined}
             {...register('fullName')}
             className={cn('input-focus', errors.fullName && 'border-destructive')}
           />
           {errors.fullName && (
-            <p className="text-sm text-destructive">{errors.fullName.message}</p>
+            <p id="fullName-error" className="text-sm text-destructive" role="alert">{errors.fullName.message}</p>
           )}
         </div>
 
@@ -159,11 +162,13 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
             id="email"
             type="email"
             placeholder="tu@email.com"
+            aria-invalid={errors.email ? 'true' : 'false'}
+            aria-describedby={errors.email ? 'email-error' : undefined}
             {...register('email')}
             className={cn('input-focus', errors.email && 'border-destructive')}
           />
           {errors.email && (
-            <p className="text-sm text-destructive">{errors.email.message}</p>
+            <p id="email-error" className="text-sm text-destructive" role="alert">{errors.email.message}</p>
           )}
         </div>
 
@@ -194,7 +199,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           <div className="space-y-2">
             <Label htmlFor="employeeCount">Cantidad de empleados a capacitar</Label>
             <Select onValueChange={(value) => setValue('employeeCount', value)}>
-              <SelectTrigger className="input-focus">
+              <SelectTrigger id="employeeCount" aria-label="Cantidad de empleados a capacitar" className="input-focus">
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
               <SelectContent>
@@ -211,7 +216,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           <div className="space-y-2">
             <Label htmlFor="age">Edad del estudiante</Label>
             <Select onValueChange={(value) => setValue('age', value)}>
-              <SelectTrigger className="input-focus">
+              <SelectTrigger id="age" aria-label="Edad del estudiante" className="input-focus">
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
               <SelectContent>
@@ -228,7 +233,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         <div className="space-y-2">
           <Label htmlFor="currentLevel">Nivel actual de inglés</Label>
           <Select onValueChange={(value) => setValue('currentLevel', value)}>
-            <SelectTrigger className="input-focus">
+            <SelectTrigger id="currentLevel" aria-label="Nivel actual de inglés" className="input-focus">
               <SelectValue placeholder="Seleccioná tu nivel" />
             </SelectTrigger>
             <SelectContent>
@@ -243,7 +248,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         <div className="space-y-2">
           <Label htmlFor="courseInterest">¿Qué te interesa?</Label>
           <Select onValueChange={(value) => setValue('courseInterest', value)}>
-            <SelectTrigger className="input-focus">
+            <SelectTrigger id="courseInterest" aria-label="Interés principal" className="input-focus">
               <SelectValue placeholder="Seleccioná una opción" />
             </SelectTrigger>
             <SelectContent>

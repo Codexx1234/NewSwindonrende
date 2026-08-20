@@ -113,11 +113,18 @@ export function Chatbot() {
         {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </button>
 
-      <div className={cn('chatbot-container', isOpen ? 'open' : 'closed')} style={{ zIndex: 90 }}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="chatbot-title"
+        aria-hidden={!isOpen}
+        className={cn('chatbot-container', isOpen ? 'open' : 'closed')}
+        style={{ zIndex: 90 }}
+      >
         <div className="gradient-primary relative border-b border-white/10 px-5 py-4 text-white">
           <button
             onClick={() => setIsOpen(false)}
-            className="absolute right-4 top-4 rounded-full border border-white/12 bg-white/10 p-2 text-white/82 transition-colors hover:bg-white/16 hover:text-white"
+            className="absolute right-4 top-4 min-h-11 min-w-11 rounded-full border border-white/12 bg-white/10 p-2 text-white/82 transition-colors hover:bg-white/16 hover:text-white"
             aria-label="Cerrar chat"
           >
             <X className="h-4 w-4" />
@@ -130,7 +137,7 @@ export function Chatbot() {
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-base font-semibold tracking-tight">Asistente NewSwindon</h3>
+                <h3 id="chatbot-title" className="text-base font-semibold tracking-tight">Asistente NewSwindon</h3>
                 <span className="dark-glass-chip px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
                   En línea
                 </span>
@@ -206,7 +213,7 @@ export function Chatbot() {
                 <button
                   key={question}
                   onClick={() => handleSend(question)}
-                  className="rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)]"
+                  className="min-h-11 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)]"
                 >
                   {question}
                 </button>

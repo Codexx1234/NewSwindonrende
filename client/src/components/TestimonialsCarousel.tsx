@@ -188,8 +188,8 @@ export function TestimonialsCarousel() {
                     key={index}
                     onClick={() => handleManualNavigation(() => setCurrentIndex(index))}
                     className={cn(
-                      "h-2 w-2 rounded-full transition-all duration-300",
-                      index === currentIndex ? "w-8 bg-primary" : "bg-primary/30 hover:bg-primary/50"
+                      "relative min-h-11 min-w-11 rounded-full transition-all duration-300 after:absolute after:left-1/2 after:top-1/2 after:h-2 after:w-2 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full",
+                      index === currentIndex ? "w-11 bg-primary/10 after:w-8 after:bg-primary" : "bg-transparent after:bg-primary/30 hover:bg-primary/10 after:hover:bg-primary/50"
                     )}
                     aria-label={`Ir al testimonio ${index + 1}`}
                   />

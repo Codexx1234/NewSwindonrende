@@ -119,7 +119,7 @@ export function Navbar() {
               </div>
             </Link>
 
-            <div className="hidden items-center gap-1 rounded-2xl border border-slate-900/5 bg-white/55 p-1 shadow-sm lg:flex">
+            <nav aria-label="Navegación principal" className="hidden items-center gap-1 rounded-2xl border border-slate-900/5 bg-white/55 p-1 shadow-sm lg:flex">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
@@ -136,7 +136,7 @@ export function Navbar() {
                   {link.label}
                 </Link>
               ))}
-            </div>
+            </nav>
 
             <div className="hidden items-center gap-2 xl:flex">
               <div className="hidden rounded-full border border-[rgba(23,50,77,0.1)] bg-white/75 px-3 py-2 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-slate-500 2xl:block">

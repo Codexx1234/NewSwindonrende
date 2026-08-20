@@ -196,7 +196,7 @@ function EmpresasHero() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/18 bg-slate-950/52 text-white backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
+            <span className="section-kicker border-white/18 bg-slate-950/52 !text-white backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
               <Building2 className="h-4 w-4 text-[var(--secondary)]" />
               Formación para empresas
             </span>

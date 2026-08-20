@@ -109,7 +109,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={item.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/12 bg-white/10 text-white/82 transition-colors hover:border-amber-300/40 hover:bg-amber-300/16 hover:text-white"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/10 text-white/82 transition-colors hover:border-amber-300/40 hover:bg-amber-300/16 hover:text-white"
                 >
                   <item.icon className="h-4 w-4" />
                 </a>

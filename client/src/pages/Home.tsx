@@ -229,7 +229,7 @@ function HeroSection() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/18 bg-slate-950/58 text-white shadow-lg shadow-slate-950/20 backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
+            <span className="section-kicker border-white/18 bg-slate-950/58 !text-white shadow-lg shadow-slate-950/20 backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
               <BookOpen className="h-4 w-4 text-amber-300" />
               Instituto de inglés en Carapachay
             </span>
@@ -620,7 +620,7 @@ function EmpresasCTA() {
         >
           <div className="grid gap-6 p-2 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
             <div>
-              <span className="section-kicker border-white/18 bg-white/10 text-white font-handwriting text-lg rotate-[-1deg] inline-block mb-2">
+              <span className="section-kicker border-white/18 bg-white/10 !text-white font-handwriting text-lg rotate-[-1deg] inline-block mb-2">
                 <Building2 className="h-4 w-4 text-[var(--secondary)] mr-2" />
                 Empresas
               </span>
