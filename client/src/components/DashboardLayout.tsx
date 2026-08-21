@@ -6,37 +6,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar,
-} from "@/components/ui/sidebar";
 import { getLoginUrl } from "@/const";
-import { useIsMobile } from "@/hooks/useMobile";
-import { 
-  LayoutDashboard, 
-  LogOut, 
-  PanelLeft, 
-  Users, 
-  MessageSquare, 
-  Star, 
-  HelpCircle, 
-  Image as ImageIcon, 
+import {
+  ChevronDown,
+  GraduationCap,
+  HelpCircle,
+  Image as ImageIcon,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquare,
   Settings as SettingsIcon,
   ShieldCheck,
-  GraduationCap
+  Star,
+  X,
 } from "lucide-react";
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
+import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { Button } from "./ui/button";
 
 const menuItems = [
@@ -49,239 +36,156 @@ const menuItems = [
   { icon: SettingsIcon, label: "Ajustes", path: "/admin/settings" },
 ];
 
-const SIDEBAR_WIDTH_KEY = "sidebar-width";
-const DEFAULT_WIDTH = 280;
-const MIN_WIDTH = 200;
-const MAX_WIDTH = 480;
-
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [sidebarWidth, setSidebarWidth] = useState(() => {
-    const saved = localStorage.getItem(SIDEBAR_WIDTH_KEY);
-    return saved ? parseInt(saved, 10) : DEFAULT_WIDTH;
-  });
-  const { loading, user } = useAuth();
-
-  useEffect(() => {
-    localStorage.setItem(SIDEBAR_WIDTH_KEY, sidebarWidth.toString());
-  }, [sidebarWidth]);
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { loading, user, logout } = useAuth();
 
   if (loading) {
-    return <DashboardLayoutSkeleton />
+    return <DashboardLayoutSkeleton />;
   }
 
   if (!user) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="flex flex-col items-center gap-8 p-8 max-w-md w-full">
-          <div className="flex flex-col items-center gap-6">
-            <h1 className="text-2xl font-semibold tracking-tight text-center">
-              Sign in to continue
-            </h1>
-            <p className="text-sm text-muted-foreground text-center max-w-sm">
-              Access to this dashboard requires authentication. Continue to launch the login flow.
+      <div className="flex min-h-screen items-center justify-center bg-[var(--background)] px-4">
+        <div className="flex w-full max-w-md flex-col items-center gap-8 rounded-[28px] bg-[var(--card)] p-8 text-center shadow-xl">
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg">
+              <GraduationCap className="h-7 w-7" />
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight">Iniciá sesión para continuar</h1>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              El panel de administración requiere autenticación para proteger la información del sitio.
             </p>
           </div>
-          <Button
-            onClick={() => {
-              window.location.href = getLoginUrl();
-            }}
-            size="lg"
-            className="w-full shadow-lg hover:shadow-xl transition-all"
-          >
-            Sign in
+          <Button onClick={() => { window.location.href = getLoginUrl(); }} size="lg" className="w-full shadow-lg transition-all hover:shadow-xl">
+            Iniciar sesión
           </Button>
         </div>
       </div>
     );
   }
 
-  return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": `${sidebarWidth}px`,
-        } as CSSProperties
-      }
-    >
-      <DashboardLayoutContent setSidebarWidth={setSidebarWidth}>
-        {children}
-      </DashboardLayoutContent>
-    </SidebarProvider>
-  );
+  return <DashboardLayoutContent user={user} logout={logout}>{children}</DashboardLayoutContent>;
 }
-
-type DashboardLayoutContentProps = {
-  children: React.ReactNode;
-  setSidebarWidth: (width: number) => void;
-};
 
 function DashboardLayoutContent({
   children,
-  setSidebarWidth,
-}: DashboardLayoutContentProps) {
-  const { user, logout } = useAuth();
+  user,
+  logout,
+}: {
+  children: React.ReactNode;
+  user: NonNullable<ReturnType<typeof useAuth>["user"]>;
+  logout: () => void;
+}) {
   const [location, setLocation] = useLocation();
-  const { state, toggleSidebar } = useSidebar();
-  const isCollapsed = state === "collapsed";
-  const [isResizing, setIsResizing] = useState(false);
-  const sidebarRef = useRef<HTMLDivElement>(null);
-  const activeMenuItem = menuItems.find(item => item.path === location);
-  const isMobile = useIsMobile();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const activeMenuItem = menuItems.find((item) => item.path === location);
 
   useEffect(() => {
-    if (isCollapsed) {
-      setIsResizing(false);
-    }
-  }, [isCollapsed]);
+    setMobileMenuOpen(false);
+  }, [location]);
 
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing) return;
-
-      const sidebarLeft = sidebarRef.current?.getBoundingClientRect().left ?? 0;
-      const newWidth = e.clientX - sidebarLeft;
-      if (newWidth >= MIN_WIDTH && newWidth <= MAX_WIDTH) {
-        setSidebarWidth(newWidth);
-      }
-    };
-
-    const handleMouseUp = () => {
-      setIsResizing(false);
-    };
-
-    if (isResizing) {
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = "col-resize";
-      document.body.style.userSelect = "none";
-    }
-
-    return () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-  }, [isResizing, setSidebarWidth]);
+  const navigate = (path: string) => {
+    setLocation(path);
+    setMobileMenuOpen(false);
+  };
 
   return (
-    <>
-      <div className="relative" ref={sidebarRef}>
-          <Sidebar
-            collapsible="icon"
-            className="border-r-0 bg-[var(--sidebar)] shadow-[10px_0_30px_-24px_rgba(15,43,70,0.55)]"
-            disableTransition={isResizing}
+    <div className="min-h-screen bg-[var(--background)]">
+      <header className="sticky top-0 z-50 border-b border-[var(--border)]/80 bg-[var(--background)]/95 shadow-sm backdrop-blur supports-[backdrop-filter]:backdrop-blur">
+        <div className="mx-auto flex min-h-16 w-full max-w-[1600px] items-center gap-4 px-4 md:px-6">
+          <button
+            type="button"
+            onClick={() => navigate("/admin")}
+            className="flex min-w-0 shrink-0 items-center gap-2 rounded-xl px-1 py-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            aria-label="Ir al dashboard de NewSwindon"
           >
-          <SidebarHeader className="h-[4.75rem] justify-center border-b border-[var(--sidebar-border)]/70 px-2">
-            <div className="flex w-full items-center gap-3 px-1 transition-all">
-              <button
-                onClick={toggleSidebar}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-transparent text-[var(--sidebar-foreground)]/65 transition-colors hover:border-[var(--sidebar-border)] hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sidebar-ring)]"
-                aria-label="Toggle navigation"
-              >
-                <PanelLeft className="h-4 w-4 text-muted-foreground" />
-              </button>
-              {!isCollapsed ? (
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--sidebar-primary)] text-[var(--sidebar-primary-foreground)] shadow-sm">
-                    <GraduationCap className="h-5 w-5" />
-                  </div>
-                  <span className="font-extrabold tracking-tight truncate text-[var(--sidebar-foreground)]">
-                    NewSwindon
-                  </span>
-                </div>
-              ) : null}
-            </div>
-          </SidebarHeader>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm">
+              <GraduationCap className="h-5 w-5" />
+            </span>
+            <span className="hidden min-[460px]:block">
+              <span className="block truncate text-sm font-extrabold tracking-tight text-[var(--foreground)]">NewSwindon</span>
+              <span className="block text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">Administración</span>
+            </span>
+          </button>
 
-          <SidebarContent className="gap-0 px-2 py-3">
-            <p className="mb-2 px-3 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-[var(--sidebar-foreground)]/50 group-data-[collapsible=icon]:hidden">
-              Gestión del sitio
-            </p>
-            <SidebarMenu className="gap-1">
-              {menuItems.map(item => {
-                const isActive = location === item.path;
-                return (
-                  <SidebarMenuItem key={item.path}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      onClick={() => setLocation(item.path)}
-                      tooltip={item.label}
-                      className={`h-11 rounded-xl border transition-all duration-200 font-semibold ${isActive ? "border-[var(--sidebar-primary)]/15 bg-[var(--sidebar-primary)]/10 text-[var(--sidebar-primary)] shadow-sm hover:bg-[var(--sidebar-primary)]/15" : "border-transparent text-[var(--sidebar-foreground)]/75 hover:border-[var(--sidebar-border)] hover:bg-[var(--sidebar-accent)]/75 hover:text-[var(--sidebar-foreground)]"}`}
-                    >
-                      <item.icon
-                        className={`h-4 w-4 ${isActive ? "text-[var(--sidebar-primary)]" : "text-[var(--sidebar-foreground)]/60"}`}
-                      />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarContent>
+          <nav aria-label="Navegación principal del panel" className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
+            {menuItems.map((item) => {
+              const isActive = location === item.path;
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => navigate(item.path)}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${isActive ? "border-[var(--primary)]/15 bg-[var(--primary)]/10 text-[var(--primary)]" : "border-transparent text-[var(--muted-foreground)] hover:border-[var(--border)] hover:bg-[var(--card)] hover:text-[var(--foreground)]"}`}
+                >
+                  <item.icon className="h-4 w-4" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
 
-          <SidebarFooter className="border-t border-[var(--sidebar-border)]/70 p-3">
+          <div className="ml-auto flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-2 py-2 text-left transition-colors hover:border-[var(--sidebar-border)] hover:bg-[var(--sidebar-accent)]/75 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--sidebar-ring)] group-data-[collapsible=icon]:justify-center">
-                  <Avatar className="h-10 w-10 shrink-0 border-2 border-[var(--sidebar-primary)]/20 bg-white shadow-sm">
-                    <AvatarFallback className="text-xs font-medium">
-                      {user?.name?.charAt(0).toUpperCase()}
-                    </AvatarFallback>
+                <button type="button" className="group flex max-w-[220px] items-center gap-2 rounded-xl border border-transparent px-1.5 py-1.5 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                  <Avatar className="h-9 w-9 border-2 border-[var(--primary)]/20 bg-white shadow-sm">
+                    <AvatarFallback className="text-xs font-medium">{user?.name?.charAt(0).toUpperCase()}</AvatarFallback>
                   </Avatar>
-                  <div className="flex-1 min-w-0 group-data-[collapsible=icon]:hidden">
-                    <p className="truncate text-sm font-bold leading-none text-[var(--sidebar-foreground)]">
-                      {user?.name || "-"}
-                    </p>
-                    <p className="mt-1.5 truncate text-xs text-[var(--sidebar-foreground)]/60">
-                      {user?.email || "-"}
-                    </p>
-                  </div>
+                  <span className="hidden min-w-0 md:block">
+                    <span className="block truncate text-sm font-bold leading-none text-[var(--foreground)]">{user?.name || "Administrador"}</span>
+                    <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]">{user?.email || "-"}</span>
+                  </span>
+                  <ChevronDown className="hidden h-4 w-4 shrink-0 text-[var(--muted-foreground)] md:block" aria-hidden="true" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={8} className="w-52 rounded-xl border-[var(--sidebar-border)] bg-[var(--popover)] shadow-xl">
-                <DropdownMenuItem
-                  onClick={logout}
-                  className="cursor-pointer text-destructive focus:text-destructive"
-                >
+              <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-xl border-[var(--border)] bg-[var(--popover)] shadow-xl">
+                <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive focus:text-destructive">
                   <LogOut className="mr-2 h-4 w-4" />
-                  <span>Sign out</span>
+                  <span>Cerrar sesión</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </SidebarFooter>
-        </Sidebar>
-        <div
-          className={`absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-primary/20 transition-colors ${isCollapsed ? "hidden" : ""}`}
-          onMouseDown={() => {
-            if (isCollapsed) return;
-            setIsResizing(true);
-          }}
-          style={{ zIndex: 50 }}
-        />
-      </div>
 
-      <SidebarInset>
-        {isMobile && (
-          <div className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[var(--border)] bg-[var(--background)]/95 px-4 shadow-sm backdrop-blur supports-[backdrop-filter]:backdrop-blur">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="h-10 w-10 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] shadow-sm" />
-              <div className="flex items-center gap-3">
-                  <div className="flex flex-col gap-1">
-                  <span className="text-sm font-extrabold tracking-tight text-[var(--foreground)]">
-                    {activeMenuItem?.label ?? "Menu"}
-                  </span>
-                </div>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] shadow-sm transition-colors hover:bg-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] lg:hidden"
+              aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="admin-mobile-navigation"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div id="admin-mobile-navigation" className="border-t border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-lg lg:hidden">
+            <p className="mb-2 px-2 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">Gestión del sitio</p>
+            <nav aria-label="Navegación móvil del panel" className="grid gap-1 sm:grid-cols-2">
+              {menuItems.map((item) => {
+                const isActive = location === item.path;
+                return (
+                  <button
+                    key={item.path}
+                    type="button"
+                    onClick={() => navigate(item.path)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-3 rounded-xl border px-3 text-left text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] ${isActive ? "border-[var(--primary)]/15 bg-[var(--primary)]/10 text-[var(--primary)]" : "border-transparent text-[var(--muted-foreground)] hover:border-[var(--border)] hover:bg-[var(--background)] hover:text-[var(--foreground)]"}`}
+                  >
+                    <item.icon className="h-4 w-4" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
           </div>
         )}
-        <main className="min-h-screen flex-1 bg-[var(--background)]/60 p-4 md:p-6 lg:p-8">{children}</main>
-      </SidebarInset>
-    </>
+      </header>
+
+      <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1600px] bg-[var(--background)]/60 p-4 md:p-6 lg:p-8">{children}</main>
+    </div>
   );
 }

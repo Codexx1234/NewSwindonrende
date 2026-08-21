@@ -10,6 +10,8 @@ import {
   Clock3,
   GraduationCap,
   HeartHandshake,
+  Mail,
+  MapPin,
   MonitorPlay,
   Phone,
   Plane,
@@ -17,6 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trpc } from "@/lib/trpc";
 import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import { ContactForm } from "@/components/ContactForm";
@@ -25,6 +28,7 @@ import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
 import { WaveDivider } from "@/components/WaveDivider";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { MapView } from "@/components/Map";
 
 const heroImage =
   "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80";
@@ -630,52 +634,65 @@ function EmpresasCTA() {
 
 function ContactSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
+  const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
+  const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
+  const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
+  const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
+  const { data: latitude } = trpc.settings.get.useQuery({ key: "site_latitude" });
+  const { data: longitude } = trpc.settings.get.useQuery({ key: "site_longitude" });
+  const displayPhone = phone || "15 3070-7350";
+  const displayEmail = email || "swindoncollege2@gmail.com";
+  const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
+  const displayHours = hours || "Lunes a viernes de 9:00 a 21:00";
+  const mapLatitude = latitude ? Number(latitude) : undefined;
+  const mapLongitude = longitude ? Number(longitude) : undefined;
 
   return (
     <section id="contacto" className="relative overflow-hidden bg-[#fff9f2] py-16 md:py-24">
       <WaveDivider position="top" color="#fff9f2" />
-      <div className="absolute left-[-100px] top-[100px] w-[300px] h-[300px] organic-shape bg-[#246bce]/10 blur-3xl z-[-1]" />
+      <div className="absolute left-[-100px] top-[100px] z-[-1] h-[300px] w-[300px] organic-shape bg-[#246bce]/10 blur-3xl" />
 
-      <div className="container mt-8">
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center">
+      <div className="container relative mt-8">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:items-start lg:gap-12">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
-            <div className="relative p-4 md:p-5">
-              <span className="section-kicker font-handwriting text-xl rotate-[-2deg] inline-block mb-2 !bg-[var(--accent)] !text-white shadow-md">
-                <Phone className="h-4 w-4 mr-2" />
+            <div className="relative p-2 md:p-4">
+              <span className="section-kicker mb-2 inline-flex rotate-[-2deg] font-handwriting text-xl !bg-[var(--accent)] !text-white shadow-md">
+                <Phone className="mr-2 h-4 w-4" />
                 Empezá hoy
               </span>
               <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">
                 Contanos qué necesitás y te orientamos
               </h2>
               <p className="mt-5 text-lg leading-8 text-slate-600">
-                Completando el formulario podemos sugerirte el programa más adecuado según
-                edad, nivel actual y objetivo.
+                Completando el formulario podemos sugerirte el programa más adecuado según edad, nivel actual y objetivo.
               </p>
 
-              <div className="mt-8 space-y-4">
-                {[
-                  ["Inscripción guiada", "Te orientamos según edad, nivel y objetivo."],
-                  ["Respuesta clara", "Recibís una devolución simple para saber cómo seguir."],
-                  ["Proceso ordenado", "Consulta, orientación y confirmación sin vueltas innecesarias."],
-                ].map(([title, text]) => (
-                  <div key={title} className="flex gap-4 p-4 bg-white rounded-xl shadow-sm border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
-                    <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
-                      <CheckCircle2 className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <h3 className="text-xl font-bold text-[#102a5c]">{title}</h3>
-                      <p className="text-sm leading-6 text-slate-600">{text}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="mt-8 space-y-3">
+                <a href={`tel:${displayPhone.replace(/\s/g, "")}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]">
+                  <Phone className="h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
+                  <span className="font-semibold text-[#102a5c]">{displayPhone}</span>
+                </a>
+                <a href={`mailto:${displayEmail}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]">
+                  <Mail className="h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
+                  <span className="break-all font-semibold text-[#102a5c]">{displayEmail}</span>
+                </a>
+                <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
+                  <span className="break-words font-semibold text-[#102a5c]">{displayAddress}</span>
+                </div>
+                <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
+                  <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
+                  <span className="font-semibold text-[#102a5c]">{displayHours}</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className={cn("slide-in-right relative", isVisible && "visible")}>
-            <div className="absolute -right-10 -bottom-10 h-[200px] w-[200px] organic-shape bg-[var(--decorative-light)]/20 blur-2xl z-[-1]" />
+          <div className={cn("slide-in-right relative space-y-5", isVisible && "visible")}>
+            <div className="absolute -right-10 -top-10 z-[-1] h-[220px] w-[220px] organic-shape bg-[#f6c85f]/35 blur-2xl" />
+            <MapView address={displayAddress} lat={mapLatitude} lng={mapLongitude} className="border-white shadow-2xl shadow-[#102a5c]/15" />
             <div className="rounded-[30px] bg-white p-3 shadow-2xl shadow-[#102a5c]/10 md:p-4">
-              <p className="font-handwriting text-center text-xl mb-4 text-[var(--primary)] rotate-[-1deg]">¡Dejanos tus datos!</p>
+              <p className="mb-4 rotate-[-1deg] text-center font-handwriting text-xl text-[var(--primary)]">¡Dejanos tus datos!</p>
               <ContactForm />
             </div>
           </div>

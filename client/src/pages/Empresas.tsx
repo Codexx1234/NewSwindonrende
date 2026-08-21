@@ -27,6 +27,7 @@ import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimat
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { MapView } from "@/components/Map";
 
 const images = {
   hero: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=82",
@@ -146,10 +147,10 @@ function Outcomes() {
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {outcomes.map(({ icon: Icon, title, text }, index) => (
-            <article key={title} className={cn("section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "rotate-[1deg] !bg-[#102a5c] !text-white" : "!bg-white !text-[#102a5c]")}>
+            <article key={title} style={index === 1 ? { backgroundColor: "#102a5c", color: "#ffffff" } : { backgroundColor: "#ffffff", color: "#102a5c" }} className={cn("section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "rotate-[1deg]" : "")}>
               <div className={cn("flex h-12 w-12 items-center justify-center rounded-2xl", index === 1 ? "bg-[#f6c85f] text-[#102a5c]" : "bg-[#e7f0ff] text-[#246bce]")}><Icon className="h-6 w-6" /></div>
               <h3 className={cn("mt-6 text-xl font-bold", index === 1 ? "text-white" : "text-[#102a5c]")}>{title}</h3>
-              <p className={cn("mt-3 leading-7", index === 1 ? "text-blue-50" : "text-slate-600")}>{text}</p>
+              <p className={cn("mt-3 leading-7", index === 1 ? "!text-blue-50" : "text-slate-600")}>{text}</p>
             </article>
           ))}
         </div>
@@ -242,10 +243,14 @@ function ContactSection() {
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
   const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
+  const { data: latitude } = trpc.settings.get.useQuery({ key: "site_latitude" });
+  const { data: longitude } = trpc.settings.get.useQuery({ key: "site_longitude" });
   const displayPhone = phone || "15 3070-7350";
   const displayEmail = email || "swindoncollege2@gmail.com";
   const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
   const displayHours = hours || "Lunes a Viernes: 9:00 - 20:00";
+  const mapLatitude = latitude ? Number(latitude) : undefined;
+  const mapLongitude = longitude ? Number(longitude) : undefined;
 
   return (
     <section id="contacto-empresas" className="relative overflow-hidden bg-[#fff9f2] py-16 md:py-24">
@@ -262,8 +267,9 @@ function ContactSection() {
             <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm"><CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" /><span className="font-semibold text-[#102a5c]">{displayHours}</span></div>
           </div>
         </div>
-        <div className="relative min-w-0">
+        <div className="relative min-w-0 space-y-5 lg:pt-3">
           <div aria-hidden="true" className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-[#f6c85f]" />
+          <MapView address={displayAddress} lat={mapLatitude} lng={mapLongitude} className="border-white shadow-2xl shadow-[#102a5c]/15" />
           <div className="relative rounded-[30px] bg-white p-2 shadow-2xl shadow-[#102a5c]/10 md:p-3"><ContactForm contactType="empresa" /></div>
         </div>
       </div>
