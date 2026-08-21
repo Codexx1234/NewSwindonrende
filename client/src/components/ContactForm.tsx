@@ -159,7 +159,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="fullName">Nombre completo *</Label>
+            <Label htmlFor="fullName">Nombre y apellido *</Label>
           <Input
             id="fullName"
             placeholder="Tu nombre"
@@ -191,25 +191,15 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           )}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="phone">Teléfono</Label>
-          <Input
-            id="phone"
-            type="tel"
-            placeholder="Tu teléfono"
-            autoComplete="tel"
-            {...register('phone')}
-            className="input-focus"
-          />
-        </div>
-
-        {contactType === 'empresa' && (
+        {contactType === 'individual' && (
           <div className="space-y-2">
-            <Label htmlFor="companyName">Nombre de la empresa</Label>
+            <Label htmlFor="phone">Teléfono</Label>
             <Input
-              id="companyName"
-              placeholder="Tu empresa"
-              {...register('companyName')}
+              id="phone"
+              type="tel"
+              placeholder="Tu teléfono"
+              autoComplete="tel"
+              {...register('phone')}
               className="input-focus"
             />
           </div>
@@ -217,9 +207,21 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
 
         {contactType === 'empresa' && (
           <div className="space-y-2">
-            <Label htmlFor="employeeCount">Cantidad de empleados a capacitar</Label>
+            <Label htmlFor="companyName">Empresa *</Label>
+            <Input
+              id="companyName"
+              placeholder="Tu empresa"
+              {...register('companyName', contactType === 'empresa' ? { required: 'Ingresá el nombre de tu empresa' } : undefined)}
+              className="input-focus"
+            />
+          </div>
+        )}
+
+        {contactType === 'empresa' && (
+          <div className="space-y-2">
+            <Label htmlFor="employeeCount">Cantidad de participantes</Label>
             <Select onValueChange={(value) => setValue('employeeCount', value, { shouldDirty: true, shouldValidate: true })}>
-              <SelectTrigger id="employeeCount" aria-label="Cantidad de empleados a capacitar" className="input-focus">
+              <SelectTrigger id="employeeCount" aria-label="Cantidad de participantes" className="input-focus">
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
               <SelectContent>
@@ -250,6 +252,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           </div>
         )}
 
+        {contactType === 'individual' && (
         <div className="space-y-2">
           <Label htmlFor="currentLevel">Nivel actual de inglés</Label>
           <Select onValueChange={(value) => setValue('currentLevel', value, { shouldDirty: true, shouldValidate: true })}>
@@ -264,9 +267,10 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
             </SelectContent>
           </Select>
         </div>
+        )}
 
         <div className="space-y-2">
-          <Label htmlFor="courseInterest">¿Qué te interesa?</Label>
+          <Label htmlFor="courseInterest">{contactType === 'empresa' ? '¿Qué necesita tu equipo?' : '¿Qué te interesa?'}</Label>
           <Select onValueChange={(value) => setValue('courseInterest', value, { shouldDirty: true, shouldValidate: true })}>
             <SelectTrigger id="courseInterest" aria-label="Interés principal" className="input-focus">
               <SelectValue placeholder="Seleccioná una opción" />
@@ -282,11 +286,11 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
                 </>
               ) : (
                 <>
-                  <SelectItem value="corporativo">Capacitación corporativa general</SelectItem>
-                  <SelectItem value="tecnico">Inglés técnico especializado</SelectItem>
-                  <SelectItem value="negocios">Inglés de negocios (Business English)</SelectItem>
-                  <SelectItem value="conversacion_corp">Talleres de conversación para empleados</SelectItem>
-                  <SelectItem value="evaluaciones">Evaluaciones de nivel para personal</SelectItem>
+                  <SelectItem value="diagnostico">Diagnóstico de nivel y necesidades</SelectItem>
+                  <SelectItem value="reuniones">Inglés para reuniones</SelectItem>
+                  <SelectItem value="atencion_cliente">Atención al cliente</SelectItem>
+                  <SelectItem value="presentaciones">Presentaciones y liderazgo</SelectItem>
+                  <SelectItem value="programa_medida">Programa a medida</SelectItem>
                 </>
               )}
             </SelectContent>
@@ -295,7 +299,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="message">Mensaje (opcional)</Label>
+            <Label htmlFor="message">Mensaje (opcional)</Label>
         <Textarea
           id="message"
           placeholder="Contanos más sobre lo que buscás..."
@@ -319,7 +323,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         ) : (
           <>
             <Send className="w-4 h-4 mr-2" />
-            {contactType === 'empresa' ? 'Solicitar propuesta' : 'Solicitar asesoramiento'}
+            {contactType === 'empresa' ? 'Quiero una primera orientación' : 'Solicitar asesoramiento'}
           </>
         )}
       </Button>
