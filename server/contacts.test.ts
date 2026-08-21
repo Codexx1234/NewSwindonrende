@@ -32,6 +32,7 @@ vi.mock("./db", () => ({
   ]),
   getAllUsers: vi.fn().mockResolvedValue([]),
   trackMetric: vi.fn().mockResolvedValue(undefined),
+  getRecentMetrics: vi.fn().mockResolvedValue([]),
   createContact: vi.fn().mockResolvedValue({
     id: 1,
     fullName: "Test User",
@@ -322,6 +323,24 @@ describe("settings access control", () => {
       { key: "site_latitude", value: "91" },
       { key: "site_longitude", value: "-58.5256" },
     ])).rejects.toThrow("latitud");
+  });
+});
+
+describe("metrics", () => {
+  it("allows anonymous conversion events without exposing visitor data", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(caller.metrics.trackWhatsAppClick()).resolves.toEqual({ success: true });
+    await expect(caller.metrics.trackPhoneClick()).resolves.toEqual({ success: true });
+    await expect(caller.metrics.trackEmailClick()).resolves.toEqual({ success: true });
+    await expect(caller.metrics.trackMapClick()).resolves.toEqual({ success: true });
+  });
+
+  it("bounds the dashboard metrics range", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+
+    await expect(caller.metrics.getRecent({ days: 91 })).rejects.toThrow();
+    await expect(caller.metrics.getRecent({ days: 7 })).resolves.toEqual([]);
   });
 });
 

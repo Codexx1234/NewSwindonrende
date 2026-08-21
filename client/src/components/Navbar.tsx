@@ -18,6 +18,8 @@ const navLinks = [
 export function Navbar() {
   const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
+  const trackPhoneClick = trpc.metrics.trackPhoneClick.useMutation();
+  const trackEmailClick = trpc.metrics.trackEmailClick.useMutation();
   const displayPhone = phone || "15 3070-7350";
   const displayEmail = email || "swindoncollege2@gmail.com";
 
@@ -76,6 +78,7 @@ export function Navbar() {
           <div className="flex items-center gap-6">
             <a
               href={`tel:${displayPhone.replace(/\s/g, "")}`}
+              onClick={() => trackPhoneClick.mutate()}
               className="flex items-center gap-2 text-white/90 transition-opacity hover:opacity-80"
             >
               <Phone className="h-4 w-4 text-amber-300" />
@@ -83,6 +86,7 @@ export function Navbar() {
             </a>
             <a
               href={`mailto:${displayEmail}`}
+              onClick={() => trackEmailClick.mutate()}
               className="flex items-center gap-2 text-white/90 transition-opacity hover:opacity-80"
             >
               <Mail className="h-4 w-4 text-amber-300" />
@@ -194,6 +198,7 @@ export function Navbar() {
                     <div className="mb-4 space-y-3 text-sm">
                       <a
                         href={`tel:${displayPhone.replace(/\s/g, "")}`}
+                        onClick={() => trackPhoneClick.mutate()}
                         className="flex items-center gap-3 text-slate-700"
                       >
                         <Phone className="h-4 w-4 text-[var(--accent-dark)]" />
@@ -201,6 +206,7 @@ export function Navbar() {
                       </a>
                       <a
                         href={`mailto:${displayEmail}`}
+                        onClick={() => trackEmailClick.mutate()}
                         className="flex items-center gap-3 text-slate-700"
                       >
                         <Mail className="h-4 w-4 text-[var(--accent-dark)]" />

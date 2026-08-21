@@ -540,7 +540,7 @@ export const appRouter = router({
   // ==================== METRICS ROUTES ====================
   metrics: router({
     getRecent: adminProcedure
-      .input(z.object({ days: z.number().default(7) }))
+      .input(z.object({ days: z.number().int().min(1).max(90).default(7) }))
       .query(async ({ input }) => {
         return await db.getRecentMetrics(input.days);
       }),
@@ -549,7 +549,19 @@ export const appRouter = router({
       return { success: true };
     }),
     trackWhatsAppClick: publicProcedure.mutation(async () => {
-      await db.trackMetric('whatsappClicks' as any);
+      await db.trackMetric('whatsappClicks');
+      return { success: true };
+    }),
+    trackPhoneClick: publicProcedure.mutation(async () => {
+      await db.trackMetric('phoneClicks');
+      return { success: true };
+    }),
+    trackEmailClick: publicProcedure.mutation(async () => {
+      await db.trackMetric('emailClicks');
+      return { success: true };
+    }),
+    trackMapClick: publicProcedure.mutation(async () => {
+      await db.trackMetric('mapClicks');
       return { success: true };
     }),
     getAuditLogs: adminProcedure

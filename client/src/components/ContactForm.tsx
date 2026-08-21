@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -49,10 +49,8 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState('');
   const [emailSent, setEmailSent] = useState(false);
-  const hasTrackedFormFocus = useRef(false);
   const { ref, isVisible } = useScrollAnimation<HTMLFormElement>();
   const tracking = useTracking();
-  const trackInteraction = trpc.metrics.trackWhatsAppClick.useMutation(); // Reusing for general interaction tracking
   
   const submitMutation = trpc.contacts.submit.useMutation({
     onSuccess: (result) => {
@@ -127,12 +125,6 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
     <form
       ref={ref}
       onSubmit={handleSubmit(onSubmit)}
-      onFocus={() => {
-        if (!hasTrackedFormFocus.current) {
-          hasTrackedFormFocus.current = true;
-          trackInteraction.mutate();
-        }
-      }}
       aria-labelledby="contact-form-title"
       aria-busy={submitMutation.isPending}
       className={cn(

@@ -114,6 +114,9 @@ export const dailyMetrics = pgTable("daily_metrics", {
   appointmentBookings: integer("appointmentBookings").notNull().default(0),
   chatbotInteractions: integer("chatbotInteractions").notNull().default(0),
   whatsappClicks: integer("whatsappClicks").notNull().default(0),
+  phoneClicks: integer("phoneClicks").notNull().default(0),
+  emailClicks: integer("emailClicks").notNull().default(0),
+  mapClicks: integer("mapClicks").notNull().default(0),
   updatedAt: timestamp("updatedAt").notNull().defaultNow(),
 });
 

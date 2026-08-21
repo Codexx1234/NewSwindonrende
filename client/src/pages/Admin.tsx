@@ -43,6 +43,7 @@ import {
 } from '@/components/ui/select';
 import {
   LayoutDashboard,
+  MapPin,
   MessageSquare,
   MessageCircle,
   Star,
@@ -60,7 +61,8 @@ import {
   Phone,
   Mail,
   Copy,
-  X
+  X,
+  Download
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -79,6 +81,50 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 // Navigation items for admin
+function csvCell(value: unknown): string {
+  const raw = String(value ?? '');
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function downloadContactsCsv(contacts: Array<Record<string, any>>): void {
+  const headers = [
+    'ID', 'Nombre', 'Email', 'Teléfono', 'Tipo', 'Empresa', 'Empleados',
+    'Edad', 'Nivel', 'Interés', 'Mensaje', 'Estado', 'Notas', 'Origen',
+    'UTM Source', 'UTM Medium', 'UTM Campaign', 'Referente', 'Email enviado', 'Fecha'
+  ];
+  const rows = contacts.map((contact) => [
+    contact.id,
+    contact.fullName,
+    contact.email,
+    contact.phone,
+    contact.contactType,
+    contact.companyName,
+    contact.employeeCount,
+    contact.age,
+    contact.currentLevel,
+    contact.courseInterest,
+    contact.message,
+    contact.status,
+    contact.notes,
+    contact.source,
+    contact.utmSource,
+    contact.utmMedium,
+    contact.utmCampaign,
+    contact.referrer,
+    contact.emailSent ? 'Sí' : 'No',
+    contact.createdAt ? new Date(contact.createdAt).toLocaleString('es-AR') : '',
+  ]);
+  const csv = [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\\r\\n');
+  const blob = new Blob([`\\uFEFF${csv}\\r\\n`], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `contactos_${new Date().toISOString().slice(0, 10)}.csv`;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 const navItems = [
   { href: '/admin', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/admin/contacts', icon: MessageSquare, label: 'Contactos' },
@@ -119,13 +165,21 @@ function DashboardOverview() {
   const stats = {
     total: contacts?.length || 0,
     nuevos: contacts?.filter(c => c.status === 'nuevo').length || 0,
+    forms: metrics?.reduce((acc, m) => acc + (m.contactSubmissions || 0), 0) || 0,
     whatsapp: metrics?.reduce((acc, m) => acc + (m.whatsappClicks || 0), 0) || 0,
+    phone: metrics?.reduce((acc, m) => acc + (m.phoneClicks || 0), 0) || 0,
+    email: metrics?.reduce((acc, m) => acc + (m.emailClicks || 0), 0) || 0,
+    maps: metrics?.reduce((acc, m) => acc + (m.mapClicks || 0), 0) || 0,
   };
 
   const statCards = [
     { label: 'Total Contactos', value: stats.total, icon: Users, gradient: 'from-blue-500 to-blue-600', light: 'bg-blue-50 text-blue-600' },
     { label: 'Nuevos / Sin atender', value: stats.nuevos, icon: MessageSquare, gradient: 'from-amber-500 to-orange-500', light: 'bg-amber-50 text-amber-600' },
+    { label: 'Formularios', value: stats.forms, icon: CheckCircle, gradient: 'from-violet-500 to-purple-600', light: 'bg-violet-50 text-violet-600' },
     { label: 'Clics WhatsApp', value: stats.whatsapp, icon: MessageCircle, gradient: 'from-green-500 to-emerald-600', light: 'bg-green-50 text-green-600' },
+    { label: 'Llamadas', value: stats.phone, icon: Phone, gradient: 'from-cyan-500 to-sky-600', light: 'bg-cyan-50 text-cyan-600' },
+    { label: 'Email', value: stats.email, icon: Mail, gradient: 'from-indigo-500 to-blue-600', light: 'bg-indigo-50 text-indigo-600' },
+    { label: 'Aperturas de Maps', value: stats.maps, icon: MapPin, gradient: 'from-rose-500 to-pink-600', light: 'bg-rose-50 text-rose-600' },
   ];
 
   const hour = new Date().getHours();
@@ -151,7 +205,7 @@ function DashboardOverview() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {statCards.map((s, i) => (
           <div key={i} className="bg-card rounded-2xl border shadow-sm p-5 hover:shadow-md transition-all group">
             <div className="flex items-center justify-between mb-4">
@@ -195,7 +249,7 @@ function DashboardOverview() {
         <Card className="border shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold">Actividad de contactos</CardTitle>
-            <CardDescription>Consultas vs WhatsApp</CardDescription>
+            <CardDescription>Formularios y canales de contacto · últimos 7 días</CardDescription>
           </CardHeader>
           <CardContent className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -204,8 +258,10 @@ function DashboardOverview() {
                 <XAxis dataKey="date" tickFormatter={(d) => new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })} fontSize={11} tickLine={false} axisLine={false} dy={8} />
                 <YAxis fontSize={11} tickLine={false} axisLine={false} />
                 <RechartsTooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 8px 30px rgba(0,0,0,0.12)', fontSize: '13px' }} />
-                <Line type="monotone" dataKey="contactSubmissions" name="Consultas" stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                <Line type="monotone" dataKey="contactSubmissions" name="Formularios" stroke="#3b82f6" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
                 <Line type="monotone" dataKey="whatsappClicks" name="WhatsApp" stroke="#22c55e" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                <Line type="monotone" dataKey="phoneClicks" name="Llamadas" stroke="#06b6d4" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 4 }} />
+                <Line type="monotone" dataKey="mapClicks" name="Maps" stroke="#f43f5e" strokeWidth={2} dot={{ r: 2 }} activeDot={{ r: 4 }} />
               </LineChart>
             </ResponsiveContainer>
           </CardContent>
@@ -243,14 +299,17 @@ function DashboardOverview() {
             <CardDescription>Descargá tus datos en CSV</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Button variant="outline" className="w-full justify-start" onClick={() => {
-              if (!contacts) return;
-              const csv = 'Nombre,Email,Telefono,Tipo,Estado,Fecha\n' + contacts.map(c => `"${c.fullName}","${c.email}","${c.phone||''}","${c.contactType}","${c.status}","${new Date(c.createdAt).toLocaleDateString()}"`).join('\n');
-              const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-              a.download = `contactos_${new Date().toISOString().split('T')[0]}.csv`; a.click();
-              toast.success('Exportando contactos...');
-            }}>
-              <Users className="w-4 h-4 mr-2 text-blue-500" /> Exportar Contactos
+            <Button
+              variant="outline"
+              className="w-full justify-start"
+              disabled={!contacts?.length}
+              onClick={() => {
+                if (!contacts?.length) return;
+                downloadContactsCsv(contacts);
+                toast.success(`Exportados ${contacts.length} contactos`);
+              }}
+            >
+              <Download className="mr-2 h-4 w-4 text-blue-500" /> Exportar contactos CSV
             </Button>
           </CardContent>
         </Card>
@@ -374,14 +433,28 @@ function ContactsManagement() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="relative w-full md:w-72">
-              <Input 
-                placeholder="Buscar por nombre o email..." 
-                value={filters.search || ''}
-                onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                className="pl-9 bg-background"
-              />
-              <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
+              <div className="relative w-full md:w-72">
+                <Input
+                  placeholder="Buscar por nombre o email..."
+                  value={filters.search || ''}
+                  onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                  className="bg-background pl-9"
+                />
+                <Users className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              </div>
+              <Button
+                variant="outline"
+                className="w-full shrink-0 sm:w-auto"
+                disabled={!contacts?.length}
+                onClick={() => {
+                  if (!contacts?.length) return;
+                  downloadContactsCsv(contacts);
+                  toast.success(`Exportados ${contacts.length} contactos con los filtros actuales`);
+                }}
+              >
+                <Download className="mr-2 h-4 w-4" /> CSV
+              </Button>
             </div>
           </div>
         </CardHeader>

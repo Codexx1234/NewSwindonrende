@@ -38,6 +38,8 @@ export function Footer() {
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
   const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
+  const trackPhoneClick = trpc.metrics.trackPhoneClick.useMutation();
+  const trackEmailClick = trpc.metrics.trackEmailClick.useMutation();
 
   const displayPhone = phone || "15 3070-7350";
   const displayEmail = email || "swindoncollege2@gmail.com";
@@ -143,13 +145,21 @@ export function Footer() {
             <ul className="mt-4 space-y-4 text-sm leading-6 text-white/85">
               <li className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
-                <a href={`tel:${displayPhone.replace(/\s/g, "")}`} className="transition-colors hover:text-white">
+                <a
+                  href={`tel:${displayPhone.replace(/\s/g, "")}`}
+                  onClick={() => trackPhoneClick.mutate()}
+                  className="transition-colors hover:text-white"
+                >
                   {displayPhone}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
-                <a href={`mailto:${displayEmail}`} className="transition-colors hover:text-white">
+                <a
+                  href={`mailto:${displayEmail}`}
+                  onClick={() => trackEmailClick.mutate()}
+                  className="transition-colors hover:text-white"
+                >
                   {displayEmail}
                 </a>
               </li>

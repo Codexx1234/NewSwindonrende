@@ -1,4 +1,5 @@
 import { MapPin, ExternalLink } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 interface MapViewProps {
   address?: string;
@@ -17,6 +18,7 @@ export function MapView({ address, lat, lng, className = "", compact = false }: 
   const mapQuery = hasCoordinates ? `${lat},${lng}` : displayAddress;
   const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
   const externalMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
+  const trackMapClick = trpc.metrics.trackMapClick.useMutation();
 
   return (
     <div className={`overflow-hidden rounded-[28px] border border-[#102a5c]/10 bg-white shadow-xl shadow-[#102a5c]/10 ${className}`}>
@@ -32,6 +34,7 @@ export function MapView({ address, lat, lng, className = "", compact = false }: 
           href={externalMapUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackMapClick.mutate()}
           className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#f6c85f] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c85f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#102a5c]"
         >
           Abrir en Maps

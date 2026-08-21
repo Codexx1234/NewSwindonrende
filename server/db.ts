@@ -166,8 +166,16 @@ export async function runMigrations(): Promise<void> {
     "appointmentBookings" INTEGER NOT NULL DEFAULT 0,
     "chatbotInteractions" INTEGER NOT NULL DEFAULT 0,
     "whatsappClicks" INTEGER NOT NULL DEFAULT 0,
+    "phoneClicks" INTEGER NOT NULL DEFAULT 0,
+    "emailClicks" INTEGER NOT NULL DEFAULT 0,
+    "mapClicks" INTEGER NOT NULL DEFAULT 0,
     "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
   )`);
+
+  // Migración aditiva para bases existentes: las columnas nuevas son métricas anónimas.
+  await run(`ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`);
+  await run(`ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`);
+  await run(`ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`);
 
   await run(`CREATE TABLE IF NOT EXISTS audit_logs (
     id SERIAL PRIMARY KEY,
