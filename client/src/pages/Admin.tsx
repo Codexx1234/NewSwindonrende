@@ -62,7 +62,10 @@ import {
   Mail,
   Copy,
   X,
-  Download
+  Download,
+  ChevronDown,
+  Menu,
+  LogOut,
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -1197,98 +1200,73 @@ function ChatbotManagement() {
   );
 }
 
-// Admin Sidebar Component
-function AdminSidebar({
-  currentPath,
-  isOpen,
-  onClose,
-}: {
-  currentPath: string;
-  isOpen: boolean;
-  onClose: () => void;
-}) {
+// Top navigation for the admin panel
+function AdminTopNav({ currentPath }: { currentPath: string }) {
   const { user, logout } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const visibleItems = navItems.filter(item => !item.admin || user?.role === item.admin);
 
   return (
-    <div
-      className={cn(
-        'fixed inset-y-0 left-0 z-50 flex min-h-screen w-72 flex-col transition-transform duration-200 lg:static lg:z-auto lg:w-64 lg:translate-x-0',
-        isOpen ? 'translate-x-0' : '-translate-x-full'
-      )}
-      style={{ background: 'linear-gradient(180deg, #0f3460 0%, #16213e 60%, #0d2137 100%)' }}
-    >
-      
-      {/* Logo */}
-      <div className="border-b border-white/10 p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="order-2 ml-auto inline-flex h-10 w-10 items-center justify-center rounded-xl text-blue-100 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 lg:hidden"
-            aria-label="Cerrar menú de administración"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <div className="w-10 h-10 rounded-xl bg-blue-400 flex items-center justify-center shadow-lg shadow-blue-400/30">
-            <span className="text-[#0f3460] font-black text-lg">N</span>
-          </div>
-          <div>
-            <h2 className="font-bold text-white">NewSwindon</h2>
-            <p className="text-xs text-blue-300/70">Panel Admin</p>
-          </div>
-        </div>
-      </div>
+    <header className="sticky top-0 z-50 border-b border-[#d9e2ec] bg-white/95 shadow-sm backdrop-blur supports-[backdrop-filter]:backdrop-blur">
+      <div className="mx-auto flex min-h-16 w-full max-w-[1600px] items-center gap-3 px-4 md:px-6">
+        <a href="/admin" className="flex shrink-0 items-center gap-2 rounded-xl px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]" aria-label="Ir al dashboard de NewSwindon">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0f3460] text-[#f6c85f] shadow-sm"><span className="text-lg font-black">N</span></span>
+          <span className="hidden min-[460px]:block">
+            <span className="block text-sm font-extrabold tracking-tight text-[#102a5c]">NewSwindon</span>
+            <span className="block text-[0.62rem] font-bold uppercase tracking-[0.16em] text-slate-500">Panel Admin</span>
+          </span>
+        </a>
 
-      {/* Navigation */}
-      <nav className="min-h-0 flex-1 overflow-y-auto p-4">
-        <p className="text-xs font-semibold text-blue-300/50 uppercase tracking-wider mb-3 px-3">Menú</p>
-        <ul className="space-y-1">
+        <nav aria-label="Navegación principal del panel" className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto xl:flex">
           {visibleItems.map((item) => {
             const isActive = currentPath === item.href;
             return (
-              <li key={item.href}>
-                <a href={item.href} onClick={onClose}
-                  className={cn(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
-                    isActive
-                      ? 'bg-blue-400 text-[#0f3460] shadow-md shadow-blue-400/30'
-                      : 'text-blue-100/70 hover:bg-white/10 hover:text-white'
-                  )}
-                >
-                  <item.icon className={cn('w-4 h-4 flex-shrink-0', isActive ? 'text-[#0f3460]' : '')} />
-                  {item.label}
-                </a>
-              </li>
+              <a key={item.href} href={item.href} aria-current={isActive ? 'page' : undefined} className={cn(
+                'inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]',
+                isActive ? 'border-[#246bce]/15 bg-[#246bce]/10 text-[#246bce]' : 'border-transparent text-slate-500 hover:border-[#d9e2ec] hover:bg-slate-50 hover:text-[#102a5c]'
+              )}>
+                <item.icon className="h-4 w-4" aria-hidden="true" />
+                <span>{item.label}</span>
+              </a>
             );
           })}
-        </ul>
-      </nav>
+        </nav>
 
-      {/* User + actions */}
-      <div className="space-y-3 border-t border-white/10 p-4">
-        <div className="flex items-center gap-3 px-2">
-          <div className="w-8 h-8 rounded-full bg-blue-400/20 border border-blue-400/30 flex items-center justify-center flex-shrink-0">
-            <span className="text-sm font-bold text-blue-300">
-              {user?.name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}
+        <div className="ml-auto flex items-center gap-2">
+          <a href="/" className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-50 hover:text-[#102a5c] lg:inline-flex">Volver al sitio</a>
+          <div className="hidden items-center gap-2 rounded-xl px-2 py-1.5 sm:flex">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#246bce]/20 bg-[#e7f0ff] text-sm font-bold text-[#246bce]">{user?.name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase()}</span>
+            <span className="hidden max-w-[150px] lg:block">
+              <span className="block truncate text-sm font-bold leading-none text-[#102a5c]">{user?.name || user?.email}</span>
+              <span className="mt-1 block truncate text-xs text-slate-500">{user?.email}</span>
             </span>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-white truncate">{user?.name || user?.email}</p>
-            <p className="text-xs text-blue-300/60 truncate">{user?.email}</p>
-          </div>
+          <button type="button" onClick={() => setMobileMenuOpen(open => !open)} className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#d9e2ec] bg-white text-[#0f3460] shadow-sm transition-colors hover:bg-[#f6c85f]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce] xl:hidden" aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={mobileMenuOpen} aria-controls="admin-top-navigation-mobile">
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+          <button type="button" onClick={logout} className="hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce] sm:inline-flex" aria-label="Cerrar sesión">
+            <LogOut className="h-4 w-4" />
+            <span className="hidden lg:inline">Salir</span>
+          </button>
         </div>
-        <a href="/" className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-blue-100/60 hover:bg-white/10 hover:text-white transition-colors">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-          Volver al sitio
-        </a>
-        <button onClick={logout}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-red-300/80 hover:bg-red-500/20 hover:text-red-300 transition-colors">
-          <LogIn className="w-4 h-4" />
-          Cerrar sesión
-        </button>
       </div>
-    </div>
+
+      {mobileMenuOpen && (
+        <div id="admin-top-navigation-mobile" className="border-t border-[#d9e2ec] bg-[#f8fbff] px-4 py-3 shadow-lg xl:hidden">
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm sm:hidden">
+            <div className="min-w-0"><p className="truncate text-sm font-bold text-[#102a5c]">{user?.name || user?.email}</p><p className="truncate text-xs text-slate-500">{user?.email}</p></div>
+            <button type="button" onClick={logout} className="inline-flex h-9 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /> Salir</button>
+          </div>
+          <nav aria-label="Navegación móvil del panel" className="grid gap-1 sm:grid-cols-2">
+            {visibleItems.map((item) => {
+              const isActive = currentPath === item.href;
+              return <a key={item.href} href={item.href} aria-current={isActive ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)} className={cn('flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]', isActive ? 'border-[#246bce]/15 bg-[#246bce]/10 text-[#246bce]' : 'border-transparent text-slate-600 hover:border-[#d9e2ec] hover:bg-white hover:text-[#102a5c]')}><item.icon className="h-4 w-4" aria-hidden="true" /><span>{item.label}</span></a>;
+            })}
+          </nav>
+          <a href="/" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-white hover:text-[#102a5c]"><span aria-hidden="true">↩</span> Volver al sitio</a>
+        </div>
+      )}
+    </header>
   );
 }
 
@@ -2016,7 +1994,6 @@ function AIDoctorManagement() {
 // Main Admin Page
 export default function Admin() {
   const { user, loading, isAuthenticated } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
 
   if (loading) {
@@ -2068,29 +2045,9 @@ export default function Admin() {
   };
 
   return (
-    <div className="relative flex min-h-screen min-w-0 bg-muted/20">
-      {isSidebarOpen && (
-        <button
-          type="button"
-          aria-label="Cerrar menú de administración"
-          onClick={() => setIsSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-slate-950/55 lg:hidden"
-        />
-      )}
-      <AdminSidebar currentPath={path} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
-      <main className="min-w-0 flex-1 overflow-x-hidden p-4 pt-20 sm:p-6 sm:pt-20 lg:overflow-auto lg:p-8">
-        <div className="fixed left-4 top-4 z-30 lg:hidden">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setIsSidebarOpen(true)}
-            className="h-11 w-11 rounded-xl bg-background/95 shadow-md backdrop-blur"
-            aria-label="Abrir menú de administración"
-          >
-            <LayoutDashboard className="h-5 w-5" />
-          </Button>
-        </div>
+    <div className="min-h-screen min-w-0 bg-[#f4f7fb]">
+      <AdminTopNav currentPath={path} />
+      <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1600px] min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         {renderContent()}
       </main>
     </div>
