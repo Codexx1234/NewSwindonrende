@@ -36,7 +36,7 @@ export default defineConfig({
   },
   projects: process.env.CI ? [browserProjects[0]] : browserProjects,
   webServer: {
-    command: "pnpm start",
+    command: "E2E_TEST=true pnpm start",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

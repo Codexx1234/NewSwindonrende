@@ -48,7 +48,7 @@ async function startServer() {
 
   // En producción, Render termina TLS delante de Express; redirigir cualquier
   // solicitud que llegue sin el indicador HTTPS para evitar sesiones por HTTP.
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && process.env.E2E_TEST !== "true") {
     app.use((req, res, next) => {
       if (req.secure || req.headers["x-forwarded-proto"] === "https") {
         return next();
