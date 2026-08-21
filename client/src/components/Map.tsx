@@ -8,11 +8,12 @@ interface MapViewProps {
   zoom?: number;
   className?: string;
   compact?: boolean;
+  footer?: boolean;
 }
 
 const DEFAULT_ADDRESS = "Carapachay, Buenos Aires, Argentina";
 
-export function MapView({ address, lat, lng, className = "", compact = false }: MapViewProps) {
+export function MapView({ address, lat, lng, className = "", compact = false, footer = false }: MapViewProps) {
   const displayAddress = address?.trim() || DEFAULT_ADDRESS;
   const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng);
   const mapQuery = hasCoordinates ? `${lat},${lng}` : displayAddress;
@@ -21,7 +22,7 @@ export function MapView({ address, lat, lng, className = "", compact = false }: 
   const trackMapClick = trpc.metrics.trackMapClick.useMutation();
 
   return (
-    <div className={`overflow-hidden rounded-[28px] border border-[#102a5c]/10 bg-white shadow-xl shadow-[#102a5c]/10 ${className}`}>
+    <div className={`overflow-hidden rounded-[28px] border border-[#102a5c]/10 bg-white shadow-xl shadow-[#102a5c]/10 ${footer ? "flex h-full flex-col" : ""} ${className}`}>
       <div className={`flex flex-col gap-3 border-b border-[#102a5c]/10 bg-[#102a5c] text-white sm:flex-row sm:items-center sm:justify-between ${compact ? "px-4 py-3" : "px-5 py-4"}`}>
         <div className="flex min-w-0 items-start gap-3">
           <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#f6c85f]" aria-hidden="true" />
@@ -46,7 +47,7 @@ export function MapView({ address, lat, lng, className = "", compact = false }: 
         src={mapUrl}
         loading="lazy"
         referrerPolicy="strict-origin-when-cross-origin"
-        className={`w-full border-0 ${compact ? "h-52 sm:h-64" : "h-[300px] sm:h-[360px]"}`}
+        className={`w-full border-0 ${footer ? "min-h-[320px] flex-1 sm:min-h-[420px] lg:min-h-[520px]" : compact ? "h-52 sm:h-64" : "h-[300px] sm:h-[360px]"}`}
         allowFullScreen
       />
     </div>

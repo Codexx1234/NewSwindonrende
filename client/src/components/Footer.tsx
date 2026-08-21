@@ -10,6 +10,7 @@ import {
   Phone,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { MapView } from "@/components/Map";
 
 const navLinks = [
   { href: "/", label: "Inicio" },
@@ -38,6 +39,8 @@ export function Footer() {
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
   const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
+  const { data: latitude } = trpc.settings.get.useQuery({ key: "site_latitude" });
+  const { data: longitude } = trpc.settings.get.useQuery({ key: "site_longitude" });
   const trackPhoneClick = trpc.metrics.trackPhoneClick.useMutation();
   const trackEmailClick = trpc.metrics.trackEmailClick.useMutation();
 
@@ -45,6 +48,8 @@ export function Footer() {
   const displayEmail = email || "swindoncollege2@gmail.com";
   const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
   const displayHours = hours || "Lunes a viernes de 9:00 a 21:00";
+  const mapLatitude = latitude ? Number(latitude) : undefined;
+  const mapLongitude = longitude ? Number(longitude) : undefined;
   const currentYear = new Date().getFullYear();
 
   const handleNavClick = (href: string) => {
@@ -76,7 +81,7 @@ export function Footer() {
       <div className="absolute inset-x-0 top-0 h-px bg-white/10" />
 
       <div className="container relative py-10 md:py-14">
-        <div className="grid gap-8 lg:grid-cols-[1.2fr_0.85fr_0.85fr_1fr]">
+        <div className="grid gap-8 lg:grid-cols-[1.15fr_0.72fr_0.82fr_0.95fr_1.65fr] lg:items-stretch">
           <div>
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/12 bg-white/10 text-amber-200 shadow-[0_16px_28px_-20px_rgba(0,0,0,0.9)]">
@@ -158,20 +163,30 @@ export function Footer() {
                 <a
                   href={`mailto:${displayEmail}`}
                   onClick={() => trackEmailClick.mutate()}
-                  className="transition-colors hover:text-white"
+                  className="break-words transition-colors hover:text-white"
                 >
                   {displayEmail}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
-                <span>{displayAddress}</span>
+                <span className="break-words">{displayAddress}</span>
               </li>
               <li className="flex items-start gap-3">
                 <Clock3 className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
                 <span>{displayHours}</span>
               </li>
             </ul>
+          </div>
+
+          <div className="min-w-0 lg:min-h-[420px]">
+            <MapView
+              address={displayAddress}
+              lat={mapLatitude}
+              lng={mapLongitude}
+              footer
+              className="h-full border-white/10 shadow-2xl shadow-black/30"
+            />
           </div>
         </div>
       </div>
