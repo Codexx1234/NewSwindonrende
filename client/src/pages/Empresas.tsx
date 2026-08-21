@@ -83,7 +83,7 @@ function Hero() {
           transition={{ duration: 0.55 }}
           className="max-w-2xl"
         >
-          <span className="section-kicker inline-flex rotate-[-2deg] border-white/20 bg-white/10 font-handwriting text-lg text-white backdrop-blur-md">
+          <span className="section-kicker inline-flex rotate-[-2deg] border-white/20 !bg-white/10 font-handwriting text-lg !text-white backdrop-blur-md">
             <Building2 className="h-4 w-4 text-[#f6c85f]" /> Formación para empresas
           </span>
           <h1 className="mt-6 max-w-xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl">
@@ -141,13 +141,13 @@ function Outcomes() {
       <div aria-hidden="true" className="absolute right-[-4rem] top-12 h-48 w-48 rounded-full bg-[#f26b5b]/10 blur-3xl" />
       <div className="container relative">
         <div className="max-w-3xl">
-          <span className="section-kicker bg-[#f6c85f] text-[#102a5c]">El problema real</span>
+          <span className="section-kicker !bg-[#f6c85f] !text-[#102a5c]">El problema real</span>
           <h2 className="mt-5 max-w-2xl text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">No es “hacer un curso”. Es poder trabajar mejor.</h2>
           <p className="mt-5 text-lg leading-8 text-slate-600">Cuando el equipo encuentra las palabras, baja la fricción: se decide más rápido, se explica mejor y se gana confianza frente a clientes y colegas.</p>
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {outcomes.map(({ icon: Icon, title, text }, index) => (
-            <article key={title} className={cn("section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "rotate-[1deg] bg-[#102a5c] text-white" : "bg-white text-[#102a5c]")}>
+            <article key={title} className={cn("section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "rotate-[1deg] !bg-[#102a5c] !text-white" : "!bg-white !text-[#102a5c]")}>
               <div className={cn("flex h-12 w-12 items-center justify-center rounded-2xl", index === 1 ? "bg-[#f6c85f] text-[#102a5c]" : "bg-[#e7f0ff] text-[#246bce]")}><Icon className="h-6 w-6" /></div>
               <h3 className={cn("mt-6 text-xl font-bold", index === 1 ? "text-white" : "text-[#102a5c]")}>{title}</h3>
               <p className={cn("mt-3 leading-7", index === 1 ? "text-blue-50" : "text-slate-600")}>{text}</p>
@@ -177,7 +177,7 @@ function UseCases() {
           </div>
         </div>
         <div className="min-w-0">
-          <span className="section-kicker bg-[#102a5c] text-white">Uso real, práctica real</span>
+          <span className="section-kicker !bg-[#102a5c] !text-white">Uso real, práctica real</span>
           <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">Del “entiendo” al “me animo a decirlo”.</h2>
           <p className="mt-5 text-lg leading-8 text-slate-600">La clase se construye alrededor de lo que el equipo necesita resolver. No usamos una grilla genérica: elegimos escenas, vocabulario y objetivos que tengan sentido para cada organización.</p>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
@@ -197,7 +197,7 @@ function HowWeWork() {
       <div aria-hidden="true" className="absolute -right-24 top-12 h-80 w-80 rounded-full border-[44px] border-[#246bce]/35" />
       <div className="container relative">
         <div className="max-w-2xl">
-          <span className="section-kicker bg-[#f6c85f] text-[#102a5c]">Una implementación simple</span>
+          <span className="section-kicker !bg-[#f6c85f] !text-[#102a5c]">Una implementación simple</span>
           <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-white md:text-5xl">Un plan claro, sin sumar trabajo a RR. HH.</h2>
         </div>
         <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -253,7 +253,7 @@ function ContactSection() {
       <div aria-hidden="true" className="absolute bottom-[-6rem] left-[-4rem] h-64 w-64 rounded-full bg-[#246bce]/10 blur-3xl" />
       <div className="container relative grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
         <div className="pt-3">
-          <span className="section-kicker bg-[#f26b5b] text-white">Hablemos del desafío</span>
+          <span className="section-kicker !bg-[#f26b5b] !text-white">Hablemos del desafío</span>
           <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">Contanos qué necesita hoy tu equipo.</h2>
           <p className="mt-5 text-lg leading-8 text-slate-600">Con cinco datos alcanza para empezar. Te respondemos con una primera orientación, sin compromiso.</p>
           <div className="mt-9 space-y-3">

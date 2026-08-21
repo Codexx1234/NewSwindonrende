@@ -25,6 +25,8 @@ import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
 import { WaveDivider } from "@/components/WaveDivider";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { MapView } from "@/components/Map";
+import { trpc } from "@/lib/trpc";
 
 const heroImage =
   "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80";
@@ -210,6 +212,9 @@ const whyChooseUsCards = [
 ] as const;
 
 function HeroSection() {
+  const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
+  const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
+
   return (
     <section id="inicio" className="relative overflow-hidden border-b border-white/10 bg-[#0f2438]">
       <div className="absolute inset-0">
@@ -236,7 +241,7 @@ function HeroSection() {
             transition={{ duration: 0.7 }}
             className="max-w-3xl"
           >
-            <span className="section-kicker border-white/18 bg-slate-950/58 !text-white shadow-lg shadow-slate-950/20 backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
+            <span className="section-kicker border-white/18 !bg-slate-950/58 !text-white shadow-lg shadow-slate-950/20 backdrop-blur-md font-handwriting text-lg px-4 py-2 rotate-[-2deg]">
               <BookOpen className="h-4 w-4 text-amber-300" />
               Instituto de inglés en Carapachay
             </span>
@@ -292,7 +297,7 @@ function HeroSection() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, delay: 0.1 }}
-            className="note-card bg-[var(--secondary)] text-[var(--secondary-foreground)] p-5 hidden lg:block"
+            className="note-card min-w-0 bg-[var(--secondary)] text-[var(--secondary-foreground)] p-5"
           >
             <div className="relative z-10">
               <div className="polaroid-frame mb-4 mx-auto w-full max-w-[280px]">
@@ -331,6 +336,10 @@ function HeroSection() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div id="ubicacion" className="mt-5 border-t border-[var(--primary)]/15 pt-4">
+                <MapView address={displayAddress} compact className="shadow-lg shadow-slate-900/10" />
               </div>
             </div>
           </motion.div>
@@ -478,7 +487,7 @@ function AcademicStorySection() {
           >
             <div className="absolute -left-12 -top-12 h-40 w-40 organic-shape bg-[var(--accent-light)]/20 blur-2xl z-[-1]" />
             <div className="relative">
-              <span className="section-kicker font-handwriting text-xl rotate-[-1deg] inline-block mb-2 bg-[var(--accent)] text-white shadow-md">
+              <span className="section-kicker font-handwriting text-xl rotate-[-1deg] inline-block mb-2 !bg-[var(--accent)] !text-white shadow-md">
                 <GraduationCap className="h-4 w-4 mr-2" />
                 Nuestra propuesta
               </span>
@@ -535,7 +544,7 @@ function BenefitsSection() {
       <div className="absolute left-10 top-12 h-64 w-64 organic-shape bg-white/5 blur-3xl" />
       <div className="container mt-8">
         <div ref={ref} className={cn("mb-10 text-center fade-in-up", isVisible && "visible")}>
-          <span className="section-kicker font-handwriting text-lg rotate-[2deg] inline-block mb-2 bg-[var(--secondary)] text-[var(--secondary-foreground)] shadow-md">
+          <span className="section-kicker font-handwriting text-lg rotate-[2deg] inline-block mb-2 !bg-[var(--secondary)] !text-[var(--secondary-foreground)] shadow-md">
             <HeartHandshake className="h-4 w-4 mr-2" />
             Elegir bien
           </span>
@@ -650,7 +659,7 @@ function EmpresasCTA() {
         >
           <div className="grid gap-6 p-2 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
             <div>
-              <span className="section-kicker border-white/18 bg-white/10 !text-white font-handwriting text-lg rotate-[-1deg] inline-block mb-2">
+              <span className="section-kicker border-white/18 !bg-white/10 !text-white font-handwriting text-lg rotate-[-1deg] inline-block mb-2">
                 <Building2 className="h-4 w-4 text-[var(--secondary)] mr-2" />
                 Empresas
               </span>
@@ -720,7 +729,7 @@ function ContactSection() {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:items-center">
           <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
             <div className="relative p-4 md:p-5">
-              <span className="section-kicker font-handwriting text-xl rotate-[-2deg] inline-block mb-2 bg-[var(--accent)] text-white shadow-md">
+              <span className="section-kicker font-handwriting text-xl rotate-[-2deg] inline-block mb-2 !bg-[var(--accent)] !text-white shadow-md">
                 <Phone className="h-4 w-4 mr-2" />
                 Empezá hoy
               </span>

@@ -276,7 +276,7 @@
   border-radius: 9999px;
   background: rgba(23, 50, 77, 0.09);
   border: 1px solid rgba(23, 50, 77, 0.14);
-  color: var(--primary);
+  color: inherit;
   font-size: 0.76rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -286,7 +286,7 @@
 .dark .section-kicker {
   background: rgba(141, 183, 219, 0.12);
   border-color: rgba(141, 183, 219, 0.2);
-  color: #dceaf4;
+  color: inherit;
 }
 
 .section-shell {

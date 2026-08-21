@@ -18,6 +18,15 @@ test.describe("NewSwindon - Home Page", () => {
     await expect(secondaryButton).toBeVisible();
   });
 
+  test("should display the configured location map in the hero", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+
+    await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Abrir en Maps" }).first()).toHaveAttribute("href", /google\.com\/maps/);
+    await expect(page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]').first()).toBeVisible();
+  });
+
   test("should display stats counters", async ({ page }) => {
     await page.goto("/");
 
@@ -157,6 +166,23 @@ test.describe("NewSwindon - Empresas Page", () => {
     const map = page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
     await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
     await expect(map).toHaveAttribute("src", /google\.com\/maps\?q=/);
+
+    const metrics = await page.evaluate(() => ({
+      clientWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+  });
+});
+
+test.describe("NewSwindon - Admin mobile entry", () => {
+  test("should keep the admin login usable on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/admin/login");
+
+    await expect(page.getByRole("heading", { name: "NewSwindon" })).toBeVisible();
+    await expect(page.locator('input[id="email"]')).toBeVisible();
+    await expect(page.locator('input[id="password"]')).toBeVisible();
 
     const metrics = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,

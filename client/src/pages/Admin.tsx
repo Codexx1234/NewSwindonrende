@@ -59,7 +59,8 @@ import {
   Settings as SettingsIcon,
   Phone,
   Mail,
-  Copy
+  Copy,
+  X
 } from 'lucide-react';
 import { 
   LineChart, 
@@ -217,7 +218,7 @@ function DashboardOverview() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold">Acciones rápidas</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[
               { href: '/admin/contacts', icon: MessageSquare, label: 'Contactos', count: stats.nuevos, badge: stats.nuevos > 0 },
               { href: '/admin/testimonials', icon: Star, label: 'Testimonios', count: 0, badge: false },
@@ -342,13 +343,13 @@ function ContactsManagement() {
 
       <Card className="border-none shadow-sm overflow-hidden">
         <CardHeader className="bg-muted/30 border-b pb-6">
-          <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
+          <div className="flex flex-col items-stretch justify-between gap-4 md:flex-row md:items-center">
             <div className="flex flex-wrap gap-2">
               <Select 
                 value={filters.status || 'all'} 
                 onValueChange={(v) => setFilters({ ...filters, status: v === 'all' ? undefined : v as any })}
               >
-                <SelectTrigger className="w-[160px] bg-background">
+                <SelectTrigger className="w-full bg-background sm:w-[160px]">
                   <SelectValue placeholder="Estado" />
                 </SelectTrigger>
                 <SelectContent>
@@ -363,7 +364,7 @@ function ContactsManagement() {
                 value={filters.contactType || 'all'} 
                 onValueChange={(v) => setFilters({ ...filters, contactType: v === 'all' ? undefined : v as any })}
               >
-                <SelectTrigger className="w-[140px] bg-background">
+                <SelectTrigger className="w-full bg-background sm:w-[140px]">
                   <SelectValue placeholder="Tipo" />
                 </SelectTrigger>
                 <SelectContent>
@@ -441,7 +442,7 @@ function ContactsManagement() {
                         })}
                       >
                         <SelectTrigger className={cn(
-                          "w-[140px] h-9 text-xs font-medium rounded-lg transition-all",
+                          "h-9 w-[140px] max-w-full rounded-lg text-xs font-medium transition-all",
                           contact.status === 'nuevo' && "border-amber-200 text-amber-700 bg-amber-50 hover:bg-amber-100",
                           contact.status === 'contactado' && "border-blue-200 text-blue-700 bg-blue-50 hover:bg-blue-100",
                           contact.status === 'cerrado' && "border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100",
@@ -536,7 +537,7 @@ function ContactsManagement() {
             <DialogTitle>Editar Contacto</DialogTitle>
             <DialogDescription>Modifica los datos del contacto</DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label>Nombre</Label>
               <Input
@@ -1124,17 +1125,38 @@ function ChatbotManagement() {
 }
 
 // Admin Sidebar Component
-function AdminSidebar({ currentPath }: { currentPath: string }) {
+function AdminSidebar({
+  currentPath,
+  isOpen,
+  onClose,
+}: {
+  currentPath: string;
+  isOpen: boolean;
+  onClose: () => void;
+}) {
   const { user, logout } = useAuth();
   const visibleItems = navItems.filter(item => !item.admin || user?.role === item.admin);
 
   return (
-    <div className="w-64 flex flex-col min-h-screen"
-      style={{ background: 'linear-gradient(180deg, #0f3460 0%, #16213e 60%, #0d2137 100%)' }}>
+    <div
+      className={cn(
+        'fixed inset-y-0 left-0 z-50 flex min-h-screen w-72 flex-col transition-transform duration-200 lg:static lg:z-auto lg:w-64 lg:translate-x-0',
+        isOpen ? 'translate-x-0' : '-translate-x-full'
+      )}
+      style={{ background: 'linear-gradient(180deg, #0f3460 0%, #16213e 60%, #0d2137 100%)' }}
+    >
       
       {/* Logo */}
-      <div className="p-5 border-b border-white/10">
+      <div className="border-b border-white/10 p-4 sm:p-5">
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="order-2 ml-auto inline-flex h-10 w-10 items-center justify-center rounded-xl text-blue-100 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 lg:hidden"
+            aria-label="Cerrar menú de administración"
+          >
+            <X className="h-5 w-5" />
+          </button>
           <div className="w-10 h-10 rounded-xl bg-blue-400 flex items-center justify-center shadow-lg shadow-blue-400/30">
             <span className="text-[#0f3460] font-black text-lg">N</span>
           </div>
@@ -1146,14 +1168,14 @@ function AdminSidebar({ currentPath }: { currentPath: string }) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4 overflow-y-auto">
+      <nav className="min-h-0 flex-1 overflow-y-auto p-4">
         <p className="text-xs font-semibold text-blue-300/50 uppercase tracking-wider mb-3 px-3">Menú</p>
         <ul className="space-y-1">
           {visibleItems.map((item) => {
             const isActive = currentPath === item.href;
             return (
               <li key={item.href}>
-                <a href={item.href}
+                <a href={item.href} onClick={onClose}
                   className={cn(
                     'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
                     isActive
@@ -1171,7 +1193,7 @@ function AdminSidebar({ currentPath }: { currentPath: string }) {
       </nav>
 
       {/* User + actions */}
-      <div className="p-4 border-t border-white/10 space-y-3">
+      <div className="space-y-3 border-t border-white/10 p-4">
         <div className="flex items-center gap-3 px-2">
           <div className="w-8 h-8 rounded-full bg-blue-400/20 border border-blue-400/30 flex items-center justify-center flex-shrink-0">
             <span className="text-sm font-bold text-blue-300">
@@ -1325,7 +1347,7 @@ function GalleryManagement() {
                   className="rounded-lg"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
                   <Label htmlFor="order" className="text-sm font-semibold">Orden</Label>
                   <Input
@@ -1850,6 +1872,7 @@ function AIDoctorManagement() {
 // Main Admin Page
 export default function Admin() {
   const { user, loading, isAuthenticated } = useAuth();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const path = typeof window !== 'undefined' ? window.location.pathname : '/admin';
 
   if (loading) {
@@ -1901,9 +1924,29 @@ export default function Admin() {
   };
 
   return (
-    <div className="flex min-h-screen bg-muted/20">
-      <AdminSidebar currentPath={path} />
-      <main className="flex-1 p-8 overflow-auto min-w-0">
+    <div className="relative flex min-h-screen min-w-0 bg-muted/20">
+      {isSidebarOpen && (
+        <button
+          type="button"
+          aria-label="Cerrar menú de administración"
+          onClick={() => setIsSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-slate-950/55 lg:hidden"
+        />
+      )}
+      <AdminSidebar currentPath={path} isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
+      <main className="min-w-0 flex-1 overflow-x-hidden p-4 pt-20 sm:p-6 sm:pt-20 lg:overflow-auto lg:p-8">
+        <div className="fixed left-4 top-4 z-30 lg:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => setIsSidebarOpen(true)}
+            className="h-11 w-11 rounded-xl bg-background/95 shadow-md backdrop-blur"
+            aria-label="Abrir menú de administración"
+          >
+            <LayoutDashboard className="h-5 w-5" />
+          </Button>
+        </div>
         {renderContent()}
       </main>
     </div>

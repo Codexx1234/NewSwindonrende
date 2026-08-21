@@ -6,18 +6,19 @@ interface MapViewProps {
   lng?: number;
   zoom?: number;
   className?: string;
+  compact?: boolean;
 }
 
 const DEFAULT_ADDRESS = "Carapachay, Buenos Aires, Argentina";
 
-export function MapView({ address, className = "" }: MapViewProps) {
+export function MapView({ address, className = "", compact = false }: MapViewProps) {
   const displayAddress = address?.trim() || DEFAULT_ADDRESS;
   const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(displayAddress)}&output=embed`;
   const externalMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayAddress)}`;
 
   return (
     <div className={`overflow-hidden rounded-[28px] border border-[#102a5c]/10 bg-white shadow-xl shadow-[#102a5c]/10 ${className}`}>
-      <div className="flex flex-col gap-3 border-b border-[#102a5c]/10 bg-[#102a5c] px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
+      <div className={`flex flex-col gap-3 border-b border-[#102a5c]/10 bg-[#102a5c] text-white sm:flex-row sm:items-center sm:justify-between ${compact ? "px-4 py-3" : "px-5 py-4"}`}>
         <div className="flex min-w-0 items-start gap-3">
           <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#f6c85f]" aria-hidden="true" />
           <div className="min-w-0">
@@ -40,7 +41,7 @@ export function MapView({ address, className = "" }: MapViewProps) {
         src={mapUrl}
         loading="lazy"
         referrerPolicy="strict-origin-when-cross-origin"
-        className="h-[300px] w-full border-0 sm:h-[360px]"
+        className={`w-full border-0 ${compact ? "h-52 sm:h-64" : "h-[300px] sm:h-[360px]"}`}
         allowFullScreen
       />
     </div>
