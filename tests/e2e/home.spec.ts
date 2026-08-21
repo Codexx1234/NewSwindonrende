@@ -18,14 +18,16 @@ test.describe("NewSwindon - Home Page", () => {
     await expect(secondaryButton).toBeVisible();
   });
 
-  test("should display the configured location map in the hero", async ({ page }) => {
-    await page.goto("/");
+  test("should display the configured location map in the contact section", async ({ page }) => {
+    await page.goto("/#contacto");
     await page.waitForLoadState("networkidle");
 
-    await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Abrir en Maps" }).first()).toHaveAttribute("href", /google\.com\/maps/);
-    await expect(page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]').first()).toHaveAttribute("src", /-34\.5247/);
-    await expect(page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]').first()).toBeVisible();
+    const contactSection = page.locator("#contacto");
+    const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
+    await expect(contactSection.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
+    await expect(contactSection.getByRole("link", { name: "Abrir en Maps" })).toHaveAttribute("href", /google\.com\/maps/);
+    await expect(map).toHaveAttribute("src", /-34\.5247/);
+    await expect(map).toBeVisible();
   });
 
   test("should display stats counters", async ({ page }) => {
@@ -160,14 +162,16 @@ test.describe("NewSwindon - Empresas Page", () => {
     }
   });
 
-  test("should display the configured location map after the contact form", async ({ page }) => {
-    await page.goto("/empresas");
+  test("should display the configured location map beside the contact information", async ({ page }) => {
+    await page.goto("/empresas#contacto");
     await page.waitForLoadState("networkidle");
 
-    const map = page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
-    await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
+    const contactSection = page.locator("#contacto");
+    const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
+    await expect(contactSection.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
     await expect(map).toHaveAttribute("src", /google\.com\/maps\?q=/);
     await expect(map).toHaveAttribute("src", /-34\.5247/);
+    await expect(map).toBeVisible();
 
     const metrics = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,

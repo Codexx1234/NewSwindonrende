@@ -5,7 +5,7 @@ import { defineConfig } from "astro/config";
 import path from "node:path";
 
 export default defineConfig({
-  site: "https://newswindon-web.onrender.com",
+  site: "https://newswindon.com",
   output: "server",
   adapter: node({ mode: "standalone" }),
   outDir: "./dist/astro",
