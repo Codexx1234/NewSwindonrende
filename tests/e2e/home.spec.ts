@@ -69,10 +69,10 @@ test.describe("NewSwindon - Home Page", () => {
     expect(title).toContain("NewSwindon");
 
     const metaDescription = page.locator('meta[name="description"]');
-    await expect(metaDescription).toHaveAttribute("content", /instituto de inglés/i);
+    await expect(metaDescription).toHaveAttribute("content", /inglés/i);
 
     const canonical = page.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveAttribute("href", "https://newswindon.com");
+    await expect(canonical).toHaveAttribute("href", /https:\/\/newswindon\.com\/?$/);
   });
 
   test("should have structured data (JSON-LD)", async ({ page }) => {

@@ -21,9 +21,20 @@ import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
+function usesLocalPostgres(databaseUrl: string): boolean {
+  try {
+    const hostname = new URL(databaseUrl).hostname.toLowerCase();
+    return hostname === "127.0.0.1" || hostname === "localhost";
+  } catch {
+    return false;
+  }
+}
+
 export function getDb() {
   if (!_db) {
-    const client = postgres(ENV.databaseUrl, { ssl: { rejectUnauthorized: false } });
+    const client = postgres(ENV.databaseUrl, {
+      ssl: usesLocalPostgres(ENV.databaseUrl) ? false : { rejectUnauthorized: false },
+    });
     _db = drizzle(client);
   }
   return _db;
