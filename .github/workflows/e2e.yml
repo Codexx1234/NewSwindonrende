@@ -40,6 +40,8 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/newswindon
       JWT_SECRET: test-secret-key-at-least-32-chars-long-for-ci
       ADMIN_EMAIL: gabinicogomez@gmail.com
+      INITIAL_ADMIN_EMAIL: gabinicogomez@gmail.com
+      INITIAL_ADMIN_PASSWORD: ci-only-admin-password-2026-not-production
       VITE_APP_ID: newswindon-ci
       VITE_ANALYTICS_ENDPOINT: https://analytics.example.com
       VITE_ANALYTICS_WEBSITE_ID: test-id

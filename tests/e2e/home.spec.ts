@@ -21,9 +21,9 @@ test.describe("NewSwindon - Home Page", () => {
   test("should display stats counters", async ({ page }) => {
     await page.goto("/");
 
-    await expect(page.locator("text=años acompañando trayectorias")).toBeVisible();
-    await expect(page.locator("text=estudiantes formados")).toBeVisible();
-    await expect(page.locator("text=organizaciones capacitadas")).toBeVisible();
+    await expect(page.getByText("años acompañando trayectorias", { exact: true })).toBeVisible();
+    await expect(page.getByText("estudiantes formados", { exact: true })).toBeVisible();
+    await expect(page.getByText("organizaciones capacitadas", { exact: true })).toBeVisible();
   });
 
   test("should navigate to courses section", async ({ page }) => {
@@ -49,17 +49,16 @@ test.describe("NewSwindon - Home Page", () => {
     await page.goto("/#contacto");
     await page.waitForLoadState("networkidle");
 
-    const nameInput = page.locator('input[id="fullName"]');
-    const isRequired = await nameInput.evaluate((el: HTMLInputElement) => el.required);
-    expect(isRequired).toBe(true);
+    await page.getByRole("button", { name: "Enviar mensaje" }).click();
+    await expect(page.locator("#fullName-error")).toHaveText("El nombre debe tener al menos 2 caracteres");
   });
 
   test("should display testimonials section", async ({ page }) => {
     await page.goto("/#testimonios");
     await page.waitForLoadState("networkidle");
 
-    await expect(page.locator("text=Lo que dicen nuestros alumnos")).toBeVisible();
-    await expect(page.locator("button").filter({ has: page.locator("svg") }).first()).toBeVisible();
+    await expect(page.getByText("Lo que dicen nuestros alumnos", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Ir al testimonio/ }).first()).toBeVisible();
   });
 
   test("should have proper meta tags for SEO", async ({ page }) => {
@@ -98,7 +97,7 @@ test.describe("NewSwindon - Home Page", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/");
 
-    await expect(page.locator('button[role="button"]').first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Abrir menú de navegación" })).toBeVisible();
     await expect(page.locator("h1")).toBeVisible();
   });
 
@@ -107,7 +106,7 @@ test.describe("NewSwindon - Home Page", () => {
     await page.goto("/");
 
     await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("section").first()).toBeVisible();
+    await expect(page.getByRole("main")).toBeVisible();
   });
 
   test("should load sitemap", async ({ page }) => {
@@ -115,7 +114,7 @@ test.describe("NewSwindon - Home Page", () => {
 
     expect(response?.status()).toBe(200);
 
-    const content = await page.content();
+    const content = await response!.text();
     expect(content).toContain("<?xml");
     expect(content).toContain("urlset");
     expect(content).toContain("newswindon.com");
@@ -137,7 +136,7 @@ test.describe("NewSwindon - Empresas Page", () => {
     await page.goto("/empresas");
     await page.waitForLoadState("networkidle");
 
-    await expect(page.locator("main, section").first()).toBeVisible();
+    await expect(page.getByRole("main")).toBeVisible();
   });
 
   test("should display contact form for companies", async ({ page }) => {
@@ -172,8 +171,8 @@ test.describe("NewSwindon - Navigation", () => {
     await coursesButton.click();
     await page.waitForTimeout(1000);
 
-    const coursesSection = page.locator("text=Inglés para niños").first();
-    expect(await coursesSection.isInViewport()).toBe(true);
+    const coursesSection = page.getByText("Inglés para niños", { exact: true }).first();
+    await expect(coursesSection).toBeInViewport();
   });
 });
 
