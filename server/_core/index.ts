@@ -72,12 +72,24 @@ async function startServer() {
       },
     },
     crossOriginEmbedderPolicy: false,
+    referrerPolicy: {
+      policy: "strict-origin-when-cross-origin",
+    },
     hsts: {
       maxAge: 31536000,
       includeSubDomains: true,
       preload: true,
     },
   }));
+
+  // El sitio no necesita acceder a sensores, dispositivos ni captura de pantalla.
+  app.use((_req, res, next) => {
+    res.setHeader(
+      "Permissions-Policy",
+      "camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), display-capture=()",
+    );
+    next();
+  });
 
   // Limitador de tasa global para prevenir abusos
   app.use(globalRateLimiter);

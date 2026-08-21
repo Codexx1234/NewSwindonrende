@@ -17,7 +17,11 @@ import { Footer } from "./components/Footer";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { ScrollToTop } from "./components/ScrollToTop";
 import { ReadingProgress } from "./components/ReadingProgress";
-import { Chatbot } from "./components/Chatbot";
+const Chatbot = lazy(() =>
+  import("./components/Chatbot").then(({ Chatbot: Component }) => ({
+    default: Component,
+  })),
+);
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   const { data: featureChatbot } = trpc.settings.get.useQuery({ key: 'feature_chatbot' });
@@ -38,7 +42,11 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
       </main>
       <Footer />
       <WhatsAppButton />
-      {chatbotEnabled && <Chatbot />}
+      {chatbotEnabled && (
+        <Suspense fallback={null}>
+          <Chatbot />
+        </Suspense>
+      )}
       <ScrollToTop />
     </div>
   );

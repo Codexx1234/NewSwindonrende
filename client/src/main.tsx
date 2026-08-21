@@ -8,6 +8,29 @@ import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
 
+const PRELOAD_RELOAD_KEY = "newswindon:preload-reload";
+
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", (event) => {
+    event.preventDefault();
+
+    try {
+      const lastReload = Number(window.sessionStorage.getItem(PRELOAD_RELOAD_KEY) ?? 0);
+      const now = Date.now();
+
+      if (now - lastReload < 60_000) {
+        console.error("[App Chunk Error] A new deployment is available; reload suppressed.");
+        return;
+      }
+
+      window.sessionStorage.setItem(PRELOAD_RELOAD_KEY, String(now));
+      window.location.reload();
+    } catch {
+      window.location.reload();
+    }
+  });
+}
+
 const queryClient = new QueryClient();
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
