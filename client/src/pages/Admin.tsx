@@ -1404,7 +1404,7 @@ function GalleryManagement() {
 
 // Settings Management
 function SettingsManagement() {
-  const { data: allSettings, refetch: refetchSettings } = trpc.settings.getAll.useQuery();
+  const { data: allSettings, refetch: refetchSettings } = trpc.settings.getAllAdmin.useQuery();
   
   const adminEmail = allSettings?.admin_email || allSettings?.google_admin_email;
   const sitePhone = allSettings?.site_phone;
@@ -1431,7 +1431,7 @@ function SettingsManagement() {
   const utils = trpc.useUtils();
   const setSettingBulkMutation = trpc.settings.setBulk.useMutation({
     onSuccess: () => {
-      utils.settings.getAll.invalidate();
+      utils.settings.getAllAdmin.invalidate();
       toast.success('Configuración guardada correctamente');
     },
     onError: (err) => {
@@ -1441,7 +1441,7 @@ function SettingsManagement() {
 
   const setSettingMutation = trpc.settings.set.useMutation({
     onSuccess: () => {
-      utils.settings.getAll.invalidate();
+      utils.settings.getAllAdmin.invalidate();
       toast.success('Configuración guardada correctamente');
     },
     onError: (err) => {

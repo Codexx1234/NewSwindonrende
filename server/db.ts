@@ -56,10 +56,12 @@ export async function runMigrations(): Promise<void> {
   const db = getDb();
   console.log("[Database] Running PostgreSQL migrations...");
 
+  const strict = process.env.NODE_ENV === "production";
   const run = async (sql: string) => {
     try {
       await (db as any).execute(sql);
     } catch (e: any) {
+      if (strict) throw e;
       if (!e.message?.includes("already exists")) {
         console.warn("[Migration warn]:", e.message);
       }

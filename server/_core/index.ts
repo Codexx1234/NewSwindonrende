@@ -9,7 +9,7 @@ import sharp from "sharp";
 import crypto from "crypto";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
-import { authRateLimiter, globalRateLimiter } from "./rateLimit";
+import { authRateLimiter, contactRateLimiter, globalRateLimiter } from "./rateLimit";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -83,12 +83,15 @@ async function startServer() {
   app.use(globalRateLimiter);
 
   // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.use(express.json({ limit: "16mb" }));
+  app.use(express.urlencoded({ limit: "1mb", extended: true }));
 
   // OAuth callback under /api/oauth/callback
   app.use("/api/oauth", authRateLimiter);
   registerOAuthRoutes(app);
+
+  // El formulario público puede disparar dos emails; limitarlo por IP antes de tRPC.
+  app.use("/api/trpc/contacts.submit", contactRateLimiter);
 
   // Serve uploaded images statically (MUST be before Vite/static middleware)
   // In dev, Vite serves from client/public/, so uploads go there. In prod, from dist/public/.

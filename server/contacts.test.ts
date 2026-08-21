@@ -6,7 +6,24 @@ import type { TrpcContext } from "./_core/context";
 vi.mock("./db", () => ({
   createAuditLog: vi.fn().mockResolvedValue(undefined),
   updateContact: vi.fn().mockResolvedValue(undefined),
-  getSetting: vi.fn().mockResolvedValue("admin@newswindon.com"),
+  getSetting: vi.fn().mockImplementation(async (key: string) => ({
+    site_phone: "15 3070-7350",
+    site_email: "swindoncollege2@gmail.com",
+    site_address: "Carapachay, Buenos Aires, Argentina",
+    site_hours: "Lunes a Viernes: 9:00 - 21:00",
+    feature_chatbot: "true",
+    admin_email: "admin@newswindon.com",
+    google_admin_email: "gabinicogomez@gmail.com",
+  }[key] ?? "")),
+  getAllSettings: vi.fn().mockResolvedValue([
+    { key: "site_phone", value: "15 3070-7350" },
+    { key: "site_email", value: "swindoncollege2@gmail.com" },
+    { key: "site_address", value: "Carapachay, Buenos Aires, Argentina" },
+    { key: "site_hours", value: "Lunes a Viernes: 9:00 - 21:00" },
+    { key: "feature_chatbot", value: "true" },
+    { key: "admin_email", value: "admin@newswindon.com" },
+    { key: "google_admin_email", value: "gabinicogomez@gmail.com" },
+  ]),
   getAllUsers: vi.fn().mockResolvedValue([]),
   trackMetric: vi.fn().mockResolvedValue(undefined),
   createContact: vi.fn().mockResolvedValue({
@@ -123,6 +140,17 @@ function createAdminContext(): TrpcContext {
   };
 }
 
+function createSuperAdminContext(): TrpcContext {
+  const context = createAdminContext();
+  return {
+    ...context,
+    user: {
+      ...context.user!,
+      role: "super_admin",
+    },
+  };
+}
+
 function createUserContext(): TrpcContext {
   return {
     user: {
@@ -233,6 +261,50 @@ describe("testimonials.list", () => {
     const result = await caller.testimonials.list();
 
     expect(Array.isArray(result)).toBe(true);
+  });
+});
+
+describe("system admin authorization", () => {
+  it("allows super admins to notify the owner", async () => {
+    const caller = appRouter.createCaller(createSuperAdminContext());
+    const result = await caller.system.notifyOwner({
+      title: "Security test",
+      content: "Permission check",
+    });
+
+    expect(result).toHaveProperty("success", true);
+  });
+});
+
+describe("settings access control", () => {
+  it("returns only public settings to anonymous visitors", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+    const result = await caller.settings.getAll();
+
+    expect(result).toHaveProperty("site_phone");
+    expect(result).toHaveProperty("feature_chatbot");
+    expect(result).not.toHaveProperty("admin_email");
+    expect(result).not.toHaveProperty("google_admin_email");
+  });
+
+  it("rejects private keys from the public settings endpoint", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(caller.settings.get({ key: "admin_email" as never })).rejects.toThrow();
+  });
+
+  it("allows admins to read the full settings set", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    const result = await caller.settings.getAllAdmin();
+
+    expect(result).toHaveProperty("admin_email", "admin@newswindon.com");
+    expect(result).toHaveProperty("google_admin_email", "gabinicogomez@gmail.com");
+  });
+
+  it("rejects full settings access for regular users", async () => {
+    const caller = appRouter.createCaller(createUserContext());
+
+    await expect(caller.settings.getAllAdmin()).rejects.toThrow("Acceso denegado");
   });
 });
 

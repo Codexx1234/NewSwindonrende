@@ -5,6 +5,19 @@ import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
+  errorFormatter({ shape, error }) {
+    if (process.env.NODE_ENV === "production" && error.code === "INTERNAL_SERVER_ERROR") {
+      return {
+        ...shape,
+        message: "Error interno del servidor",
+        data: {
+          ...shape.data,
+          stack: undefined,
+        },
+      };
+    }
+    return shape;
+  },
 });
 
 export const router = t.router;
@@ -31,7 +44,7 @@ export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {
     const { ctx, next } = opts;
 
-    if (!ctx.user || ctx.user.role !== 'admin') {
+    if (!ctx.user || (ctx.user.role !== 'admin' && ctx.user.role !== 'super_admin')) {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 

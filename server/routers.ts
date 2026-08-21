@@ -21,6 +21,16 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
+const PUBLIC_SETTING_KEYS = [
+  'feature_chatbot',
+  'site_phone',
+  'site_email',
+  'site_address',
+  'site_hours',
+] as const;
+const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
+const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
+
 /**
  * Definición principal del router de tRPC.
  * Organizado por módulos funcionales para facilitar la extensibilidad y legibilidad por IA.
@@ -433,7 +443,7 @@ export const appRouter = router({
   // ==================== SETTINGS ROUTES ====================
   settings: router({
     get: publicProcedure
-      .input(z.object({ key: z.string() }))
+      .input(z.object({ key: publicSettingKeySchema }))
       .query(async ({ input }) => {
         return await db.getSetting(input.key);
       }),
@@ -443,8 +453,16 @@ export const appRouter = router({
         const settings = await db.getAllSettings();
         const result: Record<string, string> = {};
         for (const s of settings) {
-          result[s.key] = s.value;
+          if (publicSettingKeys.has(s.key)) result[s.key] = s.value;
         }
+        return result;
+      }),
+
+    getAllAdmin: adminProcedure
+      .query(async () => {
+        const settings = await db.getAllSettings();
+        const result: Record<string, string> = {};
+        for (const s of settings) result[s.key] = s.value;
         return result;
       }),
 
@@ -465,24 +483,26 @@ export const appRouter = router({
     runMaintenance: adminProcedure
       .input(z.object({ mode: z.enum(['rules', 'ai']).default('rules') }))
       .mutation(async ({ input }) => {
-        const { exec } = await import('child_process');
-        const { promisify } = await import('util');
-        const execAsync = promisify(exec);
-        
+        const { execFile } = await import('node:child_process');
+        const { promisify } = await import('node:util');
+        const execFileAsync = promisify(execFile);
         const scriptPath = input.mode === 'ai' ? 'scripts/ai-fixer.py' : 'scripts/manus-fixer.py';
-        
+
         try {
-          const { stdout, stderr } = await execAsync(`python3 ${scriptPath} .`);
-          return { 
-            success: true, 
+          const { stdout, stderr } = await execFileAsync('python3', [scriptPath, '.'], {
+            timeout: 120_000,
+            maxBuffer: 1_000_000,
+          });
+          return {
+            success: true,
             output: stdout,
-            errors: stderr
+            errors: stderr,
           };
-        } catch (error: any) {
+        } catch (error) {
+          console.error('[Maintenance] execution failed', error);
           throw new TRPCError({
             code: 'INTERNAL_SERVER_ERROR',
-            message: `Error ejecutando mantenimiento: ${error.message}`,
-            cause: error
+            message: 'No se pudo ejecutar el mantenimiento.',
           });
         }
       }),
