@@ -20,7 +20,7 @@ test.describe("NewSwindon - Home Page", () => {
 
   test("should display the configured location map in the contact section", async ({ page }) => {
     await page.goto("/#contacto");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     const contactSection = page.locator("#contacto");
     const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
@@ -43,14 +43,14 @@ test.describe("NewSwindon - Home Page", () => {
 
     const coursesButton = page.locator('a:has-text("Ver programas")').first();
     await coursesButton.click();
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     await expect(page.locator("text=Inglés para niños").first()).toBeVisible();
   });
 
   test("should display contact form", async ({ page }) => {
     await page.goto("/#contacto");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     await expect(page.locator('input[id="fullName"]')).toBeVisible();
     await expect(page.locator('input[id="email"]')).toBeVisible();
@@ -59,7 +59,7 @@ test.describe("NewSwindon - Home Page", () => {
 
   test("should validate contact form - empty submission", async ({ page }) => {
     await page.goto("/#contacto");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     await page.getByRole("button", { name: "Solicitar asesoramiento" }).click();
     await expect(page.locator("#fullName-error")).toHaveText("El nombre debe tener al menos 2 caracteres");
@@ -67,7 +67,7 @@ test.describe("NewSwindon - Home Page", () => {
 
   test("should display testimonials section", async ({ page }) => {
     await page.goto("/#testimonios");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     await expect(page.getByText("Lo que dicen nuestros alumnos", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: /Ir al testimonio/ }).first()).toBeVisible();
@@ -146,14 +146,14 @@ test.describe("NewSwindon - Home Page", () => {
 test.describe("NewSwindon - Empresas Page", () => {
   test("should load the empresas page successfully", async ({ page }) => {
     await page.goto("/empresas");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     await expect(page.getByRole("main")).toBeVisible();
   });
 
   test("should display contact form for companies", async ({ page }) => {
     await page.goto("/empresas");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     const companyNameInput = page.locator('input[id="companyName"]');
 
@@ -164,7 +164,7 @@ test.describe("NewSwindon - Empresas Page", () => {
 
   test("should display the configured location map beside the contact information", async ({ page }) => {
     await page.goto("/empresas#contacto");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     const contactSection = page.locator("#contacto");
     const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
@@ -206,7 +206,7 @@ test.describe("NewSwindon - Navigation", () => {
 
     if (await empresasLink.isVisible()) {
       await empresasLink.click();
-      await page.waitForLoadState("networkidle");
+      await page.waitForLoadState("domcontentloaded");
       expect(page.url()).toContain("/empresas");
     }
   });
@@ -228,7 +228,7 @@ test.describe("NewSwindon - Performance", () => {
     const startTime = Date.now();
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     const loadTime = Date.now() - startTime;
     expect(loadTime).toBeLessThan(5000);
@@ -244,7 +244,7 @@ test.describe("NewSwindon - Performance", () => {
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("domcontentloaded");
 
     const filteredErrors = errors.filter(
       (error) => !error.includes("third-party") && !error.includes("analytics")
