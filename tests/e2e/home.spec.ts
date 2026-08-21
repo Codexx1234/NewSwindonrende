@@ -49,7 +49,7 @@ test.describe("NewSwindon - Home Page", () => {
     await page.goto("/#contacto");
     await page.waitForLoadState("networkidle");
 
-    await page.getByRole("button", { name: "Enviar mensaje" }).click();
+    await page.getByRole("button", { name: "Solicitar asesoramiento" }).click();
     await expect(page.locator("#fullName-error")).toHaveText("El nombre debe tener al menos 2 caracteres");
   });
 
