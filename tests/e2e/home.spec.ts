@@ -2,14 +2,14 @@ import { test, expect } from "@playwright/test";
 
 test.describe("NewSwindon - Home Page", () => {
   test("should load the home page successfully", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const mainHeading = page.locator("h1");
     await expect(mainHeading).toContainText("Inglés que acompaña cada etapa");
   });
 
   test("should display hero section with CTA buttons", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const primaryButton = page.locator('a:has-text("Quiero asesoramiento")').first();
     const secondaryButton = page.locator('a:has-text("Ver programas")').first();
@@ -19,7 +19,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should display the configured location map in the contact section", async ({ page }) => {
-    await page.goto("/#contacto");
+    await page.goto("/#contacto", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     const contactSection = page.locator("#contacto");
@@ -31,7 +31,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should display stats counters", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByText("años acompañando trayectorias", { exact: true })).toBeVisible();
     await expect(page.getByText("estudiantes formados", { exact: true })).toBeVisible();
@@ -39,7 +39,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should navigate to courses section", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const coursesButton = page.locator('a:has-text("Ver programas")').first();
     await coursesButton.click();
@@ -49,7 +49,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should display contact form", async ({ page }) => {
-    await page.goto("/#contacto");
+    await page.goto("/#contacto", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     await expect(page.locator('input[id="fullName"]')).toBeVisible();
@@ -58,7 +58,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should validate contact form - empty submission", async ({ page }) => {
-    await page.goto("/#contacto");
+    await page.goto("/#contacto", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     await page.getByRole("button", { name: "Solicitar asesoramiento" }).click();
@@ -66,7 +66,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should display testimonials section", async ({ page }) => {
-    await page.goto("/#testimonios");
+    await page.goto("/#testimonios", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     await expect(page.getByText("Lo que dicen nuestros alumnos", { exact: true })).toBeVisible();
@@ -74,7 +74,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should have proper meta tags for SEO", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const title = await page.title();
     expect(title).toContain("NewSwindon");
@@ -87,7 +87,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should have structured data (JSON-LD)", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const structuredData = page.locator('script[type="application/ld+json"]');
     const count = await structuredData.count();
@@ -96,7 +96,7 @@ test.describe("NewSwindon - Home Page", () => {
   });
 
   test("should display navbar with navigation links", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.locator("text=NewSwindon").first()).toBeVisible();
 
@@ -107,7 +107,7 @@ test.describe("NewSwindon - Home Page", () => {
 
   test("should have responsive design - mobile viewport", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByRole("button", { name: "Abrir menú de navegación" })).toBeVisible();
     await expect(page.locator("h1")).toBeVisible();
@@ -115,7 +115,7 @@ test.describe("NewSwindon - Home Page", () => {
 
   test("should have responsive design - tablet viewport", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.getByRole("main")).toBeVisible();
@@ -145,14 +145,14 @@ test.describe("NewSwindon - Home Page", () => {
 
 test.describe("NewSwindon - Empresas Page", () => {
   test("should load the empresas page successfully", async ({ page }) => {
-    await page.goto("/empresas");
+    await page.goto("/empresas", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     await expect(page.getByRole("main")).toBeVisible();
   });
 
   test("should display contact form for companies", async ({ page }) => {
-    await page.goto("/empresas");
+    await page.goto("/empresas", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     const companyNameInput = page.locator('input[id="companyName"]');
@@ -163,7 +163,7 @@ test.describe("NewSwindon - Empresas Page", () => {
   });
 
   test("should display the configured location map beside the contact information", async ({ page }) => {
-    await page.goto("/empresas#contacto");
+    await page.goto("/empresas#contacto", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     const contactSection = page.locator("#contacto");
@@ -184,7 +184,7 @@ test.describe("NewSwindon - Empresas Page", () => {
 test.describe("NewSwindon - Admin mobile entry", () => {
   test("should keep the admin login usable on mobile", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/admin/login");
+    await page.goto("/admin/login", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByText("Panel de Administración", { exact: true })).toBeVisible();
     await expect(page.locator('input[id="email"]')).toBeVisible();
@@ -200,7 +200,7 @@ test.describe("NewSwindon - Admin mobile entry", () => {
 
 test.describe("NewSwindon - Navigation", () => {
   test("should navigate between pages", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const empresasLink = page.locator('a:has-text("Empresas")').first();
 
@@ -212,7 +212,7 @@ test.describe("NewSwindon - Navigation", () => {
   });
 
   test("should scroll to sections smoothly", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const coursesButton = page.locator('a:has-text("Ver programas")').first();
     await coursesButton.click();
@@ -227,7 +227,7 @@ test.describe("NewSwindon - Performance", () => {
   test("should load home page within acceptable time", async ({ page }) => {
     const startTime = Date.now();
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     const loadTime = Date.now() - startTime;
@@ -243,7 +243,7 @@ test.describe("NewSwindon - Performance", () => {
       }
     });
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
     const filteredErrors = errors.filter(
