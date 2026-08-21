@@ -18,6 +18,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const { data: googleEnabled, isLoading: isCheckingGoogleConfig } = trpc.auth.googleEnabled.useQuery();
+
   const [oauthError] = useState(() => {
     if (typeof window === 'undefined') return '';
     return new URLSearchParams(window.location.search).get('error') ?? '';
@@ -57,21 +59,32 @@ export default function LoginPage() {
         </CardHeader>
 
         <CardContent className="pt-4">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full text-base font-semibold"
-            onClick={() => window.location.assign('/api/oauth/google?returnTo=%2Fadmin')}
-          >
-            <Chrome className="mr-2 h-5 w-5" />
-            Continuar con Google
-          </Button>
+          {googleEnabled && !isCheckingGoogleConfig && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full text-base font-semibold"
+                onClick={() => window.location.assign('/api/oauth/google?returnTo=%2Fadmin')}
+              >
+                <Chrome className="mr-2 h-5 w-5" />
+                Continuar con Google
+              </Button>
 
-          <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            <span>o acceso local</span>
-            <span className="h-px flex-1 bg-border" />
-          </div>
+              <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-[0.16em] text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                <span>o acceso local</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            </>
+          )}
+
+          {!googleEnabled && !isCheckingGoogleConfig && (
+            <p className="mb-5 rounded-lg border border-muted bg-muted/40 px-4 py-3 text-center text-sm text-muted-foreground">
+              El acceso con Google no está disponible en este momento. Ingresá con tu email y contraseña.
+            </p>
+          )}
+
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
@@ -128,9 +141,11 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-5 text-center text-xs text-muted-foreground">
-            El acceso con Google está limitado a los correos autorizados por el administrador.
-          </p>
+          {googleEnabled && (
+            <p className="mt-5 text-center text-xs text-muted-foreground">
+              El acceso con Google está limitado a los correos autorizados por el administrador.
+            </p>
+          )}
           <div className="mt-4 text-center">
             <a href="/" className="text-sm text-muted-foreground transition-colors hover:text-primary">
               ← Volver al sitio

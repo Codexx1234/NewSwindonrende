@@ -3,8 +3,8 @@ import sys
 import json
 from openai import OpenAI
 
-# Configuración del cliente de IA (usando la API preconfigurada en el sandbox)
-client = OpenAI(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)
+# La credencial se obtiene únicamente del entorno y nunca se versiona.
+client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
 class AISelfHealingBot:
     def __init__(self, root_dir):

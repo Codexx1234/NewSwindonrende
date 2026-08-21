@@ -42,7 +42,21 @@ async function startServer() {
   await seedComplete().catch(err => console.error("Seeding failed:", err));
 
   const app = express();
+  app.set("trust proxy", 1);
   const server = createServer(app);
+
+  // En producción, Render termina TLS delante de Express; redirigir cualquier
+  // solicitud que llegue sin el indicador HTTPS para evitar sesiones por HTTP.
+  if (process.env.NODE_ENV === "production") {
+    app.use((req, res, next) => {
+      if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+        return next();
+      }
+      const host = req.get("host");
+      if (!host) return res.status(400).send("Solicitud inválida");
+      return res.redirect(308, `https://${host}${req.originalUrl}`);
+    });
+  }
 
   // Seguridad: Configuración de cabeceras HTTP con Helmet
   app.use(helmet({
@@ -157,7 +171,8 @@ async function startServer() {
   }
 
   server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}/`);
+    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
+    console.log(`Server running on ${protocol}://localhost:${port}/`);
   });
 }
 

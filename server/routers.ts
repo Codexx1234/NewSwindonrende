@@ -10,6 +10,8 @@ import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
 import { sendEmail, sendContactConfirmation, sendAdminNotification } from './_core/email';
 import { sdk } from './_core/sdk';
+import { SESSION_EXPIRATION_MS } from '@shared/const';
+import { getLoginLockoutRemainingMs, recordFailedLogin, resetLoginFailures } from './_core/rateLimit';
 
 // Admin-only procedure
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
@@ -30,33 +32,50 @@ export const appRouter = router({
   // ==================== AUTH ROUTES ====================
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
+    googleEnabled: publicProcedure.query(() => Boolean(
+      ENV.googleClientId && ENV.googleClientSecret && ENV.googleRedirectUri && ENV.googleAllowedEmails.length > 0
+    )),
     login: publicProcedure
       .input(z.object({
         email: z.string().trim().toLowerCase().email(),
         password: z.string().min(1).max(128),
       }))
       .mutation(async ({ input, ctx }) => {
+        const clientIp = ctx.req.ip || ctx.req.socket.remoteAddress || 'unknown';
+        const lockoutRemainingMs = getLoginLockoutRemainingMs(input.email, clientIp);
+        if (lockoutRemainingMs > 0) {
+          throw new TRPCError({
+            code: 'TOO_MANY_REQUESTS',
+            message: 'Demasiados intentos fallidos. Por favor, intentá de nuevo en 15 minutos.',
+          });
+        }
+
         const user = await db.getUserByEmail(input.email);
         if (!user || !user.password || (user.role !== 'admin' && user.role !== 'super_admin')) {
+          recordFailedLogin(input.email, clientIp);
           throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Credenciales inválidas' });
         }
 
         const { verifyPassword } = await import('./passwordUtils');
         const isValid = verifyPassword(input.password, user.password);
         if (!isValid) {
+          recordFailedLogin(input.email, clientIp);
           throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Credenciales inválidas' });
         }
+
+        resetLoginFailures(input.email, clientIp);
 
         const refreshedUser = await db.updateUser(user.id, {
           lastSignedIn: new Date(),
           loginMethod: 'local',
         }) ?? user;
         const sessionToken = await sdk.createSessionToken(refreshedUser.openId, {
+          expiresInMs: SESSION_EXPIRATION_MS,
           name: refreshedUser.name || refreshedUser.email || "Admin",
         });
 
         const cookieOptions = getSessionCookieOptions(ctx.req);
-        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: 30 * 24 * 60 * 60 * 1000 });
+        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: SESSION_EXPIRATION_MS });
 
         return {
           success: true,
