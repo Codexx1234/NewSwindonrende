@@ -24,6 +24,7 @@ test.describe("NewSwindon - Home Page", () => {
 
     await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Abrir en Maps" }).first()).toHaveAttribute("href", /google\.com\/maps/);
+    await expect(page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]').first()).toHaveAttribute("src", /-34\.5247/);
     await expect(page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]').first()).toBeVisible();
   });
 
@@ -166,6 +167,7 @@ test.describe("NewSwindon - Empresas Page", () => {
     const map = page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
     await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
     await expect(map).toHaveAttribute("src", /google\.com\/maps\?q=/);
+    await expect(map).toHaveAttribute("src", /-34\.5247/);
 
     const metrics = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,

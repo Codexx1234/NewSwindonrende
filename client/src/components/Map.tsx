@@ -11,10 +11,12 @@ interface MapViewProps {
 
 const DEFAULT_ADDRESS = "Carapachay, Buenos Aires, Argentina";
 
-export function MapView({ address, className = "", compact = false }: MapViewProps) {
+export function MapView({ address, lat, lng, className = "", compact = false }: MapViewProps) {
   const displayAddress = address?.trim() || DEFAULT_ADDRESS;
-  const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(displayAddress)}&output=embed`;
-  const externalMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayAddress)}`;
+  const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng);
+  const mapQuery = hasCoordinates ? `${lat},${lng}` : displayAddress;
+  const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(mapQuery)}&output=embed`;
+  const externalMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
 
   return (
     <div className={`overflow-hidden rounded-[28px] border border-[#102a5c]/10 bg-white shadow-xl shadow-[#102a5c]/10 ${className}`}>

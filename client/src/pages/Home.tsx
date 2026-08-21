@@ -213,7 +213,11 @@ const whyChooseUsCards = [
 
 function HeroSection() {
   const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
+  const { data: latitude } = trpc.settings.get.useQuery({ key: "site_latitude" });
+  const { data: longitude } = trpc.settings.get.useQuery({ key: "site_longitude" });
   const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
+  const mapLatitude = latitude ? Number(latitude) : undefined;
+  const mapLongitude = longitude ? Number(longitude) : undefined;
 
   return (
     <section id="inicio" className="relative overflow-hidden border-b border-white/10 bg-[#0f2438]">
@@ -339,7 +343,7 @@ function HeroSection() {
               </div>
 
               <div id="ubicacion" className="mt-5 border-t border-[var(--primary)]/15 pt-4">
-                <MapView address={displayAddress} compact className="shadow-lg shadow-slate-900/10" />
+                <MapView address={displayAddress} lat={mapLatitude} lng={mapLongitude} compact className="shadow-lg shadow-slate-900/10" />
               </div>
             </div>
           </motion.div>

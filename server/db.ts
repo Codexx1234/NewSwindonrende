@@ -669,6 +669,8 @@ const DEFAULT_SETTINGS: Record<string, string> = {
   site_email: "swindoncollege2@gmail.com",
   site_address: "Carapachay, Buenos Aires, Argentina",
   site_hours: "Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00",
+  site_latitude: "-34.5247",
+  site_longitude: "-58.5256",
   google_admin_email: "",
   admin_email: "",
 };

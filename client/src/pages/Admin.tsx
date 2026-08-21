@@ -1433,6 +1433,8 @@ function SettingsManagement() {
   const siteEmail = allSettings?.site_email;
   const siteAddress = allSettings?.site_address;
   const siteHours = allSettings?.site_hours;
+  const siteLatitude = allSettings?.site_latitude;
+  const siteLongitude = allSettings?.site_longitude;
   const featureChatbot = allSettings?.feature_chatbot;
   const featureInscriptions = allSettings?.feature_inscriptions;
   
@@ -1441,6 +1443,8 @@ function SettingsManagement() {
   const [sEmail, setSEmail] = useState('');
   const [address, setAddress] = useState('');
   const [hours, setHours] = useState('');
+  const [latitude, setLatitude] = useState('');
+  const [longitude, setLongitude] = useState('');
 
   useEffect(() => {
     if (adminEmail) setEmail(adminEmail);
@@ -1448,6 +1452,8 @@ function SettingsManagement() {
     if (siteEmail) setSEmail(siteEmail || '');
     if (siteAddress) setAddress(siteAddress || '');
     if (siteHours) setHours(siteHours || '');
+    setLatitude(siteLatitude ?? '');
+    setLongitude(siteLongitude ?? '');
   }, [allSettings]);
 
   const utils = trpc.useUtils();
@@ -1485,12 +1491,37 @@ function SettingsManagement() {
   };
 
   const handleSaveSiteInfo = async () => {
+    const latitudeValue = latitude.trim();
+    const longitudeValue = longitude.trim();
+    const hasLatitude = latitudeValue !== '';
+    const hasLongitude = longitudeValue !== '';
+
+    if (hasLatitude !== hasLongitude) {
+      toast.error('Ingresá latitud y longitud juntas, o dejá ambas vacías para usar la dirección.');
+      return;
+    }
+
+    if (hasLatitude && hasLongitude) {
+      const numericLatitude = Number(latitudeValue);
+      const numericLongitude = Number(longitudeValue);
+      if (!Number.isFinite(numericLatitude) || numericLatitude < -90 || numericLatitude > 90) {
+        toast.error('La latitud debe ser un número entre -90 y 90.');
+        return;
+      }
+      if (!Number.isFinite(numericLongitude) || numericLongitude < -180 || numericLongitude > 180) {
+        toast.error('La longitud debe ser un número entre -180 y 180.');
+        return;
+      }
+    }
+
     try {
       const updates = [
         { key: 'site_phone', value: phone },
         { key: 'site_email', value: sEmail },
         { key: 'site_address', value: address },
         { key: 'site_hours', value: hours },
+        { key: 'site_latitude', value: latitude },
+        { key: 'site_longitude', value: longitude },
       ];
       
       await setSettingBulkMutation.mutateAsync(updates);
@@ -1574,6 +1605,46 @@ function SettingsManagement() {
               onChange={(e) => setHours(e.target.value)}
               placeholder="Ej: Lunes a Viernes 9:00 - 20:00"
             />
+          </div>
+          <div className="space-y-3 rounded-2xl border border-border/70 bg-muted/20 p-4">
+            <div>
+              <p className="font-semibold text-foreground">Coordenadas del mapa</p>
+              <p id="site-coordinates-help" className="mt-1 text-xs text-muted-foreground">
+                Se usan para ubicar el pin exacto en Home y Empresas. Podés copiarlas desde Google Maps: latitud entre -90 y 90, longitud entre -180 y 180.
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="site-latitude">Latitud</Label>
+                <Input
+                  id="site-latitude"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  value={latitude}
+                  onChange={(e) => setLatitude(e.target.value)}
+                  placeholder="-34.5247"
+                  aria-describedby="site-coordinates-help"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="site-longitude">Longitud</Label>
+                <Input
+                  id="site-longitude"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  value={longitude}
+                  onChange={(e) => setLongitude(e.target.value)}
+                  placeholder="-58.5256"
+                  aria-describedby="site-coordinates-help"
+                />
+              </div>
+            </div>
           </div>
           <Button onClick={handleSaveSiteInfo} disabled={setSettingBulkMutation.isPending} aria-busy={setSettingBulkMutation.isPending} className="w-full md:w-auto">
             {setSettingBulkMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

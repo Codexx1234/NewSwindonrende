@@ -30,6 +30,14 @@ describe('Settings Functions', () => {
     expect(typeof address).toBe('string');
   });
 
+  it('should return valid map coordinates', async () => {
+    const latitude = await db.getSetting('site_latitude');
+    const longitude = await db.getSetting('site_longitude');
+
+    expect(latitude).toBe('-34.5247');
+    expect(longitude).toBe('-58.5256');
+  });
+
   it('should return valid feature flags', async () => {
     const inscriptions = await db.getSetting('feature_inscriptions');
     const chatbot = await db.getSetting('feature_chatbot');
@@ -46,6 +54,8 @@ describe('Settings Functions', () => {
       'site_email',
       'site_address',
       'site_hours',
+      'site_latitude',
+      'site_longitude',
       'feature_inscriptions',
       'feature_chatbot',
     ];

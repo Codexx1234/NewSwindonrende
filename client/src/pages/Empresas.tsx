@@ -243,10 +243,14 @@ function ContactSection() {
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
   const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
+  const { data: latitude } = trpc.settings.get.useQuery({ key: "site_latitude" });
+  const { data: longitude } = trpc.settings.get.useQuery({ key: "site_longitude" });
   const displayPhone = phone || "15 3070-7350";
   const displayEmail = email || "swindoncollege2@gmail.com";
   const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
   const displayHours = hours || "Lunes a Viernes: 9:00 - 20:00";
+  const mapLatitude = latitude ? Number(latitude) : undefined;
+  const mapLongitude = longitude ? Number(longitude) : undefined;
 
   return (
     <section id="contacto-empresas" className="relative overflow-hidden bg-[#fff9f2] py-16 md:py-24">
@@ -269,7 +273,7 @@ function ContactSection() {
         </div>
       </div>
       <div className="container relative mt-10">
-        <MapView address={displayAddress} />
+        <MapView address={displayAddress} lat={mapLatitude} lng={mapLongitude} />
       </div>
     </section>
   );

@@ -27,9 +27,38 @@ const PUBLIC_SETTING_KEYS = [
   'site_email',
   'site_address',
   'site_hours',
+  'site_latitude',
+  'site_longitude',
 ] as const;
 const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
 const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
+const coordinateSettingRanges = {
+  site_latitude: { min: -90, max: 90, label: 'latitud' },
+  site_longitude: { min: -180, max: 180, label: 'longitud' },
+} as const;
+
+function normalizeSettingValue(key: string, value: string) {
+  const normalized = value.trim();
+  const range = coordinateSettingRanges[key as keyof typeof coordinateSettingRanges];
+  if (!range || normalized === '') return normalized;
+
+  const numericValue = Number(normalized);
+  if (!Number.isFinite(numericValue) || numericValue < range.min || numericValue > range.max) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: `La ${range.label} debe ser un número entre ${range.min} y ${range.max}.`,
+    });
+  }
+
+  return String(numericValue);
+}
+
+function normalizeSettingUpdates(updates: Array<{ key: string; value: string }>) {
+  return updates.map(({ key, value }) => ({
+    key,
+    value: normalizeSettingValue(key, value),
+  }));
+}
 
 /**
  * Definición principal del router de tRPC.
@@ -467,16 +496,16 @@ export const appRouter = router({
       }),
 
     set: adminProcedure
-      .input(z.object({ key: z.string(), value: z.string() }))
+      .input(z.object({ key: z.string().trim().min(1), value: z.string().max(500) }))
       .mutation(async ({ input }) => {
-        await db.setSetting(input.key, input.value);
+        await db.setSetting(input.key, normalizeSettingValue(input.key, input.value));
         return { success: true };
       }),
 
     setBulk: adminProcedure
-      .input(z.array(z.object({ key: z.string(), value: z.string() })))
+      .input(z.array(z.object({ key: z.string().trim().min(1), value: z.string().max(500) })).min(1))
       .mutation(async ({ input }) => {
-        await db.setSettingsBulk(input);
+        await db.setSettingsBulk(normalizeSettingUpdates(input));
         return { success: true };
       }),
 

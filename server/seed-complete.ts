@@ -128,6 +128,8 @@ export async function seedComplete() {
       { key: 'site_email', value: 'swindoncollege2@gmail.com' },
       { key: 'site_address', value: 'Carapachay, Buenos Aires, Argentina' },
       { key: 'site_hours', value: 'Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00' },
+      { key: 'site_latitude', value: '-34.5247' },
+      { key: 'site_longitude', value: '-58.5256' },
       { key: 'google_admin_email', value: '' },
       { key: 'admin_email', value: '' },
     ];
