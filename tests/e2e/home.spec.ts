@@ -149,6 +149,21 @@ test.describe("NewSwindon - Empresas Page", () => {
       await expect(companyNameInput).toBeVisible();
     }
   });
+
+  test("should display the configured location map after the contact form", async ({ page }) => {
+    await page.goto("/empresas");
+    await page.waitForLoadState("networkidle");
+
+    const map = page.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
+    await expect(page.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
+    await expect(map).toHaveAttribute("src", /google\.com\/maps\?q=/);
+
+    const metrics = await page.evaluate(() => ({
+      clientWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }));
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+  });
 });
 
 test.describe("NewSwindon - Navigation", () => {

@@ -12,6 +12,7 @@ import {
   Handshake,
   Mail,
   MessageCircle,
+  MapPin,
   Phone,
   Presentation,
   Target,
@@ -26,6 +27,7 @@ import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimat
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
+import { MapView } from "@/components/Map";
 
 const images = {
   hero: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=82",
@@ -240,8 +242,10 @@ function ContactSection() {
   const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
+  const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
   const displayPhone = phone || "15 3070-7350";
   const displayEmail = email || "swindoncollege2@gmail.com";
+  const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
   const displayHours = hours || "Lunes a Viernes: 9:00 - 20:00";
 
   return (
@@ -255,13 +259,17 @@ function ContactSection() {
           <div className="mt-9 space-y-3">
             <a href={`tel:${displayPhone.replace(/\s/g, "")}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md"><Phone className="h-5 w-5 text-[#246bce]" /><span className="font-semibold text-[#102a5c]">{displayPhone}</span></a>
             <a href={`mailto:${displayEmail}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md"><Mail className="h-5 w-5 text-[#246bce]" /><span className="break-all font-semibold text-[#102a5c]">{displayEmail}</span></a>
-            <div className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm"><CalendarClock className="h-5 w-5 text-[#246bce]" /><span className="font-semibold text-[#102a5c]">{displayHours}</span></div>
+            <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" /><span className="break-words font-semibold text-[#102a5c]">{displayAddress}</span></div>
+            <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm"><CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" /><span className="font-semibold text-[#102a5c]">{displayHours}</span></div>
           </div>
         </div>
         <div className="relative min-w-0">
           <div aria-hidden="true" className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-[#f6c85f]" />
           <div className="relative rounded-[30px] bg-white p-2 shadow-2xl shadow-[#102a5c]/10 md:p-3"><ContactForm contactType="empresa" /></div>
         </div>
+      </div>
+      <div className="container relative mt-10">
+        <MapView address={displayAddress} />
       </div>
     </section>
   );

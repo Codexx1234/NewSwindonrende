@@ -68,6 +68,7 @@ async function startServer() {
         imgSrc: ["'self'", "data:", "https:", "blob:"],
         scriptSrc: ["'self'"],
         connectSrc: ["'self'"],
+        frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
         frameAncestors: ["'none'"],
       },
     },

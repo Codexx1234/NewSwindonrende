@@ -1,8 +1,4 @@
-/**
- * Mapa de ubicación usando Leaflet + OpenStreetMap (100% gratuito, sin API key)
- * Reemplaza Google Maps de Manus.
- */
-import { useEffect, useRef } from 'react';
+import { MapPin, ExternalLink } from "lucide-react";
 
 interface MapViewProps {
   address?: string;
@@ -12,105 +8,42 @@ interface MapViewProps {
   className?: string;
 }
 
-// Coordenadas de NewSwindon en Carapachay, Buenos Aires
-const DEFAULT_LAT = -34.5167;
-const DEFAULT_LNG = -58.5667;
-const DEFAULT_ZOOM = 15;
+const DEFAULT_ADDRESS = "Carapachay, Buenos Aires, Argentina";
 
-export function MapView({ lat = DEFAULT_LAT, lng = DEFAULT_LNG, zoom = DEFAULT_ZOOM, className = "" }: MapViewProps) {
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<any>(null);
-
-  useEffect(() => {
-    if (!mapRef.current || mapInstanceRef.current) return;
-
-    // Cargar Leaflet dinámicamente
-    const loadLeaflet = async () => {
-      // Cargar CSS de Leaflet
-      if (!document.querySelector('link[href*="leaflet"]')) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        document.head.appendChild(link);
-      }
-
-      // Cargar JS de Leaflet
-      if (!(window as any).L) {
-        await new Promise<void>((resolve) => {
-          const script = document.createElement('script');
-          script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-          script.onload = () => resolve();
-          document.head.appendChild(script);
-        });
-      }
-
-      const L = (window as any).L;
-      if (!mapRef.current || mapInstanceRef.current) return;
-
-      // Crear el mapa
-      const map = L.map(mapRef.current).setView([lat, lng], zoom);
-      mapInstanceRef.current = map;
-
-      // Usar OpenStreetMap (gratuito)
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
-      }).addTo(map);
-
-      // Marcador personalizado
-      const icon = L.divIcon({
-        html: `<div style="
-          background: #1e40af;
-          width: 36px;
-          height: 36px;
-          border-radius: 50% 50% 50% 0;
-          transform: rotate(-45deg);
-          border: 3px solid white;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        ">
-          <div style="transform: rotate(45deg); color: white; font-size: 14px;">🏫</div>
-        </div>`,
-        className: '',
-        iconSize: [36, 36],
-        iconAnchor: [18, 36],
-        popupAnchor: [0, -36],
-      });
-
-      L.marker([lat, lng], { icon })
-        .addTo(map)
-        .bindPopup(`
-          <div style="text-align:center; font-family: sans-serif;">
-            <strong style="font-size:14px;">NewSwindon</strong><br/>
-            <span style="color:#666; font-size:12px;">Instituto de Inglés</span><br/>
-            <span style="font-size:12px;">Carapachay, Buenos Aires</span><br/>
-            <a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" 
-               style="color:#1e40af; font-size:12px; text-decoration:underline;">
-              Ver en Google Maps
-            </a>
-          </div>
-        `)
-        .openPopup();
-    };
-
-    loadLeaflet().catch(console.error);
-
-    return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, [lat, lng, zoom]);
+export function MapView({ address, className = "" }: MapViewProps) {
+  const displayAddress = address?.trim() || DEFAULT_ADDRESS;
+  const mapUrl = `https://www.google.com/maps?q=${encodeURIComponent(displayAddress)}&output=embed`;
+  const externalMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayAddress)}`;
 
   return (
-    <div
-      ref={mapRef}
-      className={className}
-      style={{ width: '100%', height: '100%', minHeight: '300px', borderRadius: 'inherit' }}
-    />
+    <div className={`overflow-hidden rounded-[28px] border border-[#102a5c]/10 bg-white shadow-xl shadow-[#102a5c]/10 ${className}`}>
+      <div className="flex flex-col gap-3 border-b border-[#102a5c]/10 bg-[#102a5c] px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#f6c85f]" aria-hidden="true" />
+          <div className="min-w-0">
+            <h3 className="font-bold">Dónde encontrarnos</h3>
+            <p className="mt-1 break-words text-sm text-blue-50">{displayAddress}</p>
+          </div>
+        </div>
+        <a
+          href={externalMapUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#f6c85f] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c85f] focus-visible:ring-offset-2 focus-visible:ring-offset-[#102a5c]"
+        >
+          Abrir en Maps
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        </a>
+      </div>
+      <iframe
+        title={`Mapa de ubicación de NewSwindon: ${displayAddress}`}
+        src={mapUrl}
+        loading="lazy"
+        referrerPolicy="strict-origin-when-cross-origin"
+        className="h-[300px] w-full border-0 sm:h-[360px]"
+        allowFullScreen
+      />
+    </div>
   );
 }
 

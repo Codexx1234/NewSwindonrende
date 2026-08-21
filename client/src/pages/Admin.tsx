@@ -1511,6 +1511,8 @@ function SettingsManagement() {
             <Label htmlFor="site-phone">Teléfono de Contacto</Label>
             <Input
               id="site-phone"
+              type="tel"
+              autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="15 3070-7350"
@@ -1521,30 +1523,37 @@ function SettingsManagement() {
             <Input
               id="site-email"
               type="email"
+              autoComplete="email"
               value={sEmail}
               onChange={(e) => setSEmail(e.target.value)}
               placeholder="swindoncollege2@gmail.com"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="site-address">Dirección</Label>
+            <Label htmlFor="site-address">Dirección para el sitio y el mapa</Label>
             <Input
               id="site-address"
+              autoComplete="street-address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="Ej: Av. Santa Fe 1234, CABA"
+              aria-describedby="site-address-help"
             />
+            <p id="site-address-help" className="text-xs text-muted-foreground">
+              Se muestra en la landing de Empresas y se utiliza para ubicar el mapa público.
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="site-hours">Horarios de Atención</Label>
             <Input
               id="site-hours"
+              autoComplete="off"
               value={hours}
               onChange={(e) => setHours(e.target.value)}
               placeholder="Ej: Lunes a Viernes 9:00 - 20:00"
             />
           </div>
-          <Button onClick={handleSaveSiteInfo} disabled={setSettingBulkMutation.isPending} className="w-full md:w-auto">
+          <Button onClick={handleSaveSiteInfo} disabled={setSettingBulkMutation.isPending} aria-busy={setSettingBulkMutation.isPending} className="w-full md:w-auto">
             {setSettingBulkMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Guardar Información del Sitio
           </Button>
