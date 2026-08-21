@@ -1,0 +1,27 @@
+---
+import PublicLayout from "../layouts/PublicLayout.astro";
+import { AstroPublicApp } from "../../client/src/components/AstroPublicApp";
+
+const title = "Academia de Inglés en Carapachay | NewSwindon";
+const description = "Aprendé inglés en NewSwindon, academia de Carapachay con grupos reducidos, clases para todas las edades y preparación para exámenes Cambridge.";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "LanguageSchool",
+  name: "NewSwindon English Academy",
+  url: "https://newswindon.com",
+  description,
+  email: "swindoncollege2@gmail.com",
+  telephone: "+54 9 11 3070-7350",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Carapachay",
+    addressRegion: "Buenos Aires",
+    addressCountry: "AR",
+  },
+  areaServed: "Carapachay, Buenos Aires, Argentina",
+};
+---
+
+<PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData}>
+  <AstroPublicApp page="home" initialPath={Astro.url.pathname} client:load />
+</PublicLayout>

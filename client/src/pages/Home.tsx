@@ -24,7 +24,6 @@ import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimat
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import { ContactForm } from "@/components/ContactForm";
 import { GallerySection } from "@/components/GallerySection";
-import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
 import { WaveDivider } from "@/components/WaveDivider";
 import { ResponsiveImage } from "@/components/ResponsiveImage";
@@ -194,20 +193,15 @@ const whyChooseUsCards = [
 
 function HeroSection() {
   return (
-    <section id="inicio" className="relative overflow-hidden bg-[#102a5c] text-white">
+    <section id="inicio" className="organic-hero-surface relative overflow-hidden text-white">
       <div aria-hidden="true" className="absolute -right-28 -top-32 h-80 w-80 rounded-full border-[32px] border-[#f6c85f]/20" />
       <div aria-hidden="true" className="absolute bottom-[-9rem] left-[-5rem] h-72 w-72 rounded-full bg-[#246bce]/30 blur-2xl" />
       <div className="container relative z-10 grid gap-10 py-14 md:py-20 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-16 lg:py-24">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55 }}
-          className="max-w-2xl"
-        >
+        <div className="reveal-on-load max-w-2xl">
           <span className="section-kicker inline-flex rotate-[-2deg] border-white/20 !bg-white/10 font-handwriting text-lg !text-white backdrop-blur-md">
             <BookOpen className="h-4 w-4 text-[#f6c85f]" /> Instituto de inglés en Carapachay
           </span>
-          <h1 className="mt-6 max-w-xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl">
+          <h1 className="gradient-heading mt-6 max-w-xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl">
             Inglés que acompaña cada etapa con una propuesta más clara.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-blue-50 md:text-xl">
@@ -229,14 +223,9 @@ function HeroSection() {
               <span key={item} className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#f6c85f]" />{item}</span>
             ))}
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, x: 30 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.1 }}
-          className="relative min-w-0 min-h-[360px] lg:min-h-[470px]"
-        >
+        <div className="reveal-on-load reveal-from-right relative min-w-0 min-h-[360px] lg:min-h-[470px]">
           <div aria-hidden="true" className="absolute -inset-4 rotate-3 rounded-[42%_58%_56%_44%/46%_42%_58%_54%] bg-[#f6c85f]" />
           <div className="relative h-[360px] overflow-hidden rounded-[48%_52%_42%_58%/38%_45%_55%_62%] border-[10px] border-white/90 shadow-2xl shadow-[#071a38]/40 lg:h-[470px]">
             <ResponsiveImage
@@ -257,7 +246,7 @@ function HeroSection() {
             <p className="mt-1 text-2xl font-extrabold">35+ años</p>
             <p className="text-sm leading-5 text-slate-600">acompañando trayectorias con grupos reducidos y objetivos concretos.</p>
           </div>
-        </motion.div>
+        </div>
       </div>
       <div aria-hidden="true" className="absolute bottom-[-1px] left-0 h-10 w-full bg-[#fff9f2] [clip-path:polygon(0_100%,100%_0,100%_100%)] md:h-16" />
     </section>
@@ -283,7 +272,7 @@ function StatItem({
         <Icon className="h-5 w-5" />
       </div>
       <div>
-        <div ref={ref} className="text-3xl font-extrabold text-slate-900">
+        <div ref={ref} className="organic-stat-number text-3xl font-extrabold text-slate-900">
           {count}
           {suffix}
         </div>
@@ -299,10 +288,8 @@ function StatsBand() {
   return (
     <section className="page-band bg-[#fff9f2] py-8 md:py-10">
       <div className="container">
-        <div
-          ref={ref}
-          className={cn(
-            "grid gap-3 rounded-[32px] bg-[#f6c85f] p-6 shadow-xl shadow-[#102a5c]/10 md:grid-cols-3 md:p-8 fade-in-up",
+        <div ref={ref} className={cn(
+            "organic-stats-band grid gap-3 rounded-[32px] p-6 shadow-xl shadow-[#102a5c]/10 md:grid-cols-3 md:p-8 fade-in-up",
             isVisible && "visible"
           )}
         >
@@ -341,13 +328,10 @@ function LearningPathways() {
 
         <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {coursePaths.map((path, index) => (
-            <motion.article
+            <article
               key={path.title}
-              initial={{ opacity: 0, y: 24 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ delay: index * 0.06 }}
-              className={cn("rounded-[26px] p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "!bg-[#102a5c] !text-white" : "!bg-white !text-[#102a5c]")}
+              style={{ animationDelay: `${index * 60}ms` }}
+              className={cn("organic-card reveal-on-scroll rounded-[26px] p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "!bg-[#102a5c] !text-white" : "!bg-white !text-[#102a5c]")}
             >
               <p className={cn("text-sm font-bold uppercase tracking-[0.16em]", index === 1 ? "text-[#f6c85f]" : "text-[#f26b5b]")}>
                 {path.eyebrow}
@@ -359,7 +343,7 @@ function LearningPathways() {
               <div className={cn("mt-5 inline-flex rounded-full px-3 py-1 text-xs font-semibold", index === 1 ? "bg-white/10 text-[#f6c85f]" : "bg-[#e7f0ff] text-[#102a5c]")}>
                 {path.highlight}
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>
@@ -474,20 +458,17 @@ function BenefitsSection() {
 
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {educationalBenefits.map((benefit, index) => (
-            <motion.div
+            <div
               key={benefit.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.06 }}
-              className={cn("rounded-[26px] p-6 shadow-xl shadow-[#071a38]/20", index % 2 === 1 ? "bg-[#246bce] text-white" : "bg-white text-[#102a5c]")}
+              style={{ animationDelay: `${index * 60}ms` }}
+              className={cn("organic-card reveal-on-scroll rounded-[26px] p-6 shadow-xl shadow-[#071a38]/20", index % 2 === 1 ? "bg-[#246bce] text-white" : "bg-white text-[#102a5c]")}
             >
               <div className={cn("flex h-12 w-12 items-center justify-center rounded-2xl mb-4", index % 2 === 1 ? "bg-white/15 text-white" : "bg-[#f6c85f] text-[#102a5c]")}>
                 <benefit.icon className="h-6 w-6" />
               </div>
               <h3 className={cn("text-xl font-bold", index % 2 === 1 ? "text-white" : "text-[#102a5c]")}>{benefit.title}</h3>
               <p className={cn("mt-2 text-sm leading-relaxed md:text-base", index % 2 === 1 ? "text-blue-50" : "text-slate-600")}>{benefit.description}</p>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>
@@ -517,13 +498,10 @@ function WhyChooseUsSection() {
 
         <div className="grid gap-4 lg:grid-cols-2">
           {whyChooseUsCards.map((item, index) => (
-            <motion.article
+            <article
               key={item.title}
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.05 }}
-              className={cn("creative-note-card", item.cardClass, item.angle)}
+              style={{ animationDelay: `${index * 50}ms` }}
+              className={cn("organic-card creative-note-card reveal-on-scroll", item.cardClass, item.angle)}
             >
               <div
                 className={cn(
@@ -537,7 +515,7 @@ function WhyChooseUsSection() {
                 <h3 className="text-2xl font-bold text-[#102a5c]">{item.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">{item.description}</p>
               </div>
-            </motion.article>
+            </article>
           ))}
         </div>
       </div>

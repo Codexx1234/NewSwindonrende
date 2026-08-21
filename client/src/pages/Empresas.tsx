@@ -1,5 +1,4 @@
 import type { ElementType } from "react";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   Award,
@@ -73,20 +72,15 @@ function ImageFrame({ src, alt, className = "" }: { src: string; alt: string; cl
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden bg-[#102a5c] text-white">
+    <section className="organic-hero-surface relative overflow-hidden text-white">
       <div aria-hidden="true" className="absolute -right-28 -top-32 h-80 w-80 rounded-full border-[32px] border-[#f6c85f]/20" />
       <div aria-hidden="true" className="absolute bottom-[-9rem] left-[-5rem] h-72 w-72 rounded-full bg-[#246bce]/30 blur-2xl" />
       <div className="container relative z-10 grid gap-10 py-14 md:py-20 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-16 lg:py-24">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55 }}
-          className="max-w-2xl"
-        >
+        <div className="reveal-on-load max-w-2xl">
           <span className="section-kicker inline-flex rotate-[-2deg] border-white/20 !bg-white/10 font-handwriting text-lg !text-white backdrop-blur-md">
             <Building2 className="h-4 w-4 text-[#f6c85f]" /> Formación para empresas
           </span>
-          <h1 className="mt-6 max-w-xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl">
+          <h1 className="gradient-heading mt-6 max-w-xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl">
             Que el inglés deje de frenar a tu equipo.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-blue-50 md:text-xl">
@@ -105,9 +99,9 @@ function Hero() {
               <span key={item} className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-[#f6c85f]" />{item}</span>
             ))}
           </div>
-        </motion.div>
+        </div>
 
-        <div className="relative min-w-0 min-h-[360px] lg:min-h-[470px]">
+        <div className="reveal-on-load reveal-from-right relative min-w-0 min-h-[360px] lg:min-h-[470px]">
           <div aria-hidden="true" className="absolute -inset-4 rotate-3 rounded-[42%_58%_56%_44%/46%_42%_58%_54%] bg-[#f6c85f]" />
           <div className="relative h-[360px] overflow-hidden rounded-[48%_52%_42%_58%/38%_45%_55%_62%] border-[10px] border-white/90 shadow-2xl shadow-[#071a38]/40 lg:h-[470px]">
             <ResponsiveImage
@@ -147,7 +141,7 @@ function Outcomes() {
         </div>
         <div className="mt-12 grid gap-5 md:grid-cols-3">
           {outcomes.map(({ icon: Icon, title, text }, index) => (
-            <article key={title} style={index === 1 ? { backgroundColor: "#102a5c", color: "#ffffff" } : { backgroundColor: "#ffffff", color: "#102a5c" }} className={cn("section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "rotate-[1deg]" : "")}>
+            <article key={title} style={index === 1 ? { backgroundColor: "#102a5c", color: "#ffffff" } : { backgroundColor: "#ffffff", color: "#102a5c" }} className={cn("organic-card reveal-on-scroll section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "rotate-[1deg]" : "")}>
               <div className={cn("flex h-12 w-12 items-center justify-center rounded-2xl", index === 1 ? "bg-[#f6c85f] text-[#102a5c]" : "bg-[#e7f0ff] text-[#246bce]")}><Icon className="h-6 w-6" /></div>
               <h3 className={cn("mt-6 text-xl font-bold", index === 1 ? "text-white" : "text-[#102a5c]")}>{title}</h3>
               <p className={cn("mt-3 leading-7", index === 1 ? "!text-blue-50" : "text-slate-600")}>{text}</p>
@@ -182,7 +176,7 @@ function UseCases() {
           <p className="mt-5 text-lg leading-8 text-slate-600">La clase se construye alrededor de lo que el equipo necesita resolver. No usamos una grilla genérica: elegimos escenas, vocabulario y objetivos que tengan sentido para cada organización.</p>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
             {realUseCases.map((item) => (
-              <div key={item.text} className={cn("rounded-xl p-4 font-handwriting text-xl font-bold shadow-md transition-transform motion-safe:hover:-translate-y-1", item.rotate, item.tone === "yellow" && "bg-[#f6c85f] text-[#102a5c]", item.tone === "coral" && "bg-[#f26b5b] text-white", item.tone === "blue" && "bg-[#e7f0ff] text-[#102a5c]", item.tone === "cream" && "bg-[#fff1df] text-[#102a5c]")}>{item.text}</div>
+              <div key={item.text} className={cn("organic-card rounded-xl p-4 font-handwriting text-xl font-bold shadow-md transition-transform motion-safe:hover:-translate-y-1", item.rotate, item.tone === "yellow" && "bg-[#f6c85f] text-[#102a5c]", item.tone === "coral" && "bg-[#f26b5b] text-white", item.tone === "blue" && "bg-[#e7f0ff] text-[#102a5c]", item.tone === "cream" && "bg-[#fff1df] text-[#102a5c]")}>{item.text}</div>
             ))}
           </div>
         </div>
@@ -202,7 +196,7 @@ function HowWeWork() {
         </div>
         <div className="mt-12 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {process.map(({ number, title, text, icon: Icon }, index) => (
-            <article key={number} className={cn("relative overflow-hidden rounded-[26px] p-6", index % 2 === 0 ? "bg-white text-[#102a5c]" : "bg-[#246bce] text-white")}>
+            <article key={number} className={cn("organic-card reveal-on-scroll relative overflow-hidden rounded-[26px] p-6", index % 2 === 0 ? "bg-white text-[#102a5c]" : "bg-[#246bce] text-white")}>
               <span className="absolute right-4 top-1 text-6xl font-black opacity-10">{number}</span>
               <div className={cn("flex h-11 w-11 items-center justify-center rounded-xl", index % 2 === 0 ? "bg-[#f6c85f]" : "bg-white/15")}><Icon className={cn("h-5 w-5", index % 2 === 0 ? "text-[#102a5c]" : "text-white")} /></div>
               <h3 className="mt-7 text-xl font-bold">{title}</h3>
@@ -220,7 +214,7 @@ function Stats() {
   return (
     <section className="bg-[#fff9f2] py-12 md:py-16">
       <div className="container">
-        <div ref={ref} className={cn("grid gap-5 rounded-[32px] bg-[#f6c85f] p-6 shadow-xl shadow-[#102a5c]/10 md:grid-cols-4 md:p-8 fade-in-up", isVisible && "visible")}>
+        <div ref={ref} className={cn("organic-stats-band grid gap-5 rounded-[32px] p-6 shadow-xl shadow-[#102a5c]/10 md:grid-cols-4 md:p-8 fade-in-up", isVisible && "visible")}>
           {[
             [Award, 30, "+", "años de experiencia"],
             [Building2, 50, "+", "organizaciones acompañadas"],

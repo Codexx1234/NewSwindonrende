@@ -1,0 +1,25 @@
+---
+import PublicLayout from "../layouts/PublicLayout.astro";
+import { AstroPublicApp } from "../../client/src/components/AstroPublicApp";
+
+const title = "Inglés para Empresas | NewSwindon";
+const description = "Programas de inglés para empresas: diagnóstico, reuniones, atención al cliente, presentaciones y propuestas a medida para equipos.";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  name: "NewSwindon English Academy - Inglés para Empresas",
+  url: "https://newswindon.com/empresas",
+  description,
+  email: "swindoncollege2@gmail.com",
+  telephone: "+54 9 11 3070-7350",
+  areaServed: "Buenos Aires, Argentina",
+  parentOrganization: {
+    "@type": "LanguageSchool",
+    name: "NewSwindon English Academy",
+  },
+};
+---
+
+<PublicLayout title={title} description={description} canonicalPath="/empresas" structuredData={structuredData}>
+  <AstroPublicApp page="empresas" initialPath={Astro.url.pathname} client:load />
+</PublicLayout>

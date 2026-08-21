@@ -1,0 +1,45 @@
+---
+import "../../client/src/index.css";
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  structuredData: Record<string, unknown>;
+}
+
+const { title, description, canonicalPath, structuredData } = Astro.props;
+const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toString();
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_AR" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="NewSwindon English Academy" />
+    <meta property="og:image" content={new URL("/og-newswindon.svg", Astro.site ?? Astro.url.origin).toString()} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NewSwindon English Academy: inglés que acompaña cada etapa" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL("/og-newswindon.svg", Astro.site ?? Astro.url.origin).toString()} />
+    <meta name="theme-color" content="#102a5c" />
+    <link rel="icon" href="/favicon.ico" />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

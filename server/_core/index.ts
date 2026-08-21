@@ -16,6 +16,7 @@ import { serveStatic, setupVite } from "./vite";
 import { runMigrations } from "../db";
 import { seedComplete } from "../seed-complete";
 import { sdk } from "./sdk";
+import { setupAstro } from "./astro";
 
 async function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -176,6 +177,7 @@ async function startServer() {
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {
+    await setupAstro(app);
     serveStatic(app);
   }
 
