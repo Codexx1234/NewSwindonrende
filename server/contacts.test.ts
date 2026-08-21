@@ -6,11 +6,15 @@ import type { TrpcContext } from "./_core/context";
 vi.mock("./db", () => ({
   createAuditLog: vi.fn().mockResolvedValue(undefined),
   updateContact: vi.fn().mockResolvedValue(undefined),
+  setSetting: vi.fn().mockResolvedValue(undefined),
+  setSettingsBulk: vi.fn().mockResolvedValue(undefined),
   getSetting: vi.fn().mockImplementation(async (key: string) => ({
     site_phone: "15 3070-7350",
     site_email: "swindoncollege2@gmail.com",
     site_address: "Carapachay, Buenos Aires, Argentina",
     site_hours: "Lunes a Viernes: 9:00 - 21:00",
+    site_latitude: "-34.5247",
+    site_longitude: "-58.5256",
     feature_chatbot: "true",
     admin_email: "admin@newswindon.com",
     google_admin_email: "gabinicogomez@gmail.com",
@@ -20,6 +24,8 @@ vi.mock("./db", () => ({
     { key: "site_email", value: "swindoncollege2@gmail.com" },
     { key: "site_address", value: "Carapachay, Buenos Aires, Argentina" },
     { key: "site_hours", value: "Lunes a Viernes: 9:00 - 21:00" },
+    { key: "site_latitude", value: "-34.5247" },
+    { key: "site_longitude", value: "-58.5256" },
     { key: "feature_chatbot", value: "true" },
     { key: "admin_email", value: "admin@newswindon.com" },
     { key: "google_admin_email", value: "gabinicogomez@gmail.com" },
@@ -282,6 +288,8 @@ describe("settings access control", () => {
     const result = await caller.settings.getAll();
 
     expect(result).toHaveProperty("site_phone");
+    expect(result).toHaveProperty("site_latitude", "-34.5247");
+    expect(result).toHaveProperty("site_longitude", "-58.5256");
     expect(result).toHaveProperty("feature_chatbot");
     expect(result).not.toHaveProperty("admin_email");
     expect(result).not.toHaveProperty("google_admin_email");
@@ -305,6 +313,15 @@ describe("settings access control", () => {
     const caller = appRouter.createCaller(createUserContext());
 
     await expect(caller.settings.getAllAdmin()).rejects.toThrow("Acceso denegado");
+  });
+
+  it("rejects coordinates outside geographic ranges", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+
+    await expect(caller.settings.setBulk([
+      { key: "site_latitude", value: "91" },
+      { key: "site_longitude", value: "-58.5256" },
+    ])).rejects.toThrow("latitud");
   });
 });
 
