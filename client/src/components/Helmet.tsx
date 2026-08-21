@@ -5,6 +5,7 @@ interface HelmetProps {
   description?: string;
   canonical?: string;
   image?: string;
+  structuredData?: Record<string, unknown>;
 }
 
 const SITE_URL = "https://newswindon.com";
@@ -21,7 +22,7 @@ function setMeta(attribute: "name" | "property", key: string, content: string) {
   meta.content = content;
 }
 
-export function Helmet({ title, description, canonical, image }: HelmetProps) {
+export function Helmet({ title, description, canonical, image, structuredData }: HelmetProps) {
   useEffect(() => {
     const pageTitle = title ? `${title} | NewSwindon` : document.title;
     const pageDescription = description ?? "Academia de inglés NewSwindon en Carapachay, Buenos Aires.";
@@ -48,7 +49,21 @@ export function Helmet({ title, description, canonical, image }: HelmetProps) {
       document.head.appendChild(canonicalLink);
     }
     canonicalLink.href = pageUrl;
-  }, [title, description, canonical, image]);
+
+    const schemaId = 'newswindon-structured-data';
+    let schemaScript = document.head.querySelector<HTMLScriptElement>(`script#${schemaId}`);
+    if (structuredData) {
+      if (!schemaScript) {
+        schemaScript = document.createElement('script');
+        schemaScript.id = schemaId;
+        schemaScript.type = 'application/ld+json';
+        document.head.appendChild(schemaScript);
+      }
+      schemaScript.textContent = JSON.stringify(structuredData);
+    } else {
+      schemaScript?.remove();
+    }
+  }, [title, description, canonical, image, structuredData]);
 
   return null;
 }

@@ -212,16 +212,9 @@ export const appRouter = router({
         });
 
         if (contact) {
-          // 1. Auto-reply al usuario con plantilla bonita
-          const confirmationResult = await sendContactConfirmation(
-            input.email,
-            input.fullName
-          );
-
-          // 2. Notificación al admin con plantilla completa
           const isEmpresa = input.contactType === "empresa";
-          
-          // Determinar email del administrador
+
+          // Determinar el email del administrador para la alerta y para las respuestas.
           let adminEmail = await db.getSetting('admin_email');
           if (!adminEmail) adminEmail = await db.getSetting('google_admin_email');
           if (!adminEmail) adminEmail = await db.getSetting('site_email');
@@ -232,13 +225,24 @@ export const appRouter = router({
             if (superAdmin?.email) adminEmail = superAdmin.email;
           }
 
-          const toEmail = adminEmail || 'admin@newswindon.com';
+          const toEmail =
+            adminEmail || ENV.initialAdminEmail || ENV.adminEmail || 'gabinicogomez@gmail.com';
+
+          // Confirmación al usuario: responder vuelve a la academia.
+          const confirmationResult = await sendContactConfirmation(
+            input.email,
+            input.fullName,
+            toEmail,
+            `contact-confirmation-${contact.id}`
+          );
 
           const adminNotificationResult = await sendAdminNotification(toEmail, {
+            id: contact.id,
             fullName: input.fullName,
             email: input.email,
             phone: input.phone,
             contactType: isEmpresa ? "empresa" : "individual",
+            contactTypeLabel: isEmpresa ? "Consulta empresarial" : "Consulta individual",
             companyName: input.companyName,
             employeeCount: input.employeeCount,
             age: input.age,
@@ -246,18 +250,28 @@ export const appRouter = router({
             courseInterest: input.courseInterest,
             message: input.message,
             source: input.source || "Sitio web",
+            idempotencyKey: `contact-admin-${contact.id}`,
           });
 
-          await db.updateContact(contact.id, {
-            emailSent: Boolean(confirmationResult && adminNotificationResult),
-          });
+          const emailSent = Boolean(confirmationResult && adminNotificationResult);
+          await db.updateContact(contact.id, { emailSent });
+          await db.trackMetric('contactSubmissions');
+
+          return {
+            success: true,
+            emailSent,
+            message: emailSent
+              ? "Recibimos tu consulta y te enviamos una confirmación por email. Te responderemos a la brevedad."
+              : "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
+            contact,
+          };
         }
 
-        await db.trackMetric('contactSubmissions');
-        return { 
-          success: true, 
-          message: "¡Gracias por contactarnos! Te enviamos un email de confirmación y te responderemos a la brevedad.",
-          contact 
+        return {
+          success: true,
+          emailSent: false,
+          message: "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
+          contact,
         };
       }),
 

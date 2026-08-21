@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -47,15 +47,22 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
   const finalWhatsappPhone = whatsappPhone.startsWith('54') ? whatsappPhone : `549${whatsappPhone}`;
 
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submissionMessage, setSubmissionMessage] = useState('');
+  const [emailSent, setEmailSent] = useState(false);
+  const hasTrackedFormFocus = useRef(false);
   const { ref, isVisible } = useScrollAnimation<HTMLFormElement>();
   const tracking = useTracking();
   const trackInteraction = trpc.metrics.trackWhatsAppClick.useMutation(); // Reusing for general interaction tracking
   
   const submitMutation = trpc.contacts.submit.useMutation({
-    onSuccess: () => {
+    onSuccess: (result) => {
       setIsSubmitted(true);
-      toast.success('¡Mensaje enviado!', {
-        description: 'Te contactaremos a la brevedad.',
+      setEmailSent(result.emailSent);
+      setSubmissionMessage(result.message);
+      toast.success('¡Consulta recibida!', {
+        description: result.emailSent
+          ? 'También te enviamos una confirmación por email.'
+          : 'Te responderemos a la brevedad.',
       });
     },
     onError: (error) => {
@@ -72,6 +79,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
     formState: { errors },
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
+    mode: 'onBlur',
   });
 
   const onSubmit = (data: ContactFormData) => {
@@ -89,9 +97,13 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           <CheckCircle className="w-8 h-8 text-green-600" />
         </div>
         <h3 className="text-2xl font-bold mb-2">¡Gracias por contactarnos!</h3>
-        <p className="text-muted-foreground mb-6">
-          Recibimos tu mensaje correctamente. Te enviaremos un email de confirmación 
-          y nos pondremos en contacto a la brevedad.
+        <p className="text-muted-foreground mb-6" role="status" aria-live="polite">
+          {submissionMessage || 'Recibimos tu mensaje correctamente. Nos pondremos en contacto a la brevedad.'}
+        </p>
+        <p className="text-sm text-muted-foreground mb-6">
+          {emailSent
+            ? 'Revisá tu bandeja de entrada. Si no lo encontrás, mirá también en spam o promociones.'
+            : 'Si necesitás una respuesta más rápida, también podés escribirnos por WhatsApp.'}
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button asChild className="bg-[#25D366] hover:bg-[#128C7E] text-white">
@@ -115,7 +127,12 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
     <form
       ref={ref}
       onSubmit={handleSubmit(onSubmit)}
-      onFocus={() => trackInteraction.mutate()}
+      onFocus={() => {
+        if (!hasTrackedFormFocus.current) {
+          hasTrackedFormFocus.current = true;
+          trackInteraction.mutate();
+        }
+      }}
       aria-labelledby="contact-form-title"
       className={cn(
         'bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up',
@@ -148,6 +165,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
             placeholder="Tu nombre"
             aria-invalid={errors.fullName ? 'true' : 'false'}
             aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+            autoComplete="name"
             {...register('fullName')}
             className={cn('input-focus', errors.fullName && 'border-destructive')}
           />
@@ -164,6 +182,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
             placeholder="tu@email.com"
             aria-invalid={errors.email ? 'true' : 'false'}
             aria-describedby={errors.email ? 'email-error' : undefined}
+            autoComplete="email"
             {...register('email')}
             className={cn('input-focus', errors.email && 'border-destructive')}
           />
@@ -178,6 +197,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
             id="phone"
             type="tel"
             placeholder="Tu teléfono"
+            autoComplete="tel"
             {...register('phone')}
             className="input-focus"
           />
@@ -198,7 +218,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         {contactType === 'empresa' && (
           <div className="space-y-2">
             <Label htmlFor="employeeCount">Cantidad de empleados a capacitar</Label>
-            <Select onValueChange={(value) => setValue('employeeCount', value)}>
+            <Select onValueChange={(value) => setValue('employeeCount', value, { shouldDirty: true, shouldValidate: true })}>
               <SelectTrigger id="employeeCount" aria-label="Cantidad de empleados a capacitar" className="input-focus">
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
@@ -215,7 +235,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         {contactType === 'individual' && (
           <div className="space-y-2">
             <Label htmlFor="age">Edad del estudiante</Label>
-            <Select onValueChange={(value) => setValue('age', value)}>
+            <Select onValueChange={(value) => setValue('age', value, { shouldDirty: true, shouldValidate: true })}>
               <SelectTrigger id="age" aria-label="Edad del estudiante" className="input-focus">
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
@@ -232,7 +252,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
 
         <div className="space-y-2">
           <Label htmlFor="currentLevel">Nivel actual de inglés</Label>
-          <Select onValueChange={(value) => setValue('currentLevel', value)}>
+          <Select onValueChange={(value) => setValue('currentLevel', value, { shouldDirty: true, shouldValidate: true })}>
             <SelectTrigger id="currentLevel" aria-label="Nivel actual de inglés" className="input-focus">
               <SelectValue placeholder="Seleccioná tu nivel" />
             </SelectTrigger>
@@ -247,7 +267,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
 
         <div className="space-y-2">
           <Label htmlFor="courseInterest">¿Qué te interesa?</Label>
-          <Select onValueChange={(value) => setValue('courseInterest', value)}>
+          <Select onValueChange={(value) => setValue('courseInterest', value, { shouldDirty: true, shouldValidate: true })}>
             <SelectTrigger id="courseInterest" aria-label="Interés principal" className="input-focus">
               <SelectValue placeholder="Seleccioná una opción" />
             </SelectTrigger>
@@ -299,14 +319,13 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         ) : (
           <>
             <Send className="w-4 h-4 mr-2" />
-            Enviar mensaje
+            {contactType === 'empresa' ? 'Solicitar propuesta' : 'Solicitar asesoramiento'}
           </>
         )}
       </Button>
 
       <p className="text-xs text-center text-muted-foreground">
-        Al enviar este formulario, aceptás que nos pongamos en contacto con vos 
-        para brindarte información sobre nuestros cursos.
+        Usaremos tus datos únicamente para responder esta consulta y orientarte sobre nuestros cursos.
       </p>
     </form>
   );

@@ -245,6 +245,10 @@ function HeroSection() {
               Desde los primeros pasos hasta exámenes internacionales o programas para
               empresas, ordenamos el aprendizaje para que avanzar sea concreto y sostenible.
             </p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-200 md:text-base">
+              <span className="font-semibold text-amber-200">Orientación inicial:</span>{' '}
+              te ayudamos a elegir el programa según tu etapa, nivel y objetivo.
+            </p>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Button
@@ -751,6 +755,22 @@ export default function Home() {
       <Helmet
         title="Academia de Inglés en Carapachay"
         description="Aprendé inglés en NewSwindon, academia de Carapachay con grupos reducidos, clases para todas las edades y preparación para exámenes Cambridge."
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'LanguageSchool',
+          name: 'NewSwindon English Academy',
+          url: 'https://newswindon.com',
+          description: 'Academia de inglés en Carapachay con programas para todas las edades, exámenes internacionales y empresas.',
+          email: 'swindoncollege2@gmail.com',
+          telephone: '+54 9 11 3070-7350',
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: 'Carapachay',
+            addressRegion: 'Buenos Aires',
+            addressCountry: 'AR',
+          },
+          areaServed: 'Carapachay, Buenos Aires, Argentina',
+        }}
       />
       <HeroSection />
       <StatsBand />
