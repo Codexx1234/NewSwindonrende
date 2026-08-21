@@ -67,7 +67,9 @@ async function startServer() {
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "https:", "blob:"],
-        scriptSrc: ["'self'"],
+        // Astro SSR emits small inline bootstrap scripts for React island hydration.
+        // Keep external scripts blocked while allowing those trusted same-origin bootstraps.
+        scriptSrc: ["'self'", "'unsafe-inline'"],
         connectSrc: ["'self'"],
         frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
         frameAncestors: ["'none'"],

@@ -163,10 +163,10 @@ test.describe("NewSwindon - Empresas Page", () => {
   });
 
   test("should display the configured location map beside the contact information", async ({ page }) => {
-    await page.goto("/empresas#contacto", { waitUntil: "domcontentloaded" });
+    await page.goto("/empresas#contacto-empresas", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("domcontentloaded");
 
-    const contactSection = page.locator("#contacto");
+    const contactSection = page.locator("#contacto-empresas");
     const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
     await expect(contactSection.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
     await expect(map).toHaveAttribute("src", /google\.com\/maps\?q=/);
