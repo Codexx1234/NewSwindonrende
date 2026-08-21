@@ -24,6 +24,7 @@ import { GallerySection } from "@/components/GallerySection";
 import { motion } from "framer-motion";
 import { Helmet } from "@/components/Helmet";
 import { WaveDivider } from "@/components/WaveDivider";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 
 const heroImage =
   "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=80";
@@ -212,9 +213,12 @@ function HeroSection() {
   return (
     <section id="inicio" className="relative overflow-hidden border-b border-white/10 bg-[#0f2438]">
       <div className="absolute inset-0">
-        <img
+        <ResponsiveImage
           src={heroImage}
           alt="Estudiantes en una clase colaborativa"
+          width={1400}
+          height={900}
+          sizes="100vw"
           className="h-full w-full object-cover object-center"
           loading="eager"
           fetchPriority="high"
@@ -292,9 +296,12 @@ function HeroSection() {
           >
             <div className="relative z-10">
               <div className="polaroid-frame mb-4 mx-auto w-full max-w-[280px]">
-                <img
+                <ResponsiveImage
                   src={bgImage3}
                   alt="Clase de inglés con trabajo guiado"
+                  width={1200}
+                  height={800}
+                  sizes="(min-width: 768px) 280px, 100vw"
                   className="h-36 w-full object-cover object-center"
                   loading="lazy"
                   decoding="async"
@@ -447,9 +454,12 @@ function AcademicStorySection() {
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-center">
           <div className={cn("slide-in-left", isVisible && "visible")}>
             <div className="polaroid-frame relative rotate-[-3deg] z-10 mx-auto max-w-[500px]">
-              <img
+              <ResponsiveImage
                 src={bgImage4}
                 alt="Clase de inglés con trabajo en grupo"
+                width={1200}
+                height={800}
+                sizes="(min-width: 768px) 500px, 100vw"
                 className="h-[300px] md:h-[400px] w-full object-cover object-center"
                 loading="lazy"
                 decoding="async"
@@ -618,9 +628,12 @@ function EmpresasCTA() {
     <section id="empresas" className="page-band relative overflow-hidden bg-[#9f5427] py-12 md:py-20">
       <WaveDivider position="top" color="#ffffff" />
       <div className="absolute inset-0 opacity-20 mix-blend-overlay pointer-events-none">
-        <img
+        <ResponsiveImage
           src={companyImage}
           alt=""
+          width={1200}
+          height={800}
+          sizes="100vw"
           className="h-full w-full object-cover object-center grayscale"
           loading="lazy"
           decoding="async"
@@ -677,9 +690,12 @@ function EmpresasCTA() {
             </div>
 
             <div className="overflow-hidden rounded-[22px] border border-white/12">
-              <img
+              <ResponsiveImage
                 src={companyImage}
                 alt="Capacitación de inglés para equipos profesionales"
+                width={1200}
+                height={800}
+                sizes="(min-width: 1024px) 300px, 100vw"
                 className="h-full min-h-[210px] w-full object-cover object-center"
                 loading="lazy"
                 decoding="async"

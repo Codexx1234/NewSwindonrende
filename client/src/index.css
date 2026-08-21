@@ -166,9 +166,12 @@
 
   html {
     @apply scroll-smooth;
+    overflow-x: clip;
   }
 
   body {
+    overflow-x: clip;
+
     @apply bg-background text-foreground font-sans antialiased;
     background-image:
       radial-gradient(circle at top left, rgba(159, 84, 39, 0.1), transparent 28%),
@@ -800,6 +803,10 @@ button:hover,
 }
 
 @media (max-width: 640px) {
+  .whatsapp-tooltip {
+    display: none;
+  }
+
   .chatbot-container {
     width: calc(100vw - 32px);
     height: min(580px, calc(100dvh - 112px));

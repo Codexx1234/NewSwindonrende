@@ -25,6 +25,7 @@ import { WaveDivider } from "@/components/WaveDivider";
 import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { ResponsiveImage } from "@/components/ResponsiveImage";
 
 const images = {
   hero: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=82",
@@ -55,11 +56,12 @@ const process = [
 
 function ImageFrame({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
   return (
-    <img
+    <ResponsiveImage
       src={src}
       alt={alt}
       width={900}
       height={650}
+      sizes="(min-width: 1024px) 50vw, 100vw"
       loading="lazy"
       decoding="async"
       className={cn("h-full w-full object-cover", className)}
@@ -103,14 +105,15 @@ function Hero() {
           </div>
         </motion.div>
 
-        <div className="relative min-h-[360px] lg:min-h-[470px]">
+        <div className="relative min-w-0 min-h-[360px] lg:min-h-[470px]">
           <div aria-hidden="true" className="absolute -inset-4 rotate-3 rounded-[42%_58%_56%_44%/46%_42%_58%_54%] bg-[#f6c85f]" />
           <div className="relative h-[360px] overflow-hidden rounded-[48%_52%_42%_58%/38%_45%_55%_62%] border-[10px] border-white/90 shadow-2xl shadow-[#071a38]/40 lg:h-[470px]">
-            <img
+            <ResponsiveImage
               src={images.hero}
               alt="Equipo profesional colaborando en una reunión"
               width={1200}
               height={900}
+              sizes="(min-width: 1024px) 50vw, 100vw"
               loading="eager"
               fetchPriority="high"
               decoding="async"
@@ -132,7 +135,7 @@ function Hero() {
 
 function Outcomes() {
   return (
-    <section className="relative bg-[#fff9f2] py-16 md:py-24">
+    <section className="relative overflow-hidden bg-[#fff9f2] py-16 md:py-24">
       <div aria-hidden="true" className="absolute right-[-4rem] top-12 h-48 w-48 rounded-full bg-[#f26b5b]/10 blur-3xl" />
       <div className="container relative">
         <div className="max-w-3xl">
@@ -171,7 +174,7 @@ function UseCases() {
             <p className="text-2xl font-extrabold">100%</p><p className="text-sm font-semibold">a medida</p>
           </div>
         </div>
-        <div>
+        <div className="min-w-0">
           <span className="section-kicker bg-[#102a5c] text-white">Uso real, práctica real</span>
           <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">Del “entiendo” al “me animo a decirlo”.</h2>
           <p className="mt-5 text-lg leading-8 text-slate-600">La clase se construye alrededor de lo que el equipo necesita resolver. No usamos una grilla genérica: elegimos escenas, vocabulario y objetivos que tengan sentido para cada organización.</p>
@@ -255,7 +258,7 @@ function ContactSection() {
             <div className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm"><CalendarClock className="h-5 w-5 text-[#246bce]" /><span className="font-semibold text-[#102a5c]">{displayHours}</span></div>
           </div>
         </div>
-        <div className="relative">
+        <div className="relative min-w-0">
           <div aria-hidden="true" className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-[#f6c85f]" />
           <div className="relative rounded-[30px] bg-white p-2 shadow-2xl shadow-[#102a5c]/10 md:p-3"><ContactForm contactType="empresa" /></div>
         </div>

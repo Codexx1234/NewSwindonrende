@@ -134,6 +134,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         }
       }}
       aria-labelledby="contact-form-title"
+      aria-busy={submitMutation.isPending}
       className={cn(
         'bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up',
         isVisible && 'visible'
@@ -314,6 +315,7 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         size="lg"
         className="w-full btn-shine"
         disabled={submitMutation.isPending}
+        aria-busy={submitMutation.isPending}
       >
         {submitMutation.isPending ? (
           <>

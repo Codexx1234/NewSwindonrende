@@ -2,7 +2,7 @@ export function WaveDivider({ position = "bottom", color = "var(--background)" }
   return (
     <div className={`absolute left-0 w-full overflow-hidden leading-0 ${position === "top" ? "top-0 rotate-180" : "bottom-0"} z-10`}>
       <svg
-        className="relative block w-[calc(100%+1.3px)] h-[40px] md:h-[60px]"
+        className="relative block h-[40px] w-full md:h-[60px]"
         data-name="Layer 1"
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 1200 120"
