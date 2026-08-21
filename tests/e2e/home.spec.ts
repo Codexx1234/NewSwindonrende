@@ -180,7 +180,7 @@ test.describe("NewSwindon - Admin mobile entry", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/admin/login");
 
-    await expect(page.getByRole("heading", { name: "NewSwindon" })).toBeVisible();
+    await expect(page.getByText("Panel de Administración", { exact: true })).toBeVisible();
     await expect(page.locator('input[id="email"]')).toBeVisible();
     await expect(page.locator('input[id="password"]')).toBeVisible();
 
