@@ -22,7 +22,6 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      security-events: write
       actions: read
     steps:
       - name: Checkout repository
@@ -38,3 +37,13 @@ jobs:
         uses: github/codeql-action/analyze@d6317709a54fd87078d323eeb0e48ec331c8e621 # v3
         with:
           category: /language:javascript-typescript
+          output: ./codeql-results
+          upload: false
+
+      - name: Preserve CodeQL SARIF results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: codeql-sarif
+          path: codeql-results
+          if-no-files-found: warn
