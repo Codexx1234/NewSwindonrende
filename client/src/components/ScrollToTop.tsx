@@ -9,7 +9,7 @@ export function ScrollToTop() {
     <button
       onClick={scrollToTop}
       className={cn(
-        "fixed bottom-[7.5rem] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 invisible shadow-lg transition-all duration-300 hover:scale-110 md:bottom-6 md:right-6",
+        "fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground opacity-0 invisible shadow-lg transition-all duration-300 hover:scale-110 md:bottom-6 md:right-6",
         isVisible && "opacity-100 visible"
       )}
       aria-label="Volver arriba"

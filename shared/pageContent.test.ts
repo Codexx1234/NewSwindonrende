@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   createContentVisibilityLookup,
+  imageStyle,
+  PAGE_COMPONENT_SEEDS,
   sanitizePageComponentProperties,
   safeCssColor,
+  sectionStyle,
 } from "./pageContent";
 
 describe("page content safety contract", () => {
@@ -74,5 +77,23 @@ describe("page content safety contract", () => {
 
     expect(visibility.get("visible")).toBe(true);
     expect(visibility.get("hidden")).toBe(false);
+  });
+
+  it("keeps the editable catalog unique and styles allowlisted", () => {
+    const ids = PAGE_COMPONENT_SEEDS.map(
+      seed => `${seed.pageSlug}:${seed.componentId}`
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(
+      sectionStyle({ backgroundColor: "rgb(1, 2, 3)", paddingTop: 400 })
+    ).toBe("background-color:rgb(1, 2, 3);padding-top:240px");
+    expect(
+      imageStyle({
+        imageUrl: "javascript:bad",
+        objectFit: "contain",
+        width: 70,
+        height: 900,
+      })
+    ).toBe("object-fit:contain;width:70%;height:900px");
   });
 });

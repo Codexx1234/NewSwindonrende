@@ -76,13 +76,13 @@
   padding: 5.5rem 0;
 }
 
-.organic-section-warm { background: var(--organic-paper); }
+.organic-section-warm { background: #fbf8f1; }
 .organic-section-paper { background: #fffdf9; }
-.organic-section-lilac { background: var(--organic-lilac); }
-.organic-section-cream { background: var(--organic-cream); }
-.organic-section-navy { background: var(--organic-navy-deep); }
-.organic-section-contact { background: linear-gradient(180deg, #fffdf9 0%, #effaff 100%); }
-.organic-section-cta { background: var(--organic-paper); }
+.organic-section-lilac { background: linear-gradient(180deg, var(--organic-lilac) 0%, #fffdf9 100%); }
+.organic-section-cream { background: linear-gradient(180deg, var(--organic-cream) 0%, #fffdf9 100%); }
+.organic-section-navy { background: linear-gradient(180deg, #102a43 0%, #163d59 100%); }
+.organic-section-contact { background: #f5fbfb; }
+.organic-section-cta { background: #fbf8f1; }
 
 .organic-section-heading h2,
 .organic-section-contact h2,

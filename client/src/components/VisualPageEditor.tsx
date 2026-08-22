@@ -4,16 +4,12 @@ import {
   ArrowUp,
   ExternalLink,
   History,
-  Image as ImageIcon,
   Info,
   Layers3,
   Loader2,
-  Monitor,
-  Pencil,
   Plus,
   RotateCcw,
   Save,
-  Smartphone,
   Trash2,
   WandSparkles,
 } from "lucide-react";
@@ -39,6 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import ConfirmActionDialog from "@/components/ConfirmActionDialog";
+import LivePagePreview from "@/components/LivePagePreview";
 import type {
   PageComponentProperties,
   PageComponentType,
@@ -112,130 +109,6 @@ function textTag(value: unknown): "p" | "h1" | "h2" | "h3" | "span" {
   return value === "h1" || value === "h2" || value === "h3" || value === "span"
     ? value
     : "p";
-}
-
-function previewTextStyle(
-  properties: PageComponentProperties
-): React.CSSProperties {
-  const style: React.CSSProperties = {};
-  const color = asText(properties.color);
-  if (/^#[0-9a-f]{3,8}$/i.test(color)) style.color = color;
-  const fontSize = asNumber(properties.fontSize);
-  if (fontSize > 0) style.fontSize = `${Math.min(Math.max(fontSize, 8), 96)}px`;
-  const lineHeight = asNumber(properties.lineHeight);
-  if (lineHeight > 0) style.lineHeight = Math.min(Math.max(lineHeight, 1), 2.4);
-  if (properties.align === "center" || properties.align === "right")
-    style.textAlign = properties.align;
-  const weightMap: Record<string, number> = {
-    normal: 400,
-    medium: 500,
-    semibold: 600,
-    bold: 700,
-    black: 900,
-  };
-  const fontWeight = weightMap[asText(properties.fontWeight)];
-  if (fontWeight) style.fontWeight = fontWeight;
-  return style;
-}
-
-function PreviewComponent({
-  row,
-  properties,
-  selected,
-  onSelect,
-}: {
-  row: EditorRow;
-  properties: PageComponentProperties;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const type = asComponentType(row.componentType);
-  const hidden = row.isDeleted || !row.isVisible;
-  const wrapperClass = `group relative rounded-2xl border p-3 transition-shadow ${
-    selected
-      ? "border-[#246bce] bg-[#eef5ff] shadow-[0_0_0_3px_rgba(36,107,206,0.14)]"
-      : "border-slate-200 bg-white hover:border-[#8ab4ee] hover:shadow-sm"
-  } ${hidden ? "opacity-55" : ""}`;
-
-  return (
-    <button
-      type="button"
-      className={wrapperClass}
-      onClick={onSelect}
-      aria-label={`Editar ${row.label}`}
-    >
-      <span className="mb-2 flex items-center justify-between gap-2 text-left text-[0.68rem] font-bold uppercase tracking-[0.12em] text-slate-500">
-        <span>
-          {row.section} · {TYPE_LABELS[type]}
-        </span>
-        <Pencil
-          className="h-3.5 w-3.5 text-[#246bce] opacity-0 transition-opacity group-hover:opacity-100"
-          aria-hidden="true"
-        />
-      </span>
-      {type === "text" &&
-        (() => {
-          const Tag = textTag(properties.tag);
-          return (
-            <Tag
-              className="block text-left text-slate-900"
-              style={previewTextStyle(properties)}
-            >
-              {asText(properties.text, row.label)}
-            </Tag>
-          );
-        })()}
-      {type === "image" && (
-        <div className="overflow-hidden rounded-xl bg-slate-100">
-          {asText(properties.imageUrl) ? (
-            <img
-              src={asText(properties.imageUrl)}
-              alt={asText(properties.imageAlt, row.label)}
-              className="max-h-48 w-full object-cover"
-              style={{
-                objectFit:
-                  properties.objectFit === "contain" ? "contain" : "cover",
-              }}
-              loading="lazy"
-            />
-          ) : (
-            <div className="flex h-28 items-center justify-center text-slate-400">
-              <ImageIcon className="h-8 w-8" aria-hidden="true" />
-            </div>
-          )}
-        </div>
-      )}
-      {type === "button" && (
-        <span className="inline-flex rounded-full bg-[#ef6f61] px-4 py-2 text-sm font-bold text-white">
-          {asText(properties.label, row.label)}{" "}
-          <span className="ml-2" aria-hidden="true">
-            →
-          </span>
-        </span>
-      )}
-      {type === "section" && (
-        <div
-          className="flex min-h-20 items-center rounded-xl border border-dashed border-slate-300 px-4 text-sm text-slate-500"
-          style={{
-            backgroundColor: /^#[0-9a-f]{3,8}$/i.test(
-              asText(properties.backgroundColor)
-            )
-              ? asText(properties.backgroundColor)
-              : undefined,
-            paddingTop: `${asNumber(properties.paddingTop)}px`,
-            paddingBottom: `${asNumber(properties.paddingBottom)}px`,
-          }}
-        >
-          Contenedor de sección · estilo seguro
-        </div>
-      )}
-      {hidden && (
-        <span className="absolute right-3 top-9 rounded-full bg-slate-200 px-2 py-0.5 text-[0.65rem] font-semibold text-slate-600">
-          Oculto
-        </span>
-      )}
-    </button>
-  );
 }
 
 function PropertyEditor({
@@ -725,9 +598,9 @@ export default function VisualPageEditor({
             Editar páginas públicas
           </h1>
           <p className="mt-1 max-w-2xl text-muted-foreground">
-            Seleccioná un componente, ajustá su contenido y publicá cuando hayas
-            revisado el resultado. Los cambios se guardan como borrador hasta
-            que los confirmes.
+            Seleccioná un elemento de la landing real, editá su contenido y mirá
+            los cambios mientras escribís. El resultado se guarda como borrador
+            hasta que lo confirmes con “Publicar página”.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -858,40 +731,15 @@ export default function VisualPageEditor({
           </CardContent>
         </Card>
 
-        <Card className="min-w-0 overflow-hidden border-[#cbd9e8] bg-[#f4f8fd]">
-          <CardHeader className="flex-row items-center justify-between border-b bg-white pb-4">
-            <div>
-              <CardTitle className="text-base">Canvas visual</CardTitle>
-              <CardDescription>
-                Vista segura del borrador actual
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-1 rounded-lg border bg-slate-50 p-1 text-slate-500">
-              <Monitor className="h-4 w-4" aria-hidden="true" />
-              <Smartphone className="h-4 w-4" aria-hidden="true" />
-            </div>
-          </CardHeader>
-          <CardContent className="min-h-[26rem] space-y-3 overflow-y-auto p-4 sm:p-6">
-            {visibleRows.map(row => (
-              <PreviewComponent
-                key={row.componentId}
-                row={row}
-                properties={
-                  row.componentId === selectedId
-                    ? selectedProperties
-                    : asProperties(row.properties)
-                }
-                selected={row.componentId === selectedId}
-                onSelect={() => selectComponent(row.componentId)}
-              />
-            ))}
-            <div className="rounded-xl border border-dashed border-[#8ab4ee] bg-[#eef5ff] p-4 text-center text-xs text-[#246bce]">
-              <Plus className="mx-auto mb-1 h-4 w-4" aria-hidden="true" />
-              Los componentes nuevos se habilitan desde el catálogo controlado
-              del producto.
-            </div>
-          </CardContent>
-        </Card>
+        <LivePagePreview
+          pageSlug={pageSlug}
+          rows={visibleRows}
+          selectedId={selectedId}
+          selectedProperties={selectedProperties}
+          selectedVisible={draftVisible}
+          dirty={dirty}
+          onSelect={selectComponent}
+        />
 
         <Card className="min-w-0 overflow-hidden">
           <CardHeader className="border-b bg-slate-50 pb-4">
@@ -926,7 +774,8 @@ export default function VisualPageEditor({
                       Visible en el borrador
                     </Label>
                     <p className="text-xs text-slate-500">
-                      Requiere publicar para verse en la landing.
+                      Se actualiza en la preview al instante; requiere publicar
+                      para verse en producción.
                     </p>
                   </div>
                   <Switch
@@ -1062,10 +911,11 @@ export default function VisualPageEditor({
             aria-hidden="true"
           />
           <p>
-            <strong className="text-[#102a5c]">Flujo recomendado:</strong>{" "}
-            guardar borrador, revisar la vista publicada en otra pestaña y
-            publicar solo cuando todo esté listo. El servidor valida campos,
-            URLs y estilos; no se admite HTML, JavaScript ni CSS arbitrario.
+            <strong className="text-[#102a5c]">Flujo recomendado:</strong> editá
+            sobre la landing real, guardá el borrador cuando te convenza el
+            resultado y publicá solo cuando todo esté listo. El servidor valida
+            campos, URLs y estilos; no se admite HTML, JavaScript ni CSS
+            arbitrario.
           </p>
         </CardContent>
       </Card>

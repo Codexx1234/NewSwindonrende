@@ -146,6 +146,27 @@ async function startServer() {
     })
   );
 
+  // El preview del editor necesita un iframe same-origin, pero solo en el modo
+  // explícito de edición. Las páginas públicas normales siguen sin poder
+  // embeberse para conservar la protección anti-clickjacking de Helmet.
+  app.use((req, res, next) => {
+    if (
+      req.method === "GET" &&
+      ["/", "/empresas"].includes(req.path) &&
+      req.query.editor_preview === "1"
+    ) {
+      const policy = res.getHeader("Content-Security-Policy");
+      if (typeof policy === "string") {
+        res.setHeader(
+          "Content-Security-Policy",
+          policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+        );
+      }
+      res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    }
+    next();
+  });
+
   // Compresión negociada: Node/Express prioriza Brotli (`br`) y usa gzip como fallback.
   app.use(compression({ threshold: 1024 }));
 

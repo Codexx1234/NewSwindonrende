@@ -11,6 +11,7 @@ interface Props {
 }
 
 const { title, description, canonicalPath, structuredData, preloadImage } = Astro.props;
+const editorPreview = Astro.url.searchParams.get("editor_preview") === "1";
 const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toString();
 ---
 
@@ -49,7 +50,96 @@ const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toStrin
     <link rel="icon" href="/favicon.ico" />
     <SchemaOrg schema={structuredData} />
   </head>
-  <body>
+  <body data-editor-preview={editorPreview ? "true" : undefined}>
     <slot />
+    {editorPreview && <>
+      <style is:inline>
+        [data-editor-preview="true"] [data-editor-id] { cursor: pointer; transition: outline-color 120ms ease, box-shadow 120ms ease; }
+        [data-editor-preview="true"] [data-editor-id].editor-preview-selected { outline: 3px solid #246bce; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(36,107,206,.16); }
+      </style>
+      <script is:inline>
+        (() => {
+          const allowedColor = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%+\-]+\)|hsla?\([\d\s.,%+\-]+\))$/i;
+          const allowedImage = /^(https?:\/\/|\/)(?!\/)/i;
+          const allowedHref = /^(#|\/)(?!\/)|^https?:\/\/|^mailto:|^tel:/i;
+          const limit = (value, max) => typeof value === "string" ? value.slice(0, max) : "";
+          const number = (value, min, max) => typeof value === "number" && Number.isFinite(value) ? Math.min(Math.max(value, min), max) : undefined;
+          const clearSelection = () => document.querySelectorAll(".editor-preview-selected").forEach(node => node.classList.remove("editor-preview-selected"));
+          const markSelected = id => {
+            clearSelection();
+            const node = document.querySelector('[data-editor-id="' + CSS.escape(id) + '"]');
+            if (node) node.classList.add("editor-preview-selected");
+          };
+          const apply = row => {
+            if (!row || typeof row.componentId !== "string") return;
+            const node = document.querySelector('[data-editor-id="' + CSS.escape(row.componentId) + '"]');
+            if (!node) return;
+            const props = row.properties && typeof row.properties === "object" ? row.properties : {};
+            if (node.dataset.editorBaselineStyle === undefined) {
+              node.dataset.editorBaselineStyle = node.getAttribute("style") || "";
+            }
+            node.setAttribute("style", node.dataset.editorBaselineStyle);
+            node.toggleAttribute("hidden", row.isVisible === false);
+            if (node instanceof HTMLImageElement) {
+              if (node.dataset.editorBaselineSrc === undefined) node.dataset.editorBaselineSrc = node.getAttribute("src") || "";
+              if (node.dataset.editorBaselineAlt === undefined) node.dataset.editorBaselineAlt = node.getAttribute("alt") || "";
+              const src = limit(props.imageUrl, 2000);
+              const alt = limit(props.imageAlt, 240);
+              node.src = src && allowedImage.test(src) ? src : node.dataset.editorBaselineSrc;
+              node.alt = alt || node.dataset.editorBaselineAlt;
+              if (props.objectFit === "contain" || props.objectFit === "cover") node.style.objectFit = props.objectFit;
+              const width = number(props.width, 10, 100);
+              if (width !== undefined) node.style.width = width + "%";
+              return;
+            }
+            if (node instanceof HTMLAnchorElement && typeof props.label === "string") {
+              if (node.dataset.editorBaselineHref === undefined) node.dataset.editorBaselineHref = node.getAttribute("href") || "";
+              const variants = ["coral", "pink", "light", "outline"];
+              variants.forEach(variant => node.classList.remove("organic-button-" + variant));
+              if (variants.includes(props.variant)) node.classList.add("organic-button-" + props.variant);
+              const label = limit(props.label, 120);
+              const arrow = node.querySelector('span[aria-hidden="true"]');
+              node.textContent = label;
+              if (arrow) { arrow.textContent = " →"; node.appendChild(arrow); }
+              const href = limit(props.href, 2000);
+              node.setAttribute("href", href && allowedHref.test(href) ? href : node.dataset.editorBaselineHref);
+            } else if (typeof props.text === "string") {
+              node.textContent = limit(props.text, 4000);
+            }
+            if (allowedColor.test(props.color)) node.style.color = props.color;
+            if (allowedColor.test(props.backgroundColor)) node.style.backgroundColor = props.backgroundColor;
+            const fontSize = number(props.fontSize, 8, 96);
+            if (fontSize !== undefined) node.style.fontSize = fontSize + "px";
+            const lineHeight = number(props.lineHeight, 1, 2.4);
+            if (lineHeight !== undefined) node.style.lineHeight = String(lineHeight);
+            if (["left", "center", "right"].includes(props.align)) node.style.textAlign = props.align;
+            if (["normal", "medium", "semibold", "bold", "black"].includes(props.fontWeight)) node.style.fontWeight = props.fontWeight === "black" ? "900" : props.fontWeight;
+            const top = number(props.paddingTop, 0, 240);
+            const bottom = number(props.paddingBottom, 0, 240);
+            const radius = number(props.radius, 0, 96);
+            if (top !== undefined) node.style.paddingTop = top + "px";
+            if (bottom !== undefined) node.style.paddingBottom = bottom + "px";
+            if (radius !== undefined) node.style.borderRadius = radius + "px";
+          };
+          window.addEventListener("message", event => {
+            if (event.origin !== window.location.origin || event.source !== window.parent) return;
+            const data = event.data;
+            if (!data || data.type !== "newswindon-editor-preview" || !Array.isArray(data.rows)) return;
+            document.querySelectorAll("[data-editor-id]").forEach(node => node.removeAttribute("hidden"));
+            data.rows.slice(0, 200).forEach(apply);
+            if (typeof data.selectedId === "string") markSelected(data.selectedId);
+          });
+          document.addEventListener("click", event => {
+            const target = event.target instanceof Element ? event.target.closest("[data-editor-id]") : null;
+            const id = target && target.getAttribute("data-editor-id");
+            if (!id) return;
+            event.preventDefault();
+            event.stopPropagation();
+            window.parent.postMessage({ type: "newswindon-editor-select", componentId: id }, window.location.origin);
+          }, true);
+          window.parent.postMessage({ type: "newswindon-editor-ready" }, window.location.origin);
+        })();
+      </script>
+    </>}
   </body>
 </html>

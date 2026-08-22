@@ -402,3 +402,69 @@ test.describe("NewSwindon - Performance", () => {
     expect(filteredErrors.length).toBe(0);
   });
 });
+
+test.describe("NewSwindon - Live editor preview bridge", () => {
+  test("should update the real landing preview while editing", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "commit" });
+
+    const result = await page.evaluate(async () => {
+      const iframe = document.createElement("iframe");
+      iframe.src = "/?editor_preview=1";
+      iframe.title = "Editor preview test";
+      iframe.style.cssText =
+        "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none";
+      document.body.appendChild(iframe);
+      await new Promise<void>(resolve =>
+        iframe.addEventListener("load", () => resolve(), { once: true })
+      );
+
+      const selected = new Promise<string | null>(resolve => {
+        const handler = (event: MessageEvent) => {
+          if (event.data?.type === "newswindon-editor-select") {
+            window.removeEventListener("message", handler);
+            resolve(event.data.componentId ?? null);
+          }
+        };
+        window.addEventListener("message", handler);
+        iframe.contentDocument
+          ?.querySelector('[data-editor-id="home.hero.title"]')
+          ?.dispatchEvent(
+            new MouseEvent("click", { bubbles: true, cancelable: true })
+          );
+        window.setTimeout(() => {
+          window.removeEventListener("message", handler);
+          resolve(null);
+        }, 1000);
+      });
+
+      iframe.contentWindow?.postMessage(
+        {
+          type: "newswindon-editor-preview",
+          selectedId: "home.hero.title",
+          rows: [
+            {
+              componentId: "home.hero.title",
+              isVisible: true,
+              properties: { text: "Título actualizado en vivo" },
+            },
+          ],
+        },
+        window.location.origin
+      );
+      await new Promise(resolve => window.setTimeout(resolve, 100));
+
+      return {
+        title:
+          iframe.contentDocument
+            ?.querySelector('[data-editor-id="home.hero.title"]')
+            ?.textContent?.trim() ?? "",
+        selected: await selected,
+      };
+    });
+
+    expect(result.title).toBe("Título actualizado en vivo");
+    expect(result.selected).toBe("home.hero.title");
+  });
+});

@@ -66,7 +66,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative mt-8 overflow-hidden bg-[#0c1f31] text-[var(--text-on-dark)]">
+    <footer className="relative overflow-hidden bg-[#0c1f31] text-[var(--text-on-dark)]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(189,116,69,0.16),transparent_28%),radial-gradient(circle_at_bottom_left,rgba(141,183,219,0.12),transparent_32%),linear-gradient(180deg,rgba(9,20,31,0.22),rgba(9,20,31,0.08))]" />
         <div className="absolute -right-16 top-8 h-48 w-48 rounded-full bg-amber-300/10 blur-3xl" />

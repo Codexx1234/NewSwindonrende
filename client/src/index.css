@@ -811,9 +811,9 @@ button:hover,
 
   .chatbot-container {
     width: calc(100vw - 32px);
-    height: min(580px, calc(100dvh - 112px));
+    height: min(580px, calc(100dvh - 100px));
     right: 16px;
-    bottom: 88px;
+    bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 }
 
