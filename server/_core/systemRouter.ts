@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
+import { checkDatabaseHealth } from "../db";
+import { getRedisStatus } from "./redis";
 
 export const systemRouter = router({
   health: publicProcedure
@@ -12,6 +14,21 @@ export const systemRouter = router({
     .query(() => ({
       ok: true,
     })),
+
+  status: adminProcedure.query(async () => {
+    let database: "ok" | "unavailable" = "ok";
+    try {
+      await checkDatabaseHealth();
+    } catch {
+      database = "unavailable";
+    }
+
+    return {
+      database,
+      cache: getRedisStatus(),
+      checkedAt: new Date().toISOString(),
+    };
+  }),
 
   notifyOwner: adminProcedure
     .input(

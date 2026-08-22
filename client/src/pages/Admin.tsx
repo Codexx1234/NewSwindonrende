@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import ContentManagement from "@/components/ContentManagement";
 import UserManagement from "@/components/UserManagement";
 import { ImageUpload } from "@/components/ImageUpload";
+import ConfirmActionDialog from "@/components/ConfirmActionDialog";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +67,8 @@ import {
   ChevronDown,
   Menu,
   LogOut,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   LineChart,
@@ -707,16 +710,46 @@ function ContactsManagement() {
     contactType?: "individual" | "empresa";
     search?: string;
   }>({});
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingContact, setEditingContact] = useState<any>(null);
   const [editFormData, setEditFormData] = useState<any>({});
+  const [contactToDelete, setContactToDelete] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
-  const { data: contacts, isLoading } = trpc.contacts.list.useQuery(filters);
+  const {
+    data: contactsPage,
+    isLoading,
+    isFetching,
+  } = trpc.contacts.listPage.useQuery({
+    ...filters,
+    page,
+    pageSize,
+    sortBy: "createdAt",
+    sortDirection: "desc",
+  });
+  const contacts = contactsPage?.items ?? [];
+  const totalItems = contactsPage?.totalItems ?? 0;
+  const totalPages = Math.max(contactsPage?.totalPages ?? 0, 1);
+  const firstItem = totalItems === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastItem = Math.min(page * pageSize, totalItems);
+
+  useEffect(() => {
+    if (contactsPage && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [contactsPage, page, totalPages]);
+
+  const updateFilters = (nextFilters: typeof filters) => {
+    setFilters(nextFilters);
+    setPage(1);
+  };
   const updateStatusMutation = trpc.contacts.update.useMutation({
     onSuccess: () => {
       toast.success("Estado actualizado");
       utils.contacts.list.invalidate();
+      utils.contacts.listPage.invalidate();
     },
   });
   const updateContactMutation = trpc.contacts.update.useMutation({
@@ -725,6 +758,7 @@ function ContactsManagement() {
       setIsEditDialogOpen(false);
       setEditingContact(null);
       utils.contacts.list.invalidate();
+      utils.contacts.listPage.invalidate();
     },
     onError: error => {
       toast.error("Error al actualizar contacto");
@@ -734,6 +768,7 @@ function ContactsManagement() {
     onSuccess: () => {
       toast.success("Contacto eliminado");
       utils.contacts.list.invalidate();
+      utils.contacts.listPage.invalidate();
     },
   });
 
@@ -791,7 +826,7 @@ function ContactsManagement() {
               <Select
                 value={filters.status || "all"}
                 onValueChange={v =>
-                  setFilters({
+                  updateFilters({
                     ...filters,
                     status: v === "all" ? undefined : (v as any),
                   })
@@ -811,7 +846,7 @@ function ContactsManagement() {
               <Select
                 value={filters.contactType || "all"}
                 onValueChange={v =>
-                  setFilters({
+                  updateFilters({
                     ...filters,
                     contactType: v === "all" ? undefined : (v as any),
                   })
@@ -833,7 +868,7 @@ function ContactsManagement() {
                   placeholder="Buscar por nombre o email..."
                   value={filters.search || ""}
                   onChange={e =>
-                    setFilters({ ...filters, search: e.target.value })
+                    updateFilters({ ...filters, search: e.target.value })
                   }
                   className="bg-background pl-9"
                 />
@@ -842,16 +877,16 @@ function ContactsManagement() {
               <Button
                 variant="outline"
                 className="w-full shrink-0 sm:w-auto"
-                disabled={!contacts?.length}
+                disabled={!contacts.length || isFetching}
                 onClick={() => {
-                  if (!contacts?.length) return;
+                  if (!contacts.length) return;
                   downloadContactsCsv(contacts);
                   toast.success(
-                    `Exportados ${contacts.length} contactos con los filtros actuales`
+                    `Exportada la página actual (${contacts.length} contactos)`
                   );
                 }}
               >
-                <Download className="mr-2 h-4 w-4" /> CSV
+                <Download className="mr-2 h-4 w-4" /> CSV de página
               </Button>
             </div>
           </div>
@@ -1018,15 +1053,7 @@ function ContactsManagement() {
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 rounded-lg hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => {
-                            if (
-                              confirm(
-                                "¿Estás seguro de eliminar este contacto?"
-                              )
-                            ) {
-                              deleteMutation.mutate({ id: contact.id });
-                            }
-                          }}
+                          onClick={() => setContactToDelete(contact.id)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -1039,6 +1066,42 @@ function ContactsManagement() {
           </Table>
         </CardContent>
       </Card>
+
+      <div className="flex flex-col gap-3 border-t pt-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <p aria-live="polite">
+          {totalItems === 0
+            ? "No hay resultados"
+            : `Mostrando ${firstItem}-${lastItem} de ${totalItems} contactos`}
+        </p>
+        <div
+          className="flex items-center gap-2"
+          aria-label="Paginación de contactos"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Página anterior"
+            disabled={page <= 1 || isFetching}
+            onClick={() => setPage(currentPage => Math.max(1, currentPage - 1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="min-w-28 text-center" aria-live="polite">
+            Página {Math.min(page, totalPages)} de {totalPages}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label="Página siguiente"
+            disabled={page >= totalPages || isFetching}
+            onClick={() =>
+              setPage(currentPage => Math.min(totalPages, currentPage + 1))
+            }
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
 
       {/* Edit Contact Dialog */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
@@ -1192,6 +1255,20 @@ function ContactsManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <ConfirmActionDialog
+        open={contactToDelete !== null}
+        onOpenChange={open => {
+          if (!open) setContactToDelete(null);
+        }}
+        title="Eliminar contacto"
+        description="Esta acción eliminará el contacto y su historial de seguimiento. No se puede deshacer."
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (contactToDelete === null) return;
+          deleteMutation.mutate({ id: contactToDelete });
+          setContactToDelete(null);
+        }}
+      />
     </div>
   );
 }
@@ -1207,6 +1284,9 @@ function TestimonialsManagement() {
     rating: 5,
     isActive: true,
   });
+  const [testimonialToDelete, setTestimonialToDelete] = useState<number | null>(
+    null
+  );
 
   const utils = trpc.useUtils();
   const { data: testimonials, isLoading } = trpc.testimonials.listAll.useQuery(
@@ -1499,11 +1579,7 @@ function TestimonialsManagement() {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 rounded-full hover:bg-destructive/10 hover:text-destructive"
-                      onClick={() => {
-                        if (confirm("¿Eliminar este testimonio?")) {
-                          deleteMutation.mutate({ id: testimonial.id });
-                        }
-                      }}
+                      onClick={() => setTestimonialToDelete(testimonial.id)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -1531,6 +1607,20 @@ function TestimonialsManagement() {
           ))
         )}
       </div>
+      <ConfirmActionDialog
+        open={testimonialToDelete !== null}
+        onOpenChange={open => {
+          if (!open) setTestimonialToDelete(null);
+        }}
+        title="Eliminar testimonio"
+        description="El testimonio dejará de estar disponible en el panel y no podrá recuperarse desde la interfaz."
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (testimonialToDelete === null) return;
+          deleteMutation.mutate({ id: testimonialToDelete });
+          setTestimonialToDelete(null);
+        }}
+      />
     </div>
   );
 }
@@ -1545,6 +1635,7 @@ function ChatbotManagement() {
     category: "",
     isActive: true,
   });
+  const [faqToDelete, setFaqToDelete] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
   const { data: faqs, isLoading } = trpc.chatbot.listAll.useQuery();
@@ -1783,11 +1874,7 @@ function ChatbotManagement() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => {
-                          if (confirm("¿Eliminar esta FAQ?")) {
-                            deleteMutation.mutate({ id: faq.id });
-                          }
-                        }}
+                        onClick={() => setFaqToDelete(faq.id)}
                       >
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
@@ -1799,12 +1886,32 @@ function ChatbotManagement() {
           </Table>
         </CardContent>
       </Card>
+      <ConfirmActionDialog
+        open={faqToDelete !== null}
+        onOpenChange={open => {
+          if (!open) setFaqToDelete(null);
+        }}
+        title="Eliminar FAQ"
+        description="La pregunta y su respuesta se eliminarán de las FAQs disponibles para el chatbot."
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (faqToDelete === null) return;
+          deleteMutation.mutate({ id: faqToDelete });
+          setFaqToDelete(null);
+        }}
+      />
     </div>
   );
 }
 
 // Top navigation for the admin panel
-function AdminTopNav({ currentPath }: { currentPath: string }) {
+function AdminTopNav({
+  currentPath,
+  onNavigate,
+}: {
+  currentPath: string;
+  onNavigate: (href: string) => boolean;
+}) {
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const visibleItems = navItems.filter(
@@ -1816,6 +1923,10 @@ function AdminTopNav({ currentPath }: { currentPath: string }) {
       <div className="mx-auto flex min-h-16 w-full max-w-[1600px] items-center gap-3 px-4 md:px-6">
         <a
           href="/admin"
+          onClick={event => {
+            event.preventDefault();
+            onNavigate("/admin");
+          }}
           className="flex shrink-0 items-center gap-2 rounded-xl px-1 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]"
           aria-label="Ir al dashboard de NewSwindon"
         >
@@ -1843,6 +1954,10 @@ function AdminTopNav({ currentPath }: { currentPath: string }) {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
+                onClick={event => {
+                  event.preventDefault();
+                  onNavigate(item.href);
+                }}
                 className={cn(
                   "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]",
                   isActive
@@ -1860,6 +1975,10 @@ function AdminTopNav({ currentPath }: { currentPath: string }) {
         <div className="ml-auto flex items-center gap-2">
           <a
             href="/"
+            onClick={event => {
+              event.preventDefault();
+              onNavigate("/");
+            }}
             className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-slate-500 transition-colors hover:bg-slate-50 hover:text-[#102a5c] lg:inline-flex"
           >
             Volver al sitio
@@ -1935,7 +2054,10 @@ function AdminTopNav({ currentPath }: { currentPath: string }) {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={event => {
+                    event.preventDefault();
+                    if (onNavigate(item.href)) setMobileMenuOpen(false);
+                  }}
                   className={cn(
                     "flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]",
                     isActive
@@ -1951,6 +2073,10 @@ function AdminTopNav({ currentPath }: { currentPath: string }) {
           </nav>
           <a
             href="/"
+            onClick={event => {
+              event.preventDefault();
+              if (onNavigate("/")) setMobileMenuOpen(false);
+            }}
             className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-white hover:text-[#102a5c]"
           >
             <span aria-hidden="true">↩</span> Volver al sitio
@@ -1971,6 +2097,7 @@ function GalleryManagement() {
     displayOrder: 0,
     isActive: true,
   });
+  const [imageToDelete, setImageToDelete] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
   const { data: images, isLoading } = trpc.gallery.listAll.useQuery();
@@ -2205,10 +2332,7 @@ function GalleryManagement() {
                     variant="destructive"
                     size="icon"
                     className="h-9 w-9 rounded-full"
-                    onClick={() => {
-                      if (confirm("¿Eliminar imagen?"))
-                        deleteMutation.mutate({ id: image.id });
-                    }}
+                    onClick={() => setImageToDelete(image.id)}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -2237,12 +2361,30 @@ function GalleryManagement() {
           ))
         )}
       </div>
+      <ConfirmActionDialog
+        open={imageToDelete !== null}
+        onOpenChange={open => {
+          if (!open) setImageToDelete(null);
+        }}
+        title="Eliminar imagen"
+        description="La imagen se retirará de la galería pública y no podrá recuperarse desde este panel."
+        isPending={deleteMutation.isPending}
+        onConfirm={() => {
+          if (imageToDelete === null) return;
+          deleteMutation.mutate({ id: imageToDelete });
+          setImageToDelete(null);
+        }}
+      />
     </div>
   );
 }
 
 // Settings Management
-function SettingsManagement() {
+function SettingsManagement({
+  onDirtyChange,
+}: {
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const { data: allSettings, refetch: refetchSettings } =
     trpc.settings.getAllAdmin.useQuery();
 
@@ -2264,16 +2406,72 @@ function SettingsManagement() {
   const [hours, setHours] = useState("");
   const [latitude, setLatitude] = useState("");
   const [longitude, setLongitude] = useState("");
+  const [savedEmail, setSavedEmail] = useState("");
+  const [savedSiteInfo, setSavedSiteInfo] = useState({
+    phone: "",
+    email: "",
+    address: "",
+    hours: "",
+    latitude: "",
+    longitude: "",
+  });
+  const {
+    data: operationalStatus,
+    isLoading: isLoadingOperationalStatus,
+    refetch: refetchOperationalStatus,
+  } = trpc.system.status.useQuery(undefined, {
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+  });
 
   useEffect(() => {
-    if (adminEmail) setEmail(adminEmail);
-    if (sitePhone) setPhone(sitePhone || "");
-    if (siteEmail) setSEmail(siteEmail || "");
-    if (siteAddress) setAddress(siteAddress || "");
-    if (siteHours) setHours(siteHours || "");
-    setLatitude(siteLatitude ?? "");
-    setLongitude(siteLongitude ?? "");
+    const nextEmail = adminEmail ?? "";
+    const nextSiteInfo = {
+      phone: sitePhone ?? "",
+      email: siteEmail ?? "",
+      address: siteAddress ?? "",
+      hours: siteHours ?? "",
+      latitude: siteLatitude ?? "",
+      longitude: siteLongitude ?? "",
+    };
+
+    setEmail(nextEmail);
+    setSavedEmail(nextEmail);
+    setPhone(nextSiteInfo.phone);
+    setSEmail(nextSiteInfo.email);
+    setAddress(nextSiteInfo.address);
+    setHours(nextSiteInfo.hours);
+    setLatitude(nextSiteInfo.latitude);
+    setLongitude(nextSiteInfo.longitude);
+    setSavedSiteInfo(nextSiteInfo);
   }, [allSettings]);
+
+  const isSiteInfoDirty =
+    JSON.stringify({
+      phone,
+      email: sEmail,
+      address,
+      hours,
+      latitude,
+      longitude,
+    }) !== JSON.stringify(savedSiteInfo);
+  const isNotificationEmailDirty = email !== savedEmail;
+  const hasUnsavedChanges = isSiteInfoDirty || isNotificationEmailDirty;
+
+  useEffect(() => {
+    onDirtyChange(hasUnsavedChanges);
+    return () => onDirtyChange(false);
+  }, [hasUnsavedChanges, onDirtyChange]);
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   const utils = trpc.useUtils();
   const setSettingBulkMutation = trpc.settings.setBulk.useMutation({
@@ -2306,6 +2504,7 @@ function SettingsManagement() {
         key: "admin_email",
         value: email,
       });
+      setSavedEmail(email);
       toast.success("Email de notificaciones guardado");
     } catch (error) {
       toast.error("Error al guardar el email");
@@ -2357,6 +2556,14 @@ function SettingsManagement() {
       ];
 
       await setSettingBulkMutation.mutateAsync(updates);
+      setSavedSiteInfo({
+        phone,
+        email: sEmail,
+        address,
+        hours,
+        latitude,
+        longitude,
+      });
       toast.success("Información del sitio guardada correctamente");
     } catch (error) {
       toast.error("Error al guardar la información del sitio");
@@ -2382,6 +2589,95 @@ function SettingsManagement() {
           Configura las integraciones y parámetros globales
         </p>
       </div>
+
+      <Card className="border-[#d9e2ec] bg-slate-50/70">
+        <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-base">Estado operativo</CardTitle>
+            <CardDescription>
+              Señales internas protegidas para detectar problemas antes de
+              publicar cambios.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void refetchOperationalStatus()}
+            disabled={isLoadingOperationalStatus}
+            aria-busy={isLoadingOperationalStatus}
+          >
+            {isLoadingOperationalStatus && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            Actualizar
+          </Button>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border bg-background p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Base de datos
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full",
+                  operationalStatus?.database === "ok"
+                    ? "bg-emerald-500"
+                    : "bg-rose-500"
+                )}
+              />
+              {isLoadingOperationalStatus
+                ? "Comprobando…"
+                : operationalStatus?.database === "ok"
+                  ? "Operativa"
+                  : "No disponible"}
+            </p>
+          </div>
+          <div className="rounded-xl border bg-background p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Cache Redis/Valkey
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full",
+                  operationalStatus?.cache.ready
+                    ? "bg-emerald-500"
+                    : "bg-slate-400"
+                )}
+              />
+              {operationalStatus?.cache.ready
+                ? "Conectada"
+                : operationalStatus?.cache.configured
+                  ? "Configurada, no conectada"
+                  : "Opcional no configurada"}
+            </p>
+          </div>
+          <div className="rounded-xl border bg-background p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Última comprobación
+            </p>
+            <p className="mt-1 text-sm font-semibold">
+              {operationalStatus?.checkedAt
+                ? new Date(operationalStatus.checkedAt).toLocaleTimeString(
+                    "es-AR"
+                  )
+                : "Pendiente"}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {hasUnsavedChanges && (
+        <div
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          role="status"
+        >
+          Tenés cambios sin guardar. Guardá cada sección antes de cerrar o
+          cambiar de pantalla.
+        </div>
+      )}
 
       <Card>
         <CardHeader>
@@ -2492,7 +2788,7 @@ function SettingsManagement() {
           </div>
           <Button
             onClick={handleSaveSiteInfo}
-            disabled={setSettingBulkMutation.isPending}
+            disabled={setSettingBulkMutation.isPending || !isSiteInfoDirty}
             aria-busy={setSettingBulkMutation.isPending}
             className="w-full md:w-auto"
           >
@@ -2575,6 +2871,7 @@ function SettingsManagement() {
             <Input
               id="admin-notify-email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="ejemplo@gmail.com"
@@ -2586,7 +2883,7 @@ function SettingsManagement() {
           </div>
           <Button
             onClick={handleSaveCalendar}
-            disabled={setSettingMutation.isPending}
+            disabled={setSettingMutation.isPending || !isNotificationEmailDirty}
           >
             {setSettingMutation.isPending && (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -2876,6 +3173,22 @@ export default function Admin() {
   const { user, loading, isAuthenticated } = useAuth();
   const path =
     typeof window !== "undefined" ? window.location.pathname : "/admin";
+  const [settingsDirty, setSettingsDirty] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(
+    null
+  );
+
+  const requestNavigation = useCallback(
+    (href: string) => {
+      if (path === "/admin/settings" && settingsDirty) {
+        setPendingNavigation(href);
+        return false;
+      }
+      window.location.assign(href);
+      return true;
+    },
+    [path, settingsDirty]
+  );
 
   if (loading) {
     return (
@@ -2920,7 +3233,9 @@ export default function Admin() {
     if (path === "/admin/chatbot") return <ChatbotManagement />;
     if (path === "/admin/audit") return <AuditLogsManagement />;
     if (path === "/admin/gallery") return <GalleryManagement />;
-    if (path === "/admin/settings") return <SettingsManagement />;
+    if (path === "/admin/settings") {
+      return <SettingsManagement onDirtyChange={setSettingsDirty} />;
+    }
     if (path === "/admin/ai-doctor") return <AIDoctorManagement />;
     if (path === "/admin/content" && user?.role === "super_admin")
       return <ContentManagement />;
@@ -2931,10 +3246,24 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen min-w-0 bg-[#f4f7fb]">
-      <AdminTopNav currentPath={path} />
+      <AdminTopNav currentPath={path} onNavigate={requestNavigation} />
       <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1600px] min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8">
         {renderContent()}
       </main>
+      <ConfirmActionDialog
+        open={pendingNavigation !== null}
+        onOpenChange={open => {
+          if (!open) setPendingNavigation(null);
+        }}
+        title="Cambios sin guardar"
+        description="Tenés cambios pendientes en Ajustes. Si salís ahora, se perderán."
+        confirmLabel="Salir sin guardar"
+        onConfirm={() => {
+          const destination = pendingNavigation;
+          setPendingNavigation(null);
+          if (destination) window.location.assign(destination);
+        }}
+      />
     </div>
   );
 }
