@@ -4,7 +4,10 @@ import path from "path";
 import { pathToFileURL } from "url";
 import type { IncomingMessage, ServerResponse } from "http";
 
-type AstroHandler = (request: IncomingMessage, response: ServerResponse) => void | Promise<void>;
+type AstroHandler = (
+  request: IncomingMessage,
+  response: ServerResponse
+) => void | Promise<void>;
 
 type AstroEntry = {
   handler?: AstroHandler;
@@ -13,7 +16,11 @@ type AstroEntry = {
 const publicRoutes = new Set(["/", "/empresas"]);
 
 function shouldUseAstro(pathname: string) {
-  return publicRoutes.has(pathname) || pathname.startsWith("/_astro/") || pathname === "/_image";
+  return (
+    publicRoutes.has(pathname) ||
+    pathname.startsWith("/_astro/") ||
+    pathname === "/_image"
+  );
 }
 
 /**
@@ -22,10 +29,18 @@ function shouldUseAstro(pathname: string) {
  * server to remain a safe fallback during local development and rollback.
  */
 export async function setupAstro(app: Express): Promise<boolean> {
-  const entryPath = path.resolve(process.cwd(), "dist", "astro", "server", "entry.mjs");
+  const entryPath = path.resolve(
+    process.cwd(),
+    "dist",
+    "astro",
+    "server",
+    "entry.mjs"
+  );
 
   if (!fs.existsSync(entryPath)) {
-    console.warn(`[Astro] Build not found at ${entryPath}; using the legacy React server.`);
+    console.warn(
+      `[Astro] Build not found at ${entryPath}; using the legacy React server.`
+    );
     return false;
   }
 
@@ -43,7 +58,9 @@ export async function setupAstro(app: Express): Promise<boolean> {
     }
   }
   if (typeof entry.handler !== "function") {
-    throw new Error(`[Astro] The server entry does not export a handler: ${entryPath}`);
+    throw new Error(
+      `[Astro] The server entry does not export a handler: ${entryPath}`
+    );
   }
 
   app.use((req, res, next) => {
@@ -52,13 +69,45 @@ export async function setupAstro(app: Express): Promise<boolean> {
       return;
     }
 
+    if (req.method === "GET" || req.method === "HEAD") {
+      // Cache corto para HTML público: reduce carga sin dejar obsoletos durante
+      // mucho tiempo los datos de contacto administrables.
+      res.setHeader(
+        "Cache-Control",
+        "public, max-age=60, stale-while-revalidate=300"
+      );
+    } else {
+      res.setHeader("Cache-Control", "no-store");
+    }
+
     Promise.resolve(entry.handler?.(req, res)).catch(next);
   });
 
-  app.use("/_astro", express.static(path.resolve(process.cwd(), "dist", "astro", "client"), {
-    immutable: true,
-    maxAge: "1y",
-  }));
+  const astroClientPath = path.resolve(
+    process.cwd(),
+    "dist",
+    "astro",
+    "client"
+  );
+  app.use(
+    "/_astro",
+    express.static(astroClientPath, {
+      immutable: true,
+      maxAge: "1y",
+    })
+  );
+  app.use(
+    express.static(astroClientPath, {
+      index: false,
+      maxAge: "1d",
+      setHeaders: response => {
+        response.setHeader(
+          "Cache-Control",
+          "public, max-age=86400, stale-while-revalidate=604800"
+        );
+      },
+    })
+  );
 
   console.log("[Astro] Public routes mounted: / and /empresas");
   return true;

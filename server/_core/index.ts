@@ -35,6 +35,8 @@ import {
 import { closeRedis, getRedisStatus } from "./redis";
 import { logger, requestContext, serializeError } from "./logger";
 import { toPublicError } from "./errors";
+import { ENV } from "./env";
+import { isAllowedMutationOrigin } from "./origin";
 
 async function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -148,11 +150,25 @@ async function startServer() {
   app.use(compression({ threshold: 1024 }));
 
   // Parsear el body antes de los endpoints JSON públicos y privados.
-  app.use(express.json({ limit: "16mb" }));
-  app.use(express.urlencoded({ limit: "1mb", extended: true }));
+  app.use(express.json({ limit: "512kb" }));
+  app.use(express.urlencoded({ limit: "128kb", extended: true }));
+
+  // Las APIs no deben ser almacenadas por proxies ni navegadores. Las mutaciones
+  // además exigen un Origin del mismo sitio (o la URL pública configurada).
+  app.use("/api", (req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (
+      ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
+      !isAllowedMutationOrigin(req, ENV.publicSiteUrl)
+    ) {
+      return res.status(403).json({ error: "Origen no permitido" });
+    }
+    return next();
+  });
 
   // Health check usado por Render y por smoke tests. No filtra secretos ni datos de usuario.
   app.get("/health", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
     try {
       await checkDatabaseHealth();
       return res.status(200).json({
@@ -341,6 +357,17 @@ async function startServer() {
       next: express.NextFunction
     ) => {
       if (res.headersSent) return next(error);
+      const parserError = error as { type?: string };
+      if (parserError.type === "entity.too.large") {
+        return res
+          .status(413)
+          .json({ error: "El payload supera el límite permitido" });
+      }
+      if (parserError.type === "entity.parse.failed") {
+        return res
+          .status(400)
+          .json({ error: "El cuerpo de la solicitud no es válido" });
+      }
       captureException(error, {
         ...requestContext(req),
         requestId: res.getHeader("x-request-id"),

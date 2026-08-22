@@ -21,6 +21,7 @@ const encryptionKeySchema = z
 
 const envSchema = z.object({
   VITE_APP_ID: z.string().min(1).default("newswindon-local"),
+  PUBLIC_SITE_URL: z.string().url().optional(),
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
   DATABASE_URL: z.string().min(1),
   INITIAL_ADMIN_EMAIL: z
@@ -98,6 +99,7 @@ const parseEmailList = (value: string | undefined) =>
 
 export const ENV = {
   appId: _env.data.VITE_APP_ID,
+  publicSiteUrl: _env.data.PUBLIC_SITE_URL ?? "",
   cookieSecret: _env.data.JWT_SECRET,
   databaseUrl: _env.data.DATABASE_URL,
   initialAdminEmail: _env.data.INITIAL_ADMIN_EMAIL,

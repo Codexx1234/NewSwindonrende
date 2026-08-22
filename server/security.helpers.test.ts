@@ -9,6 +9,7 @@ import {
   encryptText,
 } from "./_core/fieldEncryption";
 import { sdk } from "./_core/sdk";
+import { isAllowedMutationOrigin } from "./_core/origin";
 
 describe("PKCE helpers", () => {
   it("creates a verifier and S256 challenge pair", () => {
@@ -58,6 +59,43 @@ describe("field encryption", () => {
   it("returns plaintext legacy values when no envelope is present", () => {
     ENV.dataEncryptionKey = "";
     expect(decryptText("legacy-value")).toBe("legacy-value");
+  });
+});
+
+describe("mutation origin validation", () => {
+  const request = (
+    origin: string | undefined,
+    host = "newswindon-web.onrender.com"
+  ) => ({
+    protocol: "https",
+    get(name: string) {
+      if (name === "origin") return origin;
+      if (name === "host") return host;
+      if (name === "x-forwarded-proto") return "https";
+      return undefined;
+    },
+  });
+
+  it("allows same-origin browser mutations", () => {
+    expect(
+      isAllowedMutationOrigin(request("https://newswindon-web.onrender.com"))
+    ).toBe(true);
+  });
+
+  it("allows the configured public origin behind Render", () => {
+    expect(
+      isAllowedMutationOrigin(
+        request("https://newswindon.com"),
+        "https://newswindon.com"
+      )
+    ).toBe(true);
+  });
+
+  it("rejects cross-site browser mutations and allows requests without Origin", () => {
+    expect(isAllowedMutationOrigin(request("https://evil.example"))).toBe(
+      false
+    );
+    expect(isAllowedMutationOrigin(request(undefined))).toBe(true);
   });
 });
 
