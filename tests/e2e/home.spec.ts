@@ -152,21 +152,18 @@ test.describe("NewSwindon - Home Page", () => {
     await expect(page.getByRole("main")).toBeVisible();
   });
 
-  test("should show mobile contact actions without covering floating controls", async ({
+  test("should separate mobile contact actions and floating controls", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/#contacto", { waitUntil: "commit" });
 
-    const bar = page.locator(".public-mobile-contact-bar");
+    const bar = page.getByTestId("mobile-contact-bar");
     const talkLink = bar.getByRole("link", { name: "Hablemos", exact: true });
-    const whatsappLink = bar.getByRole("link", {
-      name: "Contactar por WhatsApp",
-    });
-    const floatingWhatsapp = page
-      .locator('a[aria-label="Contactar por WhatsApp"]')
-      .nth(1);
-    const chatButton = page.getByRole("button", { name: "Abrir chat" });
+    const whatsappLink = page.getByTestId("mobile-whatsapp");
+    const floatingWhatsapp = page.getByTestId("floating-whatsapp");
+    const chatButton = page.getByTestId("chatbot-launcher");
+    const scrollToTop = page.getByTestId("scroll-to-top");
 
     await expect(bar).toBeVisible();
     await expect(talkLink).toHaveAttribute("href", "/#contacto");
@@ -174,37 +171,53 @@ test.describe("NewSwindon - Home Page", () => {
       "href",
       /(?:wa\.me|whatsapp\.com)/
     );
-    await expect(floatingWhatsapp).toBeVisible();
+    await expect(floatingWhatsapp).toBeHidden();
     await expect(chatButton).toBeVisible();
 
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect(scrollToTop).toBeVisible();
     await talkLink.focus();
     await expect(talkLink).toBeFocused();
 
     const barBox = await bar.boundingBox();
-    const whatsappBox = await floatingWhatsapp.boundingBox();
     const chatBox = await chatButton.boundingBox();
+    const scrollToTopBox = await scrollToTop.boundingBox();
     expect(barBox).not.toBeNull();
-    expect(whatsappBox).not.toBeNull();
     expect(chatBox).not.toBeNull();
+    expect(scrollToTopBox).not.toBeNull();
 
-    const overlaps = (
-      first: { x: number; y: number; width: number; height: number },
-      second: { x: number; y: number; width: number; height: number }
-    ) =>
-      first.x < second.x + second.width &&
-      first.x + first.width > second.x &&
-      first.y < second.y + second.height &&
-      first.y + first.height > second.y;
-
-    expect(overlaps(barBox!, whatsappBox!)).toBe(false);
-    expect(overlaps(barBox!, chatBox!)).toBe(false);
+    expect(chatBox!.y + chatBox!.height).toBeLessThanOrEqual(barBox!.y);
+    expect(scrollToTopBox!.y + scrollToTopBox!.height).toBeLessThanOrEqual(
+      barBox!.y
+    );
+    expect(chatBox!.x + chatBox!.width).toBeLessThan(scrollToTopBox!.x);
 
     await page.goto("/empresas", { waitUntil: "commit" });
     await expect(
       page
-        .locator(".public-mobile-contact-bar")
+        .getByTestId("mobile-contact-bar")
         .getByRole("link", { name: "Hablemos", exact: true })
     ).toHaveAttribute("href", "/empresas#contacto-empresas");
+  });
+
+  test("should keep floating circles and hide the mobile bar on desktop", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/", { waitUntil: "commit" });
+
+    await expect(page.getByTestId("mobile-contact-bar")).toBeHidden();
+    await expect(page.getByTestId("floating-whatsapp")).toBeVisible();
+    await expect(page.getByTestId("chatbot-launcher")).toBeVisible();
+
+    const whatsappBox = await page
+      .getByTestId("floating-whatsapp")
+      .boundingBox();
+    const chatBox = await page.getByTestId("chatbot-launcher").boundingBox();
+    expect(whatsappBox).not.toBeNull();
+    expect(chatBox).not.toBeNull();
+    expect(whatsappBox!.x).toBeLessThan(80);
+    expect(chatBox!.x).toBeGreaterThan(1150);
   });
 
   test("should expose complete social metadata", async ({ page }) => {

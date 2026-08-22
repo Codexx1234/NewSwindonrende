@@ -1,37 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
-import { Bot, MessageCircle, Send, User, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { cn } from '@/lib/utils';
-import { trpc } from '@/lib/trpc';
+import { useEffect, useRef, useState } from "react";
+import { Bot, MessageCircle, Send, User, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { trpc } from "@/lib/trpc";
 
 interface Message {
   id: string;
   content: string;
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   timestamp: Date;
 }
 
 const INITIAL_MESSAGE: Message = {
-  id: 'welcome',
+  id: "welcome",
   content:
-    '¡Hola! Soy el asistente virtual de NewSwindon. Puedo ayudarte con cursos, edades, exámenes Cambridge, propuestas para empresas y formas de contacto.',
-  role: 'assistant',
+    "¡Hola! Soy el asistente virtual de NewSwindon. Puedo ayudarte con cursos, edades, exámenes Cambridge, propuestas para empresas y formas de contacto.",
+  role: "assistant",
   timestamp: new Date(),
 };
 
 const QUICK_QUESTIONS = [
-  '¿Qué cursos ofrecen?',
-  '¿Desde qué edad se puede empezar?',
-  '¿Preparan para Cambridge?',
-  '¿Tienen capacitación para empresas?',
+  "¿Qué cursos ofrecen?",
+  "¿Desde qué edad se puede empezar?",
+  "¿Preparan para Cambridge?",
+  "¿Tienen capacitación para empresas?",
 ];
 
 export function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,8 +40,8 @@ export function Chatbot() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
-      behavior: messages.length > 1 ? 'smooth' : 'auto',
-      block: 'end',
+      behavior: messages.length > 1 ? "smooth" : "auto",
+      block: "end",
     });
   }, [messages]);
 
@@ -58,12 +58,12 @@ export function Chatbot() {
     const userMessage: Message = {
       id: Date.now().toString(),
       content: text,
-      role: 'user',
+      role: "user",
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
-    setInput('');
+    setMessages(prev => [...prev, userMessage]);
+    setInput("");
     setIsTyping(true);
 
     try {
@@ -71,29 +71,31 @@ export function Chatbot() {
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
-        content: String(response.response) || 'Lo siento, no pude procesar tu consulta.',
-        role: 'assistant',
+        content:
+          String(response.response) ||
+          "Lo siento, no pude procesar tu consulta.",
+        role: "assistant",
         timestamp: new Date(),
       };
 
-      setMessages((prev) => [...prev, assistantMessage]);
+      setMessages(prev => [...prev, assistantMessage]);
     } catch {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         content:
-          'Disculpá, hubo un error al procesar tu consulta. Intentá de nuevo o escribinos por WhatsApp.',
-        role: 'assistant',
+          "Disculpá, hubo un error al procesar tu consulta. Intentá de nuevo o escribinos por WhatsApp.",
+        role: "assistant",
         timestamp: new Date(),
       };
 
-      setMessages((prev) => [...prev, errorMessage]);
+      setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsTyping(false);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
@@ -104,13 +106,18 @@ export function Chatbot() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'fixed bottom-20 right-6 z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300',
-          'bg-[linear-gradient(135deg,var(--primary),#21476d)] hover:scale-110 hover:shadow-[0_24px_44px_rgba(11,26,40,0.34)]',
-          isOpen && 'rotate-90'
+          "fixed bottom-[7.5rem] left-4 right-auto z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300 md:bottom-20 md:left-auto md:right-6",
+          "bg-[linear-gradient(135deg,var(--primary),#21476d)] hover:scale-110 hover:shadow-[0_24px_44px_rgba(11,26,40,0.34)]",
+          isOpen && "rotate-90"
         )}
-        aria-label={isOpen ? 'Cerrar chat' : 'Abrir chat'}
+        aria-label={isOpen ? "Cerrar chat" : "Abrir chat"}
+        data-testid="chatbot-launcher"
       >
-        {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        {isOpen ? (
+          <X className="h-6 w-6" />
+        ) : (
+          <MessageCircle className="h-6 w-6" />
+        )}
       </button>
 
       <div
@@ -118,7 +125,7 @@ export function Chatbot() {
         aria-modal="true"
         aria-labelledby="chatbot-title"
         aria-hidden={!isOpen}
-        className={cn('chatbot-container', isOpen ? 'open' : 'closed')}
+        className={cn("chatbot-container", isOpen ? "open" : "closed")}
         style={{ zIndex: 90 }}
       >
         <div className="gradient-primary relative border-b border-white/10 px-5 py-4 text-white">
@@ -137,14 +144,20 @@ export function Chatbot() {
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 id="chatbot-title" className="text-base font-semibold tracking-tight">Asistente NewSwindon</h3>
+                <h3
+                  id="chatbot-title"
+                  className="text-base font-semibold tracking-tight"
+                >
+                  Asistente NewSwindon
+                </h3>
                 <span className="dark-glass-chip px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
                   En línea
                 </span>
               </div>
 
               <p className="mb-0 mt-1 text-sm leading-5 text-white/88">
-                Responde rápido sobre cursos, edades, exámenes y opciones para empresas.
+                Responde rápido sobre cursos, edades, exámenes y opciones para
+                empresas.
               </p>
             </div>
           </div>
@@ -152,12 +165,15 @@ export function Chatbot() {
 
         <ScrollArea className="min-h-0 flex-1 overscroll-contain bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4">
           <div className="space-y-4 pb-1">
-            {messages.map((message) => (
+            {messages.map(message => (
               <div
                 key={message.id}
-                className={cn('flex gap-2', message.role === 'user' ? 'justify-end' : 'justify-start')}
+                className={cn(
+                  "flex gap-2",
+                  message.role === "user" ? "justify-end" : "justify-start"
+                )}
               >
-                {message.role === 'assistant' && (
+                {message.role === "assistant" && (
                   <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(23,50,77,0.08)] bg-white shadow-sm">
                     <Bot className="h-4 w-4 text-primary" />
                   </div>
@@ -165,16 +181,16 @@ export function Chatbot() {
 
                 <div
                   className={cn(
-                    'max-w-[82%] rounded-[20px] px-4 py-3 text-sm leading-6 shadow-sm',
-                    message.role === 'user'
-                      ? 'rounded-br-md bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_14px_30px_-22px_rgba(15,41,66,0.9)]'
-                      : 'rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[var(--foreground)]'
+                    "max-w-[82%] rounded-[20px] px-4 py-3 text-sm leading-6 shadow-sm",
+                    message.role === "user"
+                      ? "rounded-br-md bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_14px_30px_-22px_rgba(15,41,66,0.9)]"
+                      : "rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[var(--foreground)]"
                   )}
                 >
                   <p className="m-0 whitespace-pre-wrap">{message.content}</p>
                 </div>
 
-                {message.role === 'user' && (
+                {message.role === "user" && (
                   <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-[var(--primary)] shadow-sm">
                     <User className="h-4 w-4 text-primary-foreground" />
                   </div>
@@ -190,9 +206,18 @@ export function Chatbot() {
 
                 <div className="rounded-2xl rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white px-4 py-3 shadow-sm">
                   <div className="flex gap-1">
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" style={{ animationDelay: '0ms' }} />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" style={{ animationDelay: '150ms' }} />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-primary/60" style={{ animationDelay: '300ms' }} />
+                    <span
+                      className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
+                      style={{ animationDelay: "0ms" }}
+                    />
+                    <span
+                      className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
+                      style={{ animationDelay: "150ms" }}
+                    />
+                    <span
+                      className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
+                      style={{ animationDelay: "300ms" }}
+                    />
                   </div>
                 </div>
               </div>
@@ -209,7 +234,7 @@ export function Chatbot() {
             </p>
 
             <div className="flex flex-wrap gap-2">
-              {QUICK_QUESTIONS.map((question) => (
+              {QUICK_QUESTIONS.map(question => (
                 <button
                   key={question}
                   onClick={() => handleSend(question)}
@@ -231,7 +256,7 @@ export function Chatbot() {
             <Input
               ref={inputRef}
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Escribí tu consulta..."
               disabled={isTyping}

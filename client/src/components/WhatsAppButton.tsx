@@ -19,7 +19,7 @@ export function WhatsAppButton() {
   };
 
   return (
-    <div className="fixed bottom-[5.75rem] left-4 z-50 flex items-center gap-3 flex-row-reverse md:bottom-6 md:left-6">
+    <div className="fixed bottom-[5.75rem] left-4 z-50 hidden items-center gap-3 flex-row-reverse md:flex md:bottom-6 md:left-6">
       {/* Tooltip */}
       <div
         id="whatsapp-tooltip"
@@ -46,6 +46,7 @@ export function WhatsAppButton() {
         onBlur={() => setIsHovered(false)}
         className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] shadow-lg transition-all duration-300 hover:bg-[#20BA5A] hover:shadow-xl focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/40 group"
         aria-label="Contactar por WhatsApp"
+        data-testid="floating-whatsapp"
         aria-describedby="whatsapp-tooltip"
       >
         {/* Icon */}

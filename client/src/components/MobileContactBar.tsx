@@ -12,7 +12,10 @@ export function MobileContactBar() {
   const whatsappUrl = buildWhatsAppUrl(displayPhone, location);
 
   return (
-    <div className="public-mobile-contact-bar fixed inset-x-0 bottom-0 z-[45] border-t border-slate-200/80 bg-white/95 px-3 pt-2 shadow-[0_-8px_30px_rgba(15,36,56,0.12)] backdrop-blur-xl md:hidden">
+    <div
+      className="public-mobile-contact-bar fixed inset-x-0 bottom-0 z-[45] border-t border-slate-200/80 bg-white/95 px-3 pt-2 shadow-[0_-8px_30px_rgba(15,36,56,0.12)] backdrop-blur-xl md:hidden"
+      data-testid="mobile-contact-bar"
+    >
       <div className="mx-auto flex max-w-lg items-center gap-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
         <a
           href={contactHref}
@@ -27,6 +30,7 @@ export function MobileContactBar() {
           rel="noopener noreferrer"
           onClick={() => trackWhatsAppClick.mutate()}
           aria-label="Contactar por WhatsApp"
+          data-testid="mobile-whatsapp"
           className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[#25D366]/30 bg-[#25D366]/10 px-3 text-sm font-extrabold text-[#128C4A] transition-colors hover:bg-[#25D366]/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#25D366]/25"
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" />

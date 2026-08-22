@@ -243,6 +243,7 @@ export function AstroPublicApp({
           </Suspense>
         </main>
         <Footer />
+        <MobileContactBar />
         <WhatsAppButton />
         <ChatbotBoundary enabled />
         <ScrollToTop />
