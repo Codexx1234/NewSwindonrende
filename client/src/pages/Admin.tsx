@@ -2,6 +2,7 @@ import { useCallback, useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import ContentManagement from "@/components/ContentManagement";
+import VisualPageEditor from "@/components/VisualPageEditor";
 import UserManagement from "@/components/UserManagement";
 import { ImageUpload } from "@/components/ImageUpload";
 import ConfirmActionDialog from "@/components/ConfirmActionDialog";
@@ -69,6 +70,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  WandSparkles,
 } from "lucide-react";
 import {
   LineChart,
@@ -174,12 +176,28 @@ const navItems = [
     label: "Editar Contenidos",
     admin: "super_admin",
   },
+  {
+    href: "/admin/editor",
+    icon: WandSparkles,
+    label: "Live Editor",
+    admin: "super_admin",
+  },
   { href: "/admin/ai-doctor", icon: TrendingUp, label: "AI Doctor" },
 ];
 
 function SiteInfoDisplay() {
-  const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
-  const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
+  const settingsQueryOptions = {
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  };
+  const { data: phone } = trpc.settings.get.useQuery(
+    { key: "site_phone" },
+    settingsQueryOptions
+  );
+  const { data: email } = trpc.settings.get.useQuery(
+    { key: "site_email" },
+    settingsQueryOptions
+  );
 
   return (
     <>
@@ -220,7 +238,10 @@ function PerformanceOverview() {
     data: summary,
     isLoading,
     isError,
-  } = trpc.metrics.getPerformanceSummary.useQuery({ days: 30 });
+  } = trpc.metrics.getPerformanceSummary.useQuery(
+    { days: 30 },
+    { staleTime: 60 * 1000, gcTime: 10 * 60 * 1000 }
+  );
   const preferredMetrics = ["LCP", "INP", "CLS", "FCP", "TTFB"];
   const orderedSummary = [...(summary ?? [])].sort((a, b) => {
     const metricOrder =
@@ -321,8 +342,14 @@ function PerformanceOverview() {
 // Dashboard Overview
 function DashboardOverview() {
   const { user } = useAuth();
-  const { data: contacts } = trpc.contacts.list.useQuery();
-  const { data: metrics } = trpc.metrics.getRecent.useQuery({ days: 7 });
+  const { data: contacts } = trpc.contacts.list.useQuery(undefined, {
+    staleTime: 30 * 1000,
+    gcTime: 5 * 60 * 1000,
+  });
+  const { data: metrics } = trpc.metrics.getRecent.useQuery(
+    { days: 7 },
+    { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 }
+  );
 
   const stats = {
     total: contacts?.length || 0,
@@ -722,13 +749,16 @@ function ContactsManagement() {
     data: contactsPage,
     isLoading,
     isFetching,
-  } = trpc.contacts.listPage.useQuery({
-    ...filters,
-    page,
-    pageSize,
-    sortBy: "createdAt",
-    sortDirection: "desc",
-  });
+  } = trpc.contacts.listPage.useQuery(
+    {
+      ...filters,
+      page,
+      pageSize,
+      sortBy: "createdAt",
+      sortDirection: "desc",
+    },
+    { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 }
+  );
   const contacts = contactsPage?.items ?? [];
   const totalItems = contactsPage?.totalItems ?? 0;
   const totalPages = Math.max(contactsPage?.totalPages ?? 0, 1);
@@ -1292,7 +1322,8 @@ function TestimonialsManagement() {
   const { data: testimonials, isLoading } = trpc.testimonials.listAll.useQuery(
     undefined,
     {
-      staleTime: 0,
+      staleTime: 60 * 1000,
+      gcTime: 10 * 60 * 1000,
       refetchOnWindowFocus: true,
     }
   );
@@ -1638,7 +1669,10 @@ function ChatbotManagement() {
   const [faqToDelete, setFaqToDelete] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
-  const { data: faqs, isLoading } = trpc.chatbot.listAll.useQuery();
+  const { data: faqs, isLoading } = trpc.chatbot.listAll.useQuery(undefined, {
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+  });
   const createMutation = trpc.chatbot.createFaq.useMutation({
     onSuccess: () => {
       toast.success("FAQ creada");
@@ -2100,7 +2134,10 @@ function GalleryManagement() {
   const [imageToDelete, setImageToDelete] = useState<number | null>(null);
 
   const utils = trpc.useUtils();
-  const { data: images, isLoading } = trpc.gallery.listAll.useQuery();
+  const { data: images, isLoading } = trpc.gallery.listAll.useQuery(undefined, {
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
   const createMutation = trpc.gallery.create.useMutation({
     onSuccess: () => {
       toast.success("Imagen añadida");
@@ -2386,7 +2423,10 @@ function SettingsManagement({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const { data: allSettings, refetch: refetchSettings } =
-    trpc.settings.getAllAdmin.useQuery();
+    trpc.settings.getAllAdmin.useQuery(undefined, {
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+    });
 
   const adminEmail =
     allSettings?.admin_email || allSettings?.google_admin_email;
@@ -3174,20 +3214,24 @@ export default function Admin() {
   const path =
     typeof window !== "undefined" ? window.location.pathname : "/admin";
   const [settingsDirty, setSettingsDirty] = useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(
     null
   );
 
   const requestNavigation = useCallback(
     (href: string) => {
-      if (path === "/admin/settings" && settingsDirty) {
+      if (
+        (path === "/admin/settings" && settingsDirty) ||
+        (path === "/admin/editor" && editorDirty)
+      ) {
         setPendingNavigation(href);
         return false;
       }
       window.location.assign(href);
       return true;
     },
-    [path, settingsDirty]
+    [path, settingsDirty, editorDirty]
   );
 
   if (loading) {
@@ -3236,6 +3280,9 @@ export default function Admin() {
     if (path === "/admin/settings") {
       return <SettingsManagement onDirtyChange={setSettingsDirty} />;
     }
+    if (path === "/admin/editor" && user?.role === "super_admin") {
+      return <VisualPageEditor onDirtyChange={setEditorDirty} />;
+    }
     if (path === "/admin/ai-doctor") return <AIDoctorManagement />;
     if (path === "/admin/content" && user?.role === "super_admin")
       return <ContentManagement />;
@@ -3256,7 +3303,7 @@ export default function Admin() {
           if (!open) setPendingNavigation(null);
         }}
         title="Cambios sin guardar"
-        description="Tenés cambios pendientes en Ajustes. Si salís ahora, se perderán."
+        description="Tenés cambios sin guardar en esta pantalla. Si salís ahora, se perderán."
         confirmLabel="Salir sin guardar"
         onConfirm={() => {
           const destination = pendingNavigation;

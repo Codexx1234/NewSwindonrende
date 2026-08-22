@@ -73,7 +73,18 @@ export function PublicRuntime({
   children,
   includeToaster = false,
 }: RuntimeProps) {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 60 * 1000,
+            gcTime: 10 * 60 * 1000,
+            refetchOnWindowFocus: false,
+          },
+        },
+      })
+  );
   useEffect(() => {
     initBrowserObservability();
   }, []);

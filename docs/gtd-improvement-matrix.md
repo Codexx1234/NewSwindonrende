@@ -1,0 +1,43 @@
+# Matriz de implementación GTD y backlog técnico
+
+## Alcance aplicado
+
+Esta iteración prioriza el **Live/Visual Page Editor** sin convertir el sitio en un constructor arbitrario. El editor opera sobre un registro explícito de componentes de `home` y `empresas`, con tipos seguros (`text`, `image`, `button` y `section`), propiedades allowlisted, sanitización server-side, borradores, publicación transaccional, historial, restauración, duplicado, ocultamiento lógico, auditoría y caché invalidable. Las landings públicas siguen siendo **Astro SSR** y únicamente consumen el snapshot publicado.
+
+Se mantienen las restricciones del producto: no se incorpora blog ni sección editorial, no se reactivan ni se exponen reservas, y el acceso Google OAuth continúa limitado a `gabinicogomez@gmail.com`.
+
+## Estado del backlog de 300 propuestas
+
+| Grupo                                      | Propuestas | Estado                                           | Decisión técnica                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ---------: | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Autenticación, sesión y seguridad de Admin |       1–20 | Parcialmente cubierto / pendiente de decisión    | Ya existen OAuth PKCE con allowlist, revocación JWT, RBAC básico, auditoría y controles de origen. 2FA, whitelist IP, password expiry, lockout, API keys y webhooks requieren elección de proveedor, UX y política operativa; no se activan con secretos ficticios.                                     |
+| Cifrado, backups y recuperación            |      21–25 | Parcialmente cubierto / requiere infraestructura | Existe cifrado opt-in de campos sensibles y estrategia de migración. Rotación automatizada, backup cifrado y disaster recovery necesitan acceso real al proveedor de base de datos, retención y una prueba de restauración aprobada.                                                                    |
+| Base de datos y operación                  |      26–46 | Mayormente cubierto / operativo                  | Ya existen `/health`, pooling, índices, migraciones idempotentes, timeouts y logging estructurado. Replicación, vacuum/bloat monitoring, circuit breaker y alertas de capacidad dependen de escala y observabilidad de producción.                                                                      |
+| HTTP, cache y Redis                        |      47–70 | Implementado en parte y reforzado                | Ya existen compresión, headers de caché, Redis opcional, namespace/TTL e invalidación del snapshot publicado. ETag/If-None-Match, cluster, persistencia, backup y monitorización requieren controlar CDN/Redis de producción y no se inventan configuraciones.                                          |
+| Paginación, filtros y búsqueda             |      71–80 | Implementado en parte                            | Contactos ya usan paginación server-side y filtros. Cursor pagination, full-text search, facets y typo tolerance no se añaden sin una necesidad demostrada y un volumen que justifique el índice.                                                                                                       |
+| Exportación, batch e importación           |     81–100 | Pendiente con migración/decisión                 | Son cambios de datos con riesgo de privacidad y validación. Requieren formato aprobado, permisos, límites de tamaño, preview, auditoría, backup probado y política de importación antes de activarse.                                                                                                   |
+| Email y notificaciones                     |    101–150 | Parcialmente cubierto / dependiente de proveedor | Existe envío transaccional seguro y plantilla pública. Verificación, SPF/DKIM/DMARC, bounces, tracking, SMS, preferencias y scheduling requieren proveedor, consentimiento y política de privacidad; no se habilitan por defecto.                                                                       |
+| Alertas, mantenimiento y jobs              |    151–190 | Pendiente de operación                           | Health, logs, métricas y estado operativo ya existen. Alertas escaladas, maintenance windows, cleanup jobs, data profiling y lineage requieren scheduler, canales y retención definidos.                                                                                                                |
+| Configuración y feature flags              |    191–216 | Parcialmente cubierto                            | Settings dinámicos, historial/auditoría, validación y el flag de chatbot ya existen. El Live Editor agrega versionado y rollback para contenido. Rollouts A/B y experimentation framework quedan fuera por falta de objetivo y medición acordados.                                                      |
+| Dashboard y widgets                        |    217–246 | Mejorado de forma focalizada                     | El dashboard existente conserva métricas, estado operativo y performance summary; se aplicó caché por frecuencia de cambio. Un dashboard drag-and-drop, sharing, drill-down y widgets configurables sería otro producto y no se incorpora sin alcance de diseño.                                        |
+| Auditoría y change management              |    247–270 | Cubierto para el cambio de contenido             | Ya existen audit logs; el editor registra acciones con before/after, usuario y motivo operativo implícito en la acción. Aprobación multiusuario, change calendar, delegación y emergency process requieren más de un administrador y un flujo de aprobación formal.                                     |
+| UX del Admin y productividad               |    271–300 | Mejorado parcialmente / backlog futuro           | El Admin mantiene navegación responsive, diálogos accesibles, dirty guards, estado operativo, paginación y ahora Live Editor dedicado. Dark mode, command palette, offline sync, impersonation, bookmarks y custom dashboards no se agregan sin una especificación de producto y revisión de seguridad. |
+
+## Criterios de no implementación automática
+
+No se agregan cambios que creen una dependencia externa sin credenciales reales, que impliquen borrar o transformar datos sin backup verificable, que expongan información sensible, o que reintroduzcan reservas. Tampoco se acepta HTML, CSS o JavaScript arbitrario desde el panel: los valores editables se normalizan por tipo y las URLs se limitan a rutas internas, `https`, `mailto`, `tel` y anclas permitidas.
+
+## Criterios de aceptación del Live Editor
+
+1. Solo un `super_admin` puede leer o mutar el editor, tanto en la UI como en tRPC.
+2. Un guard de salida impide abandonar `/admin/editor` con cambios sin guardar.
+3. Guardar modifica el borrador y crea una versión before/after; publicar copia el borrador al snapshot publicado dentro de una transacción.
+4. La restauración crea una nueva versión y no destruye el historial anterior.
+5. Ocultar un componente se refleja en el HTML SSR público; no vuelve a aparecer por un fallback de plantilla.
+6. Home y Empresas mantienen sus rutas y comportamiento de contacto, mapa, chatbot y CTA.
+7. El contenido publicado se cachea por página durante cinco minutos y se invalida después de guardar, publicar, restaurar, duplicar o borrar.
+8. Los tests cubren sanitización de texto, URLs, enumeraciones, límites CSS y metadata de visibilidad.
+
+## Próximos pasos que requieren decisión
+
+La ampliación de seguridad más importante pendiente es 2FA para el único administrador permitido. Antes de implementarla hay que definir el método (TOTP o passkey), recuperación, dispositivo de respaldo y procedimiento de pérdida. La siguiente ampliación operativa es backup/restauración gestionado por el proveedor de PostgreSQL con una prueba documentada; no debe simularse dentro de la aplicación.

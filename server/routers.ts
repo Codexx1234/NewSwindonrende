@@ -83,6 +83,17 @@ const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
+const superAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.user.role !== "super_admin") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message:
+        "Acceso denegado. Solo el superadministrador puede editar páginas.",
+    });
+  }
+  return next({ ctx });
+});
+
 const PUBLIC_SETTING_KEYS = [
   "feature_chatbot",
   "site_phone",
@@ -1067,6 +1078,197 @@ export const appRouter = router({
         await writeAdminAudit(ctx, "faq.delete", "faq", input.id);
         await db.deleteFaq(input.id);
         return { success: true };
+      }),
+  }),
+
+  // ==================== VISUAL PAGE EDITOR ROUTES ====================
+  pages: router({
+    getContent: superAdminProcedure
+      .input(z.object({ pageSlug: z.enum(["home", "empresas"]) }))
+      .query(async ({ input }) => db.getPageContent(input.pageSlug)),
+
+    getPublished: publicProcedure
+      .input(z.object({ pageSlug: z.enum(["home", "empresas"]) }))
+      .query(async ({ input }) => db.getPublishedPageContent(input.pageSlug)),
+
+    updateComponentProperties: superAdminProcedure
+      .input(
+        z.object({
+          pageSlug: z.enum(["home", "empresas"]),
+          componentId: z.string().trim().min(1).max(160),
+          properties: z.record(z.string().max(64), z.unknown()).default({}),
+          isVisible: z.boolean().optional(),
+          changeReason: z.string().trim().max(200).optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const updated = await db.updatePageComponent(
+          input.pageSlug,
+          input.componentId,
+          input.properties,
+          ctx.user.id,
+          input.changeReason,
+          input.isVisible
+        );
+        if (!updated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "El componente no existe o ya no está disponible.",
+          });
+        }
+        await writeAdminAudit(
+          ctx,
+          "pages.component.update",
+          "page_component",
+          undefined,
+          { pageSlug: input.pageSlug, componentId: input.componentId }
+        );
+        return updated;
+      }),
+
+    reorderComponents: superAdminProcedure
+      .input(
+        z.object({
+          pageSlug: z.enum(["home", "empresas"]),
+          orders: z
+            .array(
+              z.object({
+                componentId: z.string().trim().min(1).max(160),
+                newOrder: z.number().int().min(0).max(10_000),
+              })
+            )
+            .max(300),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        await db.reorderPageComponents(
+          input.pageSlug,
+          input.orders,
+          ctx.user.id
+        );
+        await writeAdminAudit(
+          ctx,
+          "pages.components.reorder",
+          "page",
+          undefined,
+          { pageSlug: input.pageSlug, count: input.orders.length }
+        );
+        return { success: true };
+      }),
+
+    duplicateComponent: superAdminProcedure
+      .input(
+        z.object({
+          pageSlug: z.enum(["home", "empresas"]),
+          componentId: z.string().trim().min(1).max(160),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const duplicated = await db.duplicatePageComponent(
+          input.pageSlug,
+          input.componentId,
+          ctx.user.id
+        );
+        if (!duplicated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "El componente no existe.",
+          });
+        }
+        await writeAdminAudit(
+          ctx,
+          "pages.component.duplicate",
+          "page_component",
+          undefined,
+          { pageSlug: input.pageSlug, componentId: input.componentId }
+        );
+        return duplicated;
+      }),
+
+    deleteComponent: superAdminProcedure
+      .input(
+        z.object({
+          pageSlug: z.enum(["home", "empresas"]),
+          componentId: z.string().trim().min(1).max(160),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const deleted = await db.deletePageComponent(
+          input.pageSlug,
+          input.componentId,
+          ctx.user.id
+        );
+        if (!deleted) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "El componente no existe.",
+          });
+        }
+        await writeAdminAudit(
+          ctx,
+          "pages.component.delete",
+          "page_component",
+          undefined,
+          { pageSlug: input.pageSlug, componentId: input.componentId }
+        );
+        return { success: true };
+      }),
+
+    getVersionHistory: superAdminProcedure
+      .input(
+        z.object({
+          pageSlug: z.enum(["home", "empresas"]),
+          componentId: z.string().trim().min(1).max(160).optional(),
+        })
+      )
+      .query(async ({ input }) =>
+        db.getPageVersionHistory(input.pageSlug, input.componentId)
+      ),
+
+    restoreVersion: superAdminProcedure
+      .input(
+        z.object({
+          pageSlug: z.enum(["home", "empresas"]),
+          componentId: z.string().trim().min(1).max(160),
+          versionId: z.number().int().positive(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const restored = await db.restorePageVersion(
+          input.pageSlug,
+          input.componentId,
+          input.versionId,
+          ctx.user.id
+        );
+        if (!restored) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "La versión o el componente no existe.",
+          });
+        }
+        await writeAdminAudit(
+          ctx,
+          "pages.component.restore",
+          "page_component",
+          undefined,
+          {
+            pageSlug: input.pageSlug,
+            componentId: input.componentId,
+            versionId: input.versionId,
+          }
+        );
+        return restored;
+      }),
+
+    publishPage: superAdminProcedure
+      .input(z.object({ pageSlug: z.enum(["home", "empresas"]) }))
+      .mutation(async ({ input, ctx }) => {
+        const result = await db.publishPageContent(input.pageSlug, ctx.user.id);
+        await writeAdminAudit(ctx, "pages.publish", "page", undefined, {
+          pageSlug: input.pageSlug,
+          componentCount: result.componentCount,
+        });
+        return result;
       }),
   }),
 

@@ -2,11 +2,28 @@
 import PublicLayout from "../layouts/PublicLayout.astro";
 import PublicShell from "../components/PublicShell.astro";
 import { PublicContactIsland } from "../../client/src/components/AstroPublicApp";
-import { getAllSettings } from "../../server/db";
+import { getAllSettings, getPublishedPageContent } from "../../server/db";
+import {
+  createContentLookup,
+  createContentVisibilityLookup,
+  getImageUrl,
+  getProperty,
+  getText,
+} from "../../shared/pageContent";
 
 const title = "Inglés para Empresas | NewSwindon";
 const description = "Programas de inglés para empresas: diagnóstico, reuniones, atención al cliente, presentaciones y propuestas a medida para equipos.";
 const settings = Object.fromEntries((await getAllSettings()).map(({ key, value }) => [key, value]));
+const publishedCompanyContent = await getPublishedPageContent("empresas");
+const companyContent = createContentLookup(publishedCompanyContent);
+const companyVisibility = createContentVisibilityLookup(publishedCompanyContent);
+const contentVisible = (componentId: string) => companyVisibility.get(componentId) ?? true;
+const contentText = (componentId: string, fallback: string) =>
+  getText(companyContent.get(componentId), fallback);
+const contentImage = (componentId: string, fallback: string) =>
+  getImageUrl(companyContent.get(componentId), fallback);
+const contentProperty = <T,>(componentId: string, key: string, fallback: T) =>
+  getProperty(companyContent.get(componentId), key, fallback);
 const phone = settings.site_phone || "15 3070-7350";
 const email = settings.site_email || "swindoncollege2@gmail.com";
 const address = settings.site_address || "Carapachay, Buenos Aires, Argentina";
@@ -16,7 +33,10 @@ const longitude = Number(settings.site_longitude);
 const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
 const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
 const showChatbot = settings.feature_chatbot !== "false";
-const heroImage = "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=82";
+const heroImage = contentImage("empresas.hero.image", "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=82");
+const heroImageAlt = contentProperty("empresas.hero.image", "imageAlt", "Equipo profesional trabajando en una reunión");
+const primaryCtaHref = contentProperty("empresas.hero.primaryCta", "href", "#contacto-empresas");
+const secondaryCtaHref = contentProperty("empresas.hero.secondaryCta", "href", "#propuesta");
 
 const structuredData = [
   {
@@ -55,19 +75,19 @@ const process = [
       <div class="container relative z-10">
         <div class="grid gap-12 py-10 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-8">
         <div class="max-w-3xl reveal-on-load">
-          <p class="organic-eyebrow organic-eyebrow-dark">NewSwindon para empresas</p>
-          <h1 class="mt-6 text-5xl font-black leading-[0.98] tracking-[-0.06em] md:text-7xl">Equipos que se comunican mejor, trabajan mejor.</h1>
-          <p class="mt-7 max-w-2xl text-lg leading-8 text-violet-50 md:text-xl">Programas de inglés diseñados alrededor de los desafíos reales de tu organización: reuniones, clientes, presentaciones y colaboración internacional.</p>
+          {contentVisible("empresas.hero.eyebrow") && <p class="organic-eyebrow organic-eyebrow-dark">{contentText("empresas.hero.eyebrow", "NewSwindon para empresas")}</p>}
+          {contentVisible("empresas.hero.title") && <h1 class="mt-6 text-5xl font-black leading-[0.98] tracking-[-0.06em] md:text-7xl">{contentText("empresas.hero.title", "Equipos que se comunican mejor, trabajan mejor.")}</h1>}
+          {contentVisible("empresas.hero.description") && <p class="mt-7 max-w-2xl text-lg leading-8 text-violet-50 md:text-xl">{contentText("empresas.hero.description", "Programas de inglés diseñados alrededor de los desafíos reales de tu organización: reuniones, clientes, presentaciones y colaboración internacional.")}</p>}
           <div class="relative z-20 mt-9 flex flex-col gap-3 sm:flex-row">
-            <a href="#contacto-empresas" class="organic-button organic-button-pink">Hablar con un asesor <span aria-hidden="true">→</span></a>
-            <a href="#propuesta" class="organic-button organic-button-outline">Conocer la propuesta</a>
+            {contentVisible("empresas.hero.primaryCta") && <a href={primaryCtaHref} class="organic-button organic-button-pink">{contentProperty("empresas.hero.primaryCta", "label", "Hablar con un asesor")} <span aria-hidden="true">→</span></a>}
+            {contentVisible("empresas.hero.secondaryCta") && <a href={secondaryCtaHref} class="organic-button organic-button-outline">{contentProperty("empresas.hero.secondaryCta", "label", "Conocer la propuesta")}</a>}
           </div>
         </div>
         <div class="relative reveal-on-load reveal-from-right">
-          <div class="organic-company-image">
-            <img src={heroImage} alt="Equipo profesional trabajando en una reunión" width="1400" height="933" sizes="(min-width: 1024px) 45vw, 100vw" loading="eager" fetchpriority="high" decoding="async" />
-          </div>
-          <div class="organic-glass-note"><strong>Inglés para resolver</strong><span>lo que el trabajo real necesita.</span></div>
+          {contentVisible("empresas.hero.image") && <div class="organic-company-image">
+            <img src={heroImage} alt={heroImageAlt} width="1400" height="933" sizes="(min-width: 1024px) 45vw, 100vw" loading="eager" fetchpriority="high" decoding="async" />
+          </div>}
+          {contentVisible("empresas.hero.note") && <div class="organic-glass-note"><strong>{contentText("empresas.hero.note", "Inglés para resolver|lo que el trabajo real necesita.").split("|")[0]}</strong><span>{contentText("empresas.hero.note", "Inglés para resolver|lo que el trabajo real necesita.").split("|").slice(1).join("|")}</span></div>}
         </div>
         </div>
       </div>
@@ -77,9 +97,9 @@ const process = [
     <section id="propuesta" class="organic-section organic-section-paper">
       <div class="container">
         <div class="organic-section-heading max-w-3xl">
-          <p class="organic-eyebrow">Una propuesta concreta</p>
-          <h2>El idioma se entrena en el contexto donde va a usarse.</h2>
-          <p>Trabajamos con cada organización para que el aprendizaje se conecte con decisiones, conversaciones y resultados cotidianos.</p>
+          {contentVisible("empresas.proposal.eyebrow") && <p class="organic-eyebrow">{contentText("empresas.proposal.eyebrow", "Una propuesta concreta")}</p>}
+          {contentVisible("empresas.proposal.title") && <h2>{contentText("empresas.proposal.title", "El idioma se entrena en el contexto donde va a usarse.")}</h2>}
+          {contentVisible("empresas.proposal.description") && <p>{contentText("empresas.proposal.description", "Trabajamos con cada organización para que el aprendizaje se conecte con decisiones, conversaciones y resultados cotidianos.")}</p>}
         </div>
         <div class="mt-12 grid gap-5 md:grid-cols-2">
           {outcomes.map(([number, title, text], index) => (
@@ -102,9 +122,9 @@ const process = [
           <div class="organic-sticker organic-sticker-cyan">Práctica que se traslada al trabajo</div>
         </div>
         <div class="order-1 max-w-2xl lg:order-2">
-          <p class="organic-eyebrow">Lo que cambia</p>
-          <h2>Más claridad para cada conversación importante.</h2>
-          <p class="organic-lead">La capacitación no se queda en el aula: se transforma en mejores respuestas, reuniones más fluidas y equipos con más autonomía.</p>
+          {contentVisible("empresas.change.eyebrow") && <p class="organic-eyebrow">{contentText("empresas.change.eyebrow", "Lo que cambia")}</p>}
+          {contentVisible("empresas.change.title") && <h2>{contentText("empresas.change.title", "Más claridad para cada conversación importante.")}</h2>}
+          {contentVisible("empresas.change.lead") && <p class="organic-lead">{contentText("empresas.change.lead", "La capacitación no se queda en el aula: se transforma en mejores respuestas, reuniones más fluidas y equipos con más autonomía.")}</p>}
           <div class="mt-8 grid gap-3"><div class="organic-mini-point"><span>✓</span><strong>Más participación en reuniones internacionales.</strong></div><div class="organic-mini-point"><span>✓</span><strong>Mayor seguridad para escribir y responder.</strong></div><div class="organic-mini-point"><span>✓</span><strong>Un plan visible para RR. HH. y coordinación.</strong></div></div>
         </div>
       </div>
@@ -113,9 +133,9 @@ const process = [
     <section class="organic-section organic-section-navy text-white">
       <div class="container">
         <div class="organic-section-heading organic-section-heading-light max-w-3xl">
-          <p class="organic-eyebrow organic-eyebrow-dark">Cómo trabajamos</p>
-          <h2>Un proceso simple para empezar con dirección.</h2>
-          <p>La propuesta se adapta a los equipos, pero mantiene una secuencia clara para que cada decisión tenga un propósito.</p>
+          {contentVisible("empresas.process.eyebrow") && <p class="organic-eyebrow organic-eyebrow-dark">{contentText("empresas.process.eyebrow", "Cómo trabajamos")}</p>}
+          {contentVisible("empresas.process.title") && <h2>{contentText("empresas.process.title", "Un proceso simple para empezar con dirección.")}</h2>}
+          {contentVisible("empresas.process.description") && <p>{contentText("empresas.process.description", "La propuesta se adapta a los equipos, pero mantiene una secuencia clara para que cada decisión tenga un propósito.")}</p>}
         </div>
         <div class="organic-process-grid mt-12">
           {process.map(([number, title, text]) => (
@@ -136,9 +156,9 @@ const process = [
     <section id="contacto-empresas" class="organic-section organic-section-contact">
       <div class="container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-14">
         <div>
-          <p class="organic-eyebrow">Hablemos de tu equipo</p>
-          <h2>Contanos qué desafío quieren resolver.</h2>
-          <p class="organic-lead">Con algunos datos podemos orientar el formato, la frecuencia y el tipo de programa que mejor encaja con la organización.</p>
+          {contentVisible("empresas.contact.eyebrow") && <p class="organic-eyebrow">{contentText("empresas.contact.eyebrow", "Hablemos de tu equipo")}</p>}
+          {contentVisible("empresas.contact.title") && <h2>{contentText("empresas.contact.title", "Contanos qué desafío quieren resolver.")}</h2>}
+          {contentVisible("empresas.contact.lead") && <p class="organic-lead">{contentText("empresas.contact.lead", "Con algunos datos podemos orientar el formato, la frecuencia y el tipo de programa que mejor encaja con la organización.")}</p>}
           <div class="mt-8 grid gap-3">
             <a class="organic-contact-line" href={`tel:${phone.replace(/\s/g, "")}`}><span aria-hidden="true">☎</span><strong>{phone}</strong></a>
             <a class="organic-contact-line" href={`mailto:${email}`}><span aria-hidden="true">@</span><strong>{email}</strong></a>

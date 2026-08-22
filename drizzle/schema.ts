@@ -11,6 +11,8 @@ import {
   timestamp,
   pgEnum,
   index,
+  jsonb,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["user", "admin", "super_admin"]);
@@ -278,3 +280,82 @@ export const contentBlocks = pgTable("content_blocks", {
 
 export type ContentBlock = typeof contentBlocks.$inferSelect;
 export type InsertContentBlock = typeof contentBlocks.$inferInsert;
+
+export const pagesContent = pgTable(
+  "pages_content",
+  {
+    id: serial("id").primaryKey(),
+    pageSlug: text("pageSlug").notNull(),
+    componentId: text("componentId").notNull(),
+    componentType: text("componentType").notNull(),
+    section: text("section").notNull(),
+    label: text("label").notNull(),
+    parentComponentId: text("parentComponentId"),
+    properties: jsonb("properties").$type<Record<string, unknown>>().notNull(),
+    publishedProperties: jsonb("publishedProperties")
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    elementHierarchy: jsonb("elementHierarchy").$type<string[]>().notNull(),
+    sortOrder: integer("sortOrder").notNull().default(0),
+    publishedSortOrder: integer("publishedSortOrder").notNull().default(0),
+    isVisible: boolean("isVisible").notNull().default(true),
+    publishedIsVisible: boolean("publishedIsVisible").notNull().default(true),
+    isDeleted: boolean("isDeleted").notNull().default(false),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+    updatedBy: integer("updatedBy").references(() => users.id),
+    publishedAt: timestamp("publishedAt"),
+  },
+  table => ({
+    pageComponentUniqueIdx: uniqueIndex("pages_content_page_component_idx").on(
+      table.pageSlug,
+      table.componentId
+    ),
+    pageOrderIdx: index("pages_content_page_order_idx").on(
+      table.pageSlug,
+      table.sortOrder
+    ),
+    publishedPageOrderIdx: index("pages_content_published_order_idx").on(
+      table.pageSlug,
+      table.publishedSortOrder
+    ),
+  })
+);
+
+export type PageContent = typeof pagesContent.$inferSelect;
+export type InsertPageContent = typeof pagesContent.$inferInsert;
+
+export const pagesContentVersions = pgTable(
+  "pages_content_versions",
+  {
+    id: serial("id").primaryKey(),
+    pageSlug: text("pageSlug").notNull(),
+    componentId: text("componentId").notNull(),
+    previousProperties: jsonb("previousProperties")
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    newProperties: jsonb("newProperties")
+      .$type<Record<string, unknown>>()
+      .notNull(),
+    previousSortOrder: integer("previousSortOrder"),
+    newSortOrder: integer("newSortOrder"),
+    previousIsVisible: boolean("previousIsVisible"),
+    newIsVisible: boolean("newIsVisible"),
+    changedBy: integer("changedBy").references(() => users.id),
+    changedAt: timestamp("changedAt").notNull().defaultNow(),
+    changeReason: text("changeReason"),
+    action: text("action").notNull().default("update"),
+  },
+  table => ({
+    componentChangedAtIdx: index(
+      "pages_content_versions_component_changed_at_idx"
+    ).on(table.pageSlug, table.componentId, table.changedAt),
+    pageChangedAtIdx: index("pages_content_versions_page_changed_at_idx").on(
+      table.pageSlug,
+      table.changedAt
+    ),
+  })
+);
+
+export type PageContentVersion = typeof pagesContentVersions.$inferSelect;
+export type InsertPageContentVersion = typeof pagesContentVersions.$inferInsert;

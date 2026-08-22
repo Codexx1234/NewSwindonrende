@@ -2,9 +2,10 @@
  * Database layer - PostgreSQL via Drizzle ORM
  * Compatible con Railway PostgreSQL (gratis)
  */
+import { randomUUID } from "node:crypto";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { eq, desc, asc, and, gte, sql } from "drizzle-orm";
+import { eq, desc, asc, and, gte, sql, inArray } from "drizzle-orm";
 import {
   InsertUser,
   users,
@@ -28,6 +29,8 @@ import {
   InsertGalleryImage,
   settings,
   contentBlocks,
+  pagesContent,
+  pagesContentVersions,
 } from "../drizzle/schema";
 import { ENV } from "./_core/env";
 import { logger, serializeError } from "./_core/logger";
@@ -36,6 +39,13 @@ import type {
   ContactListSortBy,
   ContactListSortDirection,
 } from "../shared/types";
+import {
+  PAGE_COMPONENT_SEEDS,
+  sanitizePageComponentProperties,
+  type PageComponentProperties,
+  type PageComponentType,
+  type PageSlug,
+} from "../shared/pageContent";
 import {
   CONTACT_SENSITIVE_FIELDS,
   decryptJson,
@@ -304,6 +314,30 @@ export async function runMigrations(): Promise<void> {
     "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
   )`);
 
+  await run(
+    `CREATE TABLE IF NOT EXISTS pages_content (\n    id SERIAL PRIMARY KEY,\n    "pageSlug" TEXT NOT NULL,\n    "componentId" TEXT NOT NULL,\n    "componentType" TEXT NOT NULL,\n    section TEXT NOT NULL,\n    label TEXT NOT NULL,\n    "parentComponentId" TEXT,\n    properties JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "publishedProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "elementHierarchy" JSONB NOT NULL DEFAULT '[]'::jsonb,\n    "sortOrder" INTEGER NOT NULL DEFAULT 0,\n    "publishedSortOrder" INTEGER NOT NULL DEFAULT 0,\n    "isVisible" BOOLEAN NOT NULL DEFAULT true,\n    "publishedIsVisible" BOOLEAN NOT NULL DEFAULT true,\n    "isDeleted" BOOLEAN NOT NULL DEFAULT false,\n    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),\n    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),\n    "updatedBy" INTEGER REFERENCES users(id),\n    "publishedAt" TIMESTAMP\n  )`
+  );
+
+  await run(
+    `CREATE TABLE IF NOT EXISTS pages_content_versions (\n    id SERIAL PRIMARY KEY,\n    "pageSlug" TEXT NOT NULL,\n    "componentId" TEXT NOT NULL,\n    "previousProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "newProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "previousSortOrder" INTEGER,\n    "newSortOrder" INTEGER,\n    "previousIsVisible" BOOLEAN,\n    "newIsVisible" BOOLEAN,\n    "changedBy" INTEGER REFERENCES users(id),\n    "changedAt" TIMESTAMP NOT NULL DEFAULT NOW(),\n    "changeReason" TEXT,\n    action TEXT NOT NULL DEFAULT 'update'\n  )`
+  );
+
+  await run(
+    `CREATE UNIQUE INDEX IF NOT EXISTS pages_content_page_component_idx ON pages_content("pageSlug", "componentId")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS pages_content_page_order_idx ON pages_content("pageSlug", "sortOrder")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS pages_content_published_order_idx ON pages_content("pageSlug", "publishedSortOrder")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS pages_content_versions_component_changed_at_idx ON pages_content_versions("pageSlug", "componentId", "changedAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS pages_content_versions_page_changed_at_idx ON pages_content_versions("pageSlug", "changedAt" DESC)`
+  );
+
   // Índices de performance
   await run(
     `CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`
@@ -368,6 +402,7 @@ export async function runMigrations(): Promise<void> {
   );
   await run(`CREATE INDEX IF NOT EXISTS users_email_idx ON users(email)`);
 
+  await seedDefaultPageContent();
   logger.info("PostgreSQL migrations completed");
 }
 
@@ -1278,4 +1313,474 @@ export async function resetContentBlock(key: string) {
         .where(eq(contentBlocks.key, key));
     }
   });
+}
+
+// ==================== VISUAL PAGE EDITOR ====================
+
+function clonePageProperties(properties: PageComponentProperties) {
+  return JSON.parse(JSON.stringify(properties)) as PageComponentProperties;
+}
+
+function pageCacheKey(pageSlug: PageSlug) {
+  return redisKey("page-content", pageSlug, "published");
+}
+
+async function prunePageVersions(
+  db: any,
+  pageSlug: PageSlug,
+  componentId: string
+) {
+  const versions = await db
+    .select({ id: pagesContentVersions.id })
+    .from(pagesContentVersions)
+    .where(
+      and(
+        eq(pagesContentVersions.pageSlug, pageSlug),
+        eq(pagesContentVersions.componentId, componentId)
+      )
+    )
+    .orderBy(
+      desc(pagesContentVersions.changedAt),
+      desc(pagesContentVersions.id)
+    );
+  const staleIds = versions
+    .slice(50)
+    .map((version: { id: number }) => version.id);
+  if (staleIds.length > 0) {
+    await db
+      .delete(pagesContentVersions)
+      .where(inArray(pagesContentVersions.id, staleIds));
+  }
+}
+
+export async function seedDefaultPageContent() {
+  return runQuery(async db => {
+    for (const seed of PAGE_COMPONENT_SEEDS) {
+      const properties = sanitizePageComponentProperties(
+        seed.componentType,
+        seed.properties
+      );
+      await db
+        .insert(pagesContent)
+        .values({
+          pageSlug: seed.pageSlug,
+          componentId: seed.componentId,
+          componentType: seed.componentType,
+          section: seed.section,
+          label: seed.label,
+          properties,
+          publishedProperties: clonePageProperties(properties),
+          elementHierarchy: [],
+          sortOrder: seed.sortOrder,
+          publishedSortOrder: seed.sortOrder,
+          isVisible: true,
+          publishedIsVisible: true,
+        })
+        .onConflictDoNothing();
+    }
+  });
+}
+
+export async function getPageContent(pageSlug: PageSlug) {
+  return runQuery(async db =>
+    db
+      .select()
+      .from(pagesContent)
+      .where(
+        and(
+          eq(pagesContent.pageSlug, pageSlug),
+          eq(pagesContent.isDeleted, false)
+        )
+      )
+      .orderBy(asc(pagesContent.sortOrder), asc(pagesContent.id))
+  );
+}
+
+export async function getPublishedPageContent(pageSlug: PageSlug) {
+  const cached = await redisGet(pageCacheKey(pageSlug));
+  if (cached) {
+    try {
+      return JSON.parse(cached);
+    } catch {
+      await redisDelete(pageCacheKey(pageSlug));
+    }
+  }
+
+  const content = await runQuery(async db =>
+    db
+      .select({
+        componentId: pagesContent.componentId,
+        componentType: pagesContent.componentType,
+        section: pagesContent.section,
+        label: pagesContent.label,
+        sortOrder: pagesContent.publishedSortOrder,
+        properties: pagesContent.publishedProperties,
+        isVisible: pagesContent.publishedIsVisible,
+      })
+      .from(pagesContent)
+      .where(
+        and(
+          eq(pagesContent.pageSlug, pageSlug),
+          eq(pagesContent.isDeleted, false)
+        )
+      )
+      .orderBy(asc(pagesContent.publishedSortOrder), asc(pagesContent.id))
+  );
+
+  await redisSet(pageCacheKey(pageSlug), JSON.stringify(content), 300);
+  return content;
+}
+
+export async function getPageContentById(
+  pageSlug: PageSlug,
+  componentId: string
+) {
+  return runQuery(async db => {
+    const rows = await db
+      .select()
+      .from(pagesContent)
+      .where(
+        and(
+          eq(pagesContent.pageSlug, pageSlug),
+          eq(pagesContent.componentId, componentId)
+        )
+      )
+      .limit(1);
+    return rows[0] ?? null;
+  });
+}
+
+export async function updatePageComponent(
+  pageSlug: PageSlug,
+  componentId: string,
+  properties: unknown,
+  changedBy: number,
+  changeReason = "Edición desde el Live Editor",
+  isVisible?: boolean
+) {
+  return runQuery(async db =>
+    db.transaction(async tx => {
+      const rows = await tx
+        .select()
+        .from(pagesContent)
+        .where(
+          and(
+            eq(pagesContent.pageSlug, pageSlug),
+            eq(pagesContent.componentId, componentId),
+            eq(pagesContent.isDeleted, false)
+          )
+        )
+        .limit(1);
+      const existing = rows[0];
+      if (!existing) return null;
+
+      const nextProperties = sanitizePageComponentProperties(
+        existing.componentType as PageComponentType,
+        properties
+      );
+      const nextVisible = isVisible ?? existing.isVisible;
+      const changed =
+        JSON.stringify(existing.properties) !==
+          JSON.stringify(nextProperties) || existing.isVisible !== nextVisible;
+      if (!changed) return existing;
+
+      await tx.insert(pagesContentVersions).values({
+        pageSlug,
+        componentId,
+        previousProperties: clonePageProperties(existing.properties),
+        newProperties: clonePageProperties(nextProperties),
+        previousSortOrder: existing.sortOrder,
+        newSortOrder: existing.sortOrder,
+        previousIsVisible: existing.isVisible,
+        newIsVisible: nextVisible,
+        changedBy,
+        changeReason: changeReason.slice(0, 200),
+        action: "update",
+      });
+      await tx
+        .update(pagesContent)
+        .set({
+          properties: nextProperties,
+          isVisible: nextVisible,
+          updatedAt: new Date(),
+          updatedBy: changedBy,
+        })
+        .where(eq(pagesContent.id, existing.id));
+      await prunePageVersions(tx, pageSlug, componentId);
+
+      return {
+        ...existing,
+        properties: nextProperties,
+        isVisible: nextVisible,
+        updatedAt: new Date(),
+        updatedBy: changedBy,
+      };
+    })
+  );
+}
+
+export async function reorderPageComponents(
+  pageSlug: PageSlug,
+  orders: Array<{ componentId: string; newOrder: number }>,
+  changedBy: number
+) {
+  return runQuery(async db =>
+    db.transaction(async tx => {
+      const requestedOrders = new Map(
+        orders.map(order => [order.componentId, order.newOrder])
+      );
+      const rows = await tx
+        .select()
+        .from(pagesContent)
+        .where(
+          and(
+            eq(pagesContent.pageSlug, pageSlug),
+            eq(pagesContent.isDeleted, false)
+          )
+        );
+      for (const row of rows) {
+        const newOrder = requestedOrders.get(row.componentId);
+        if (newOrder === undefined || newOrder === row.sortOrder) continue;
+        await tx.insert(pagesContentVersions).values({
+          pageSlug,
+          componentId: row.componentId,
+          previousProperties: clonePageProperties(row.properties),
+          newProperties: clonePageProperties(row.properties),
+          previousSortOrder: row.sortOrder,
+          newSortOrder: newOrder,
+          previousIsVisible: row.isVisible,
+          newIsVisible: row.isVisible,
+          changedBy,
+          changeReason: "Reordenamiento desde el Live Editor",
+          action: "reorder",
+        });
+        await tx
+          .update(pagesContent)
+          .set({
+            sortOrder: newOrder,
+            updatedAt: new Date(),
+            updatedBy: changedBy,
+          })
+          .where(eq(pagesContent.id, row.id));
+        await prunePageVersions(tx, pageSlug, row.componentId);
+      }
+      return true;
+    })
+  );
+}
+
+export async function duplicatePageComponent(
+  pageSlug: PageSlug,
+  componentId: string,
+  changedBy: number
+) {
+  return runQuery(async db =>
+    db.transaction(async tx => {
+      const existingRows = await tx
+        .select()
+        .from(pagesContent)
+        .where(
+          and(
+            eq(pagesContent.pageSlug, pageSlug),
+            eq(pagesContent.componentId, componentId)
+          )
+        )
+        .limit(1);
+      const existing = existingRows[0];
+      if (!existing) return null;
+      const id = `${componentId}.copy-${randomUUID().slice(0, 8)}`;
+      const [created] = await tx
+        .insert(pagesContent)
+        .values({
+          pageSlug,
+          componentId: id,
+          componentType: existing.componentType,
+          section: existing.section,
+          label: `${existing.label} (copia)`,
+          parentComponentId: existing.parentComponentId,
+          properties: clonePageProperties(existing.properties),
+          publishedProperties: clonePageProperties(
+            existing.publishedProperties
+          ),
+          elementHierarchy: [...existing.elementHierarchy],
+          sortOrder: existing.sortOrder + 1,
+          publishedSortOrder: existing.publishedSortOrder + 1,
+          isVisible: true,
+          publishedIsVisible: false,
+          updatedBy: changedBy,
+        })
+        .returning();
+      return created ?? null;
+    })
+  );
+}
+
+export async function deletePageComponent(
+  pageSlug: PageSlug,
+  componentId: string,
+  changedBy: number
+) {
+  return runQuery(async db =>
+    db.transaction(async tx => {
+      const rows = await tx
+        .select()
+        .from(pagesContent)
+        .where(
+          and(
+            eq(pagesContent.pageSlug, pageSlug),
+            eq(pagesContent.componentId, componentId)
+          )
+        )
+        .limit(1);
+      const existing = rows[0];
+      if (!existing || existing.isDeleted) return existing ?? null;
+      await tx.insert(pagesContentVersions).values({
+        pageSlug,
+        componentId,
+        previousProperties: clonePageProperties(existing.properties),
+        newProperties: clonePageProperties(existing.properties),
+        previousSortOrder: existing.sortOrder,
+        newSortOrder: existing.sortOrder,
+        previousIsVisible: existing.isVisible,
+        newIsVisible: false,
+        changedBy,
+        changeReason: "Eliminación lógica desde el Live Editor",
+        action: "delete",
+      });
+      const [deleted] = await tx
+        .update(pagesContent)
+        .set({
+          isDeleted: true,
+          isVisible: false,
+          updatedAt: new Date(),
+          updatedBy: changedBy,
+        })
+        .where(eq(pagesContent.id, existing.id))
+        .returning();
+      await prunePageVersions(tx, pageSlug, componentId);
+      return deleted ?? null;
+    })
+  );
+}
+
+export async function getPageVersionHistory(
+  pageSlug: PageSlug,
+  componentId?: string
+) {
+  return runQuery(async db => {
+    return db
+      .select()
+      .from(pagesContentVersions)
+      .where(
+        and(
+          eq(pagesContentVersions.pageSlug, pageSlug),
+          componentId
+            ? eq(pagesContentVersions.componentId, componentId)
+            : undefined
+        )
+      )
+      .orderBy(
+        desc(pagesContentVersions.changedAt),
+        desc(pagesContentVersions.id)
+      )
+      .limit(50);
+  });
+}
+
+export async function restorePageVersion(
+  pageSlug: PageSlug,
+  componentId: string,
+  versionId: number,
+  changedBy: number
+) {
+  return runQuery(async db =>
+    db.transaction(async tx => {
+      const versionRows = await tx
+        .select()
+        .from(pagesContentVersions)
+        .where(
+          and(
+            eq(pagesContentVersions.id, versionId),
+            eq(pagesContentVersions.pageSlug, pageSlug),
+            eq(pagesContentVersions.componentId, componentId)
+          )
+        )
+        .limit(1);
+      const version = versionRows[0];
+      if (!version) return null;
+      const rows = await tx
+        .select()
+        .from(pagesContent)
+        .where(
+          and(
+            eq(pagesContent.pageSlug, pageSlug),
+            eq(pagesContent.componentId, componentId)
+          )
+        )
+        .limit(1);
+      const existing = rows[0];
+      if (!existing) return null;
+      const nextProperties = clonePageProperties(version.newProperties);
+      const nextOrder = version.newSortOrder ?? existing.sortOrder;
+      const nextVisible = version.newIsVisible ?? existing.isVisible;
+      await tx.insert(pagesContentVersions).values({
+        pageSlug,
+        componentId,
+        previousProperties: clonePageProperties(existing.properties),
+        newProperties: nextProperties,
+        previousSortOrder: existing.sortOrder,
+        newSortOrder: nextOrder,
+        previousIsVisible: existing.isVisible,
+        newIsVisible: nextVisible,
+        changedBy,
+        changeReason: `Restauración de versión ${version.id}`,
+        action: "restore",
+      });
+      const [restored] = await tx
+        .update(pagesContent)
+        .set({
+          properties: nextProperties,
+          sortOrder: nextOrder,
+          isVisible: nextVisible,
+          isDeleted: false,
+          updatedAt: new Date(),
+          updatedBy: changedBy,
+        })
+        .where(eq(pagesContent.id, existing.id))
+        .returning();
+      await prunePageVersions(tx, pageSlug, componentId);
+      return restored ?? null;
+    })
+  );
+}
+
+export async function publishPageContent(
+  pageSlug: PageSlug,
+  publishedBy: number
+) {
+  const publishedAt = new Date();
+  const result = await runQuery(async db =>
+    db.transaction(async tx => {
+      const rows = await tx
+        .select()
+        .from(pagesContent)
+        .where(eq(pagesContent.pageSlug, pageSlug));
+      for (const row of rows) {
+        await tx
+          .update(pagesContent)
+          .set({
+            publishedProperties: clonePageProperties(row.properties),
+            publishedSortOrder: row.sortOrder,
+            publishedIsVisible: row.isVisible && !row.isDeleted,
+            publishedAt,
+            updatedAt: new Date(),
+            updatedBy: publishedBy,
+          })
+          .where(eq(pagesContent.id, row.id));
+      }
+      return { publishedAt, componentCount: rows.length };
+    })
+  );
+  await redisDelete(pageCacheKey(pageSlug));
+  return result;
 }
