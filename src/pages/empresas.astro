@@ -1,7 +1,6 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
 import PublicShell from "../components/PublicShell.astro";
-import Breadcrumb from "../components/Breadcrumb.astro";
 import { PublicContactIsland } from "../../client/src/components/AstroPublicApp";
 import { getAllSettings } from "../../server/db";
 
@@ -54,7 +53,6 @@ const process = [
     <section class="organic-company-hero relative overflow-hidden text-white">
       <div class="organic-company-grid" aria-hidden="true"></div>
       <div class="container relative z-10">
-        <Breadcrumb items={[{ name: "Inicio", href: "/" }, { name: "Empresas" }]} />
         <div class="grid gap-12 py-10 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-8">
         <div class="max-w-3xl reveal-on-load">
           <p class="organic-eyebrow organic-eyebrow-dark">NewSwindon para empresas</p>
@@ -64,7 +62,6 @@ const process = [
             <a href="#contacto-empresas" class="organic-button organic-button-pink">Hablar con un asesor <span aria-hidden="true">→</span></a>
             <a href="#propuesta" class="organic-button organic-button-outline">Conocer la propuesta</a>
           </div>
-          <div class="mt-9 flex flex-wrap gap-3 text-sm text-violet-50"><span class="organic-pill-dark">Diagnóstico inicial</span><span class="organic-pill-dark">Contenido a medida</span><span class="organic-pill-dark">Seguimiento claro</span></div>
         </div>
         <div class="relative reveal-on-load reveal-from-right">
           <div class="organic-company-image">
