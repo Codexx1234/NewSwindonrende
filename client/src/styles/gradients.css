@@ -238,6 +238,7 @@
 .organic-mini-point span { color: var(--organic-green); font-weight: 900; }
 
 .organic-contact-island { min-width: 0; }
+.organic-contact-island > astro-island { display: block; width: 100%; min-width: 0; }
 .organic-contact-island > div { border-radius: 2rem; }
 .organic-contact-line { display: flex; gap: 0.8rem; align-items: center; color: var(--organic-ink); text-decoration: none; }
 .organic-contact-line span { display: inline-flex; width: 2rem; height: 2rem; align-items: center; justify-content: center; border-radius: 999px; color: var(--organic-navy); background: #c9f5ff; font-weight: 900; }

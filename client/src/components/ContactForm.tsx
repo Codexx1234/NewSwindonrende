@@ -105,7 +105,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
 
   if (isSubmitted) {
     return (
-      <div className="text-center py-12 px-6 bg-card rounded-2xl border shadow-lg">
+      <div className="min-w-0 w-full text-center py-12 px-6 bg-card rounded-2xl border shadow-lg">
         <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <CheckCircle className="w-8 h-8 text-green-600" />
         </div>
@@ -155,7 +155,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
       aria-labelledby="contact-form-title"
       aria-busy={submitMutation.isPending}
       className={cn(
-        "bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up",
+        "min-w-0 w-full bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up",
         isVisible && "visible"
       )}
     >
