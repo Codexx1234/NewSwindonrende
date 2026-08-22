@@ -105,3 +105,10 @@ temp/
 *.db
 *.sqlite
 *.sqlite3
+
+.astro/
+.lighthouseci/
+artifacts/
+playwright-report/
+test-results/
+.husky/_/

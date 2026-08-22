@@ -4,15 +4,15 @@ Aplicación web para la gestión y presentación del instituto de inglés NewSwi
 
 ## Stack
 
-| Capa | Tecnología |
-|---|---|
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
-| Backend | Node.js, Express, tRPC |
-| Persistencia | PostgreSQL, Drizzle ORM |
-| Autenticación | Sesión httpOnly y Google OAuth 2.0 |
-| Correo | Resend opcional |
-| Chatbot | FAQs administrables y fallback de LLM |
-| Despliegue | Render |
+| Capa          | Tecnología                            |
+| ------------- | ------------------------------------- |
+| Frontend      | React, TypeScript, Vite, Tailwind CSS |
+| Backend       | Node.js, Express, tRPC                |
+| Persistencia  | PostgreSQL, Drizzle ORM               |
+| Autenticación | Sesión httpOnly y Google OAuth 2.0    |
+| Correo        | Resend opcional                       |
+| Chatbot       | FAQs administrables y fallback de LLM |
+| Despliegue    | Render                                |
 
 ## Desarrollo local
 
@@ -26,20 +26,20 @@ La aplicación queda disponible en `http://localhost:3000`.
 
 ## Variables de entorno
 
-| Variable | Descripción | Requerida |
-|---|---|---|
-| `DATABASE_URL` | URL de PostgreSQL | Sí |
-| `JWT_SECRET` | Secreto de sesiones de al menos 16 caracteres | Sí |
-| `INITIAL_ADMIN_EMAIL` | Correo del administrador inicial | Sí |
-| `INITIAL_ADMIN_PASSWORD` | Contraseña inicial del administrador local | Recomendado como respaldo |
-| `GOOGLE_CLIENT_ID` | Client ID de Google Cloud OAuth | Para Google OAuth |
-| `GOOGLE_CLIENT_SECRET` | Client secret de Google Cloud OAuth | Para Google OAuth |
-| `GOOGLE_REDIRECT_URI` | Callback, por ejemplo `https://newswindon.com/api/oauth/google/callback` | Recomendado en producción |
-| `GOOGLE_ALLOWED_EMAILS` | Lista separada por comas de correos autorizados | Sí para Google OAuth |
-| `RESEND_API_KEY` | API key de Resend | Necesaria para entregar emails |
-| `EMAIL_FROM` | Remitente de un dominio verificado en Resend, por ejemplo `NewSwindon <contacto@newswindon.com>` | Necesaria para entregar emails |
-| `ADMIN_EMAIL` | Correo que recibe las consultas nuevas, por ejemplo `gabinicogomez@gmail.com` | Recomendado en producción |
-| `GEMINI_API_KEY` | API key para respuestas LLM del chatbot | Opcional; las FAQs funcionan sin ella |
+| Variable                 | Descripción                                                                                      | Requerida                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| `DATABASE_URL`           | URL de PostgreSQL                                                                                | Sí                                    |
+| `JWT_SECRET`             | Secreto de sesiones de al menos 16 caracteres                                                    | Sí                                    |
+| `INITIAL_ADMIN_EMAIL`    | Correo del administrador inicial                                                                 | Sí                                    |
+| `INITIAL_ADMIN_PASSWORD` | Contraseña inicial del administrador local                                                       | Recomendado como respaldo             |
+| `GOOGLE_CLIENT_ID`       | Client ID de Google Cloud OAuth                                                                  | Para Google OAuth                     |
+| `GOOGLE_CLIENT_SECRET`   | Client secret de Google Cloud OAuth                                                              | Para Google OAuth                     |
+| `GOOGLE_REDIRECT_URI`    | Callback, por ejemplo `https://newswindon.com/api/oauth/google/callback`                         | Recomendado en producción             |
+| `GOOGLE_ALLOWED_EMAILS`  | Lista separada por comas de correos autorizados                                                  | Sí para Google OAuth                  |
+| `RESEND_API_KEY`         | API key de Resend                                                                                | Necesaria para entregar emails        |
+| `EMAIL_FROM`             | Remitente de un dominio verificado en Resend, por ejemplo `NewSwindon <contacto@newswindon.com>` | Necesaria para entregar emails        |
+| `ADMIN_EMAIL`            | Correo que recibe las consultas nuevas, por ejemplo `gabinicogomez@gmail.com`                    | Recomendado en producción             |
+| `GEMINI_API_KEY`         | API key para respuestas LLM del chatbot                                                          | Opcional; las FAQs funcionan sin ella |
 
 La configuración de Render deja autorizado por defecto a `gabinicogomez@gmail.com`. Los secretos de Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) y la URL final de callback deben cargarse en los secretos del servicio, no en el código fuente. En Google Cloud, la URI autorizada debe coincidir exactamente con:
 
@@ -76,3 +76,30 @@ Sin `RESEND_API_KEY`, el formulario sigue guardando la consulta y devuelve un me
 ## Despliegue en Render
 
 El archivo `render.yaml` define el servicio Node, PostgreSQL, `JWT_SECRET` generado, el correo autorizado, las variables públicas y los secretos OAuth/Resend. Después de conectar el repositorio, hay que completar en Render los valores marcados como `sync: false`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `RESEND_API_KEY` y `EMAIL_FROM`. En Resend, el dominio del remitente debe estar verificado y su DNS debe conservar los registros SPF/DKIM indicados por el panel; después conviene comenzar con DMARC `p=none`, revisar los reportes y endurecer gradualmente la política.
+
+## Observabilidad, rendimiento y seguridad
+
+La aplicación incluye logging estructurado con Pino, captura Sentry opt-in, Web Vitals anónimos y un resumen administrativo de rendimiento. `REDIS_URL` habilita Valkey/Redis opcional para cache de settings y revocación de sesiones; sin esa variable la aplicación sigue funcionando con degradación segura. La compresión negocia Brotli antes que gzip cuando el cliente lo soporta, y los uploads tienen cache público corto mientras los assets versionados de Vite conservan cache inmutable.
+
+`DATA_ENCRYPTION_KEY` es opcional y nunca debe reutilizar `JWT_SECRET`. Si se configura, debe contener exactamente 32 bytes codificados en 64 caracteres hexadecimales o 43 caracteres base64url. Los nuevos campos sensibles seleccionados de contactos usan un envelope AES-256-GCM; las filas legacy se mantienen compatibles y no se re-encriptan silenciosamente sin un plan de rotación y recuperación.
+
+El flujo Google usa PKCE S256, estado anti-CSRF, cookie de corta duración y la allowlist exclusiva configurada por `GOOGLE_ALLOWED_EMAILS`; en producción debe contener únicamente `gabinicogomez@gmail.com` para este proyecto. Las sesiones JWT incluyen identificador único y expiración, y logout revoca el identificador en Redis cuando el store está disponible. Todos los cambios administrativos relevantes se registran sin tokens, contraseñas ni valores completos de campos privados.
+
+## Operación y calidad
+
+La guía detallada está en [`docs/operations.md`](docs/operations.md) y la arquitectura en [`docs/architecture.md`](docs/architecture.md). Las decisiones relevantes se registran en [`docs/adr/`](docs/adr/). Render usa `/health` como health check; PostgreSQL es requisito de readiness, mientras Redis y Sentry son opcionales. El blueprint deja secretos con `sync: false`, por lo que deben configurarse en Render y no en Git.
+
+| Comando                                                                 | Propósito                                  |
+| ----------------------------------------------------------------------- | ------------------------------------------ |
+| `pnpm check`                                                            | TypeScript estricto                        |
+| `pnpm lint`                                                             | ESLint con reglas React/TypeScript         |
+| `pnpm format:check`                                                     | Prettier sobre el alcance mantenido        |
+| `pnpm test`                                                             | Unit tests y helpers de seguridad          |
+| `pnpm db:migrate:check`                                                 | Migraciones PostgreSQL idempotentes        |
+| `pnpm build`                                                            | Astro, Vite y servidor de producción       |
+| `SMOKE_BASE_URL=http://127.0.0.1:3000 pnpm smoke`                       | Health, SSR, metadata, Brotli y Web Vitals |
+| `pnpm lighthouse`                                                       | Lighthouse sobre `/` y `/empresas`         |
+| `pnpm exec artillery run tests/load/public.yml`                         | Carga manual y de baja intensidad          |
+| `DATABASE_URL=... scripts/backup-database.sh /ruta/privada/backup.dump` | Backup manual custom-format                |
+
+El workflow de carga es manual y debe apuntar sólo a localhost, staging o un entorno cuya prueba haya sido autorizada. No se ejecuta contra Render en cada push. Los backups no se declaran automáticos: el operador debe definir retención, almacenamiento cifrado y una prueba periódica de restauración con el proveedor de PostgreSQL.
