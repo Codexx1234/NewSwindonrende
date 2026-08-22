@@ -11,20 +11,30 @@ test.describe("NewSwindon - Home Page", () => {
   test("should display hero section with CTA buttons", async ({ page }) => {
     await page.goto("/", { waitUntil: "commit" });
 
-    const primaryButton = page.locator('a:has-text("Quiero asesoramiento")').first();
+    const primaryButton = page
+      .locator('a:has-text("Quiero asesoramiento")')
+      .first();
     const secondaryButton = page.locator('a:has-text("Ver programas")').first();
 
     await expect(primaryButton).toBeVisible();
     await expect(secondaryButton).toBeVisible();
   });
 
-  test("should display the configured location map in the contact section", async ({ page }) => {
+  test("should display the configured location map in the contact section", async ({
+    page,
+  }) => {
     await page.goto("/#contacto", { waitUntil: "commit" });
 
     const contactSection = page.locator("#contacto");
-    const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
-    await expect(contactSection.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
-    await expect(contactSection.getByRole("link", { name: "Abrir en Maps" })).toHaveAttribute("href", /google\.com\/maps/);
+    const map = contactSection.locator(
+      'iframe[title^="Mapa de ubicación de NewSwindon"]'
+    );
+    await expect(
+      contactSection.getByRole("heading", { name: "Dónde encontrarnos" })
+    ).toBeVisible();
+    await expect(
+      contactSection.getByRole("link", { name: "Abrir en Maps" })
+    ).toHaveAttribute("href", /google\.com\/maps/);
     await expect(map).toHaveAttribute("src", /-34\.5247/);
     await expect(map).toBeVisible();
   });
@@ -32,9 +42,15 @@ test.describe("NewSwindon - Home Page", () => {
   test("should display stats counters", async ({ page }) => {
     await page.goto("/", { waitUntil: "commit" });
 
-    await expect(page.getByText("años acompañando trayectorias", { exact: true })).toBeVisible();
-    await expect(page.getByText("estudiantes formados", { exact: true })).toBeVisible();
-    await expect(page.getByText("organizaciones capacitadas", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("años acompañando trayectorias", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("estudiantes formados", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByText("organizaciones capacitadas", { exact: true })
+    ).toBeVisible();
   });
 
   test("should navigate to courses section", async ({ page }) => {
@@ -57,15 +73,28 @@ test.describe("NewSwindon - Home Page", () => {
   test("should validate contact form - empty submission", async ({ page }) => {
     await page.goto("/#contacto", { waitUntil: "commit" });
 
-    await page.getByRole("button", { name: "Solicitar asesoramiento" }).click();
-    await expect(page.locator("#fullName-error")).toHaveText("El nombre debe tener al menos 2 caracteres");
+    await expect(
+      page.locator("form").filter({ has: page.locator('input[id="fullName"]') })
+    ).toBeVisible();
+    const submitButton = page.getByRole("button", {
+      name: "Solicitar asesoramiento",
+    });
+    await expect(submitButton).toBeVisible();
+    await submitButton.click();
+    await expect(page.locator("#fullName-error")).toHaveText(
+      "El nombre debe tener al menos 2 caracteres"
+    );
   });
 
   test("should display testimonials section", async ({ page }) => {
     await page.goto("/#testimonios", { waitUntil: "commit" });
 
-    await expect(page.getByText("Lo que dicen nuestros alumnos", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Ir al testimonio/ }).first()).toBeVisible();
+    await expect(
+      page.getByText("Lo que dicen nuestros alumnos", { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Ir al testimonio/ }).first()
+    ).toBeVisible();
   });
 
   test("should have proper meta tags for SEO", async ({ page }) => {
@@ -78,7 +107,10 @@ test.describe("NewSwindon - Home Page", () => {
     await expect(metaDescription).toHaveAttribute("content", /inglés/i);
 
     const canonical = page.locator('link[rel="canonical"]');
-    await expect(canonical).toHaveAttribute("href", /https:\/\/newswindon\.com\/?$/);
+    await expect(canonical).toHaveAttribute(
+      "href",
+      /https:\/\/newswindon\.com\/?$/
+    );
   });
 
   test("should have structured data (JSON-LD)", async ({ page }) => {
@@ -95,7 +127,9 @@ test.describe("NewSwindon - Home Page", () => {
 
     await expect(page.locator("text=NewSwindon").first()).toBeVisible();
 
-    const navLinks = page.locator('a:has-text("Programas"), a:has-text("Método"), a:has-text("Empresas")');
+    const navLinks = page.locator(
+      'a:has-text("Programas"), a:has-text("Método"), a:has-text("Empresas")'
+    );
     const visibleCount = await navLinks.count();
     expect(visibleCount).toBeGreaterThan(0);
   });
@@ -104,7 +138,9 @@ test.describe("NewSwindon - Home Page", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/", { waitUntil: "commit" });
 
-    await expect(page.getByRole("button", { name: "Abrir menú de navegación" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Abrir menú de navegación" })
+    ).toBeVisible();
     await expect(page.locator("h1")).toBeVisible();
   });
 
@@ -114,6 +150,86 @@ test.describe("NewSwindon - Home Page", () => {
 
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.getByRole("main")).toBeVisible();
+  });
+
+  test("should show mobile contact actions without covering floating controls", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/#contacto", { waitUntil: "commit" });
+
+    const bar = page.locator(".public-mobile-contact-bar");
+    const talkLink = bar.getByRole("link", { name: "Hablemos", exact: true });
+    const whatsappLink = bar.getByRole("link", {
+      name: "Contactar por WhatsApp",
+    });
+    const floatingWhatsapp = page
+      .locator('a[aria-label="Contactar por WhatsApp"]')
+      .nth(1);
+    const chatButton = page.getByRole("button", { name: "Abrir chat" });
+
+    await expect(bar).toBeVisible();
+    await expect(talkLink).toHaveAttribute("href", "/#contacto");
+    await expect(whatsappLink).toHaveAttribute(
+      "href",
+      /(?:wa\.me|whatsapp\.com)/
+    );
+    await expect(floatingWhatsapp).toBeVisible();
+    await expect(chatButton).toBeVisible();
+
+    await talkLink.focus();
+    await expect(talkLink).toBeFocused();
+
+    const barBox = await bar.boundingBox();
+    const whatsappBox = await floatingWhatsapp.boundingBox();
+    const chatBox = await chatButton.boundingBox();
+    expect(barBox).not.toBeNull();
+    expect(whatsappBox).not.toBeNull();
+    expect(chatBox).not.toBeNull();
+
+    const overlaps = (
+      first: { x: number; y: number; width: number; height: number },
+      second: { x: number; y: number; width: number; height: number }
+    ) =>
+      first.x < second.x + second.width &&
+      first.x + first.width > second.x &&
+      first.y < second.y + second.height &&
+      first.y + first.height > second.y;
+
+    expect(overlaps(barBox!, whatsappBox!)).toBe(false);
+    expect(overlaps(barBox!, chatBox!)).toBe(false);
+
+    await page.goto("/empresas", { waitUntil: "commit" });
+    await expect(
+      page
+        .locator(".public-mobile-contact-bar")
+        .getByRole("link", { name: "Hablemos", exact: true })
+    ).toHaveAttribute("href", "/empresas#contacto-empresas");
+  });
+
+  test("should expose complete social metadata", async ({ page }) => {
+    await page.goto("/", { waitUntil: "commit" });
+
+    await expect(page.locator('meta[property="og:type"]')).toHaveAttribute(
+      "content",
+      "website"
+    );
+    await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute(
+      "content",
+      "es_AR"
+    );
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+      "content",
+      /og-newswindon\.png/
+    );
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      "content",
+      "summary_large_image"
+    );
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute(
+      "content",
+      /og-newswindon\.png/
+    );
   });
 
   test("should load sitemap", async ({ page }) => {
@@ -155,12 +271,18 @@ test.describe("NewSwindon - Empresas Page", () => {
     }
   });
 
-  test("should display the configured location map beside the contact information", async ({ page }) => {
+  test("should display the configured location map beside the contact information", async ({
+    page,
+  }) => {
     await page.goto("/empresas#contacto-empresas", { waitUntil: "commit" });
 
     const contactSection = page.locator("#contacto-empresas");
-    const map = contactSection.locator('iframe[title^="Mapa de ubicación de NewSwindon"]');
-    await expect(contactSection.getByRole("heading", { name: "Dónde encontrarnos" })).toBeVisible();
+    const map = contactSection.locator(
+      'iframe[title^="Mapa de ubicación de NewSwindon"]'
+    );
+    await expect(
+      contactSection.getByRole("heading", { name: "Dónde encontrarnos" })
+    ).toBeVisible();
     await expect(map).toHaveAttribute("src", /google\.com\/maps\?q=/);
     await expect(map).toHaveAttribute("src", /-34\.5247/);
     await expect(map).toBeVisible();
@@ -171,6 +293,27 @@ test.describe("NewSwindon - Empresas Page", () => {
     }));
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
   });
+
+  test("should keep the empresas hero CTA above the decorative wave", async ({
+    page,
+  }) => {
+    await page.goto("/empresas", { waitUntil: "commit" });
+
+    const cta = page.getByRole("link", {
+      name: "Conocer la propuesta",
+      exact: true,
+    });
+    const wave = page.locator(".organic-wave-bottom").first();
+    await expect(cta).toBeVisible();
+    await expect(wave).toBeAttached();
+
+    const ctaZIndex = await cta.evaluate(
+      element => getComputedStyle(element.parentElement!).zIndex
+    );
+    expect(Number(ctaZIndex)).toBeGreaterThan(1);
+    await cta.click();
+    await expect(page).toHaveURL(/\/empresas#propuesta$/);
+  });
 });
 
 test.describe("NewSwindon - Admin mobile entry", () => {
@@ -178,7 +321,9 @@ test.describe("NewSwindon - Admin mobile entry", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/admin/login", { waitUntil: "commit" });
 
-    await expect(page.getByText("Panel de Administración", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Panel de Administración", { exact: true })
+    ).toBeVisible();
     await expect(page.locator('input[id="email"]')).toBeVisible();
     await expect(page.locator('input[id="password"]')).toBeVisible();
 
@@ -198,7 +343,7 @@ test.describe("NewSwindon - Navigation", () => {
 
     if (await empresasLink.isVisible()) {
       await empresasLink.click();
-        expect(page.url()).toContain("/empresas");
+      expect(page.url()).toContain("/empresas");
     }
   });
 
@@ -209,7 +354,9 @@ test.describe("NewSwindon - Navigation", () => {
     await coursesButton.click();
     await page.waitForTimeout(1000);
 
-    const coursesSection = page.getByText("Inglés para niños", { exact: true }).first();
+    const coursesSection = page
+      .getByText("Inglés para niños", { exact: true })
+      .first();
     await expect(coursesSection).toBeInViewport();
   });
 });
@@ -227,7 +374,7 @@ test.describe("NewSwindon - Performance", () => {
   test("should have no console errors", async ({ page }) => {
     const errors: string[] = [];
 
-    page.on("console", (msg) => {
+    page.on("console", msg => {
       if (msg.type() === "error") {
         errors.push(msg.text());
       }
@@ -236,7 +383,7 @@ test.describe("NewSwindon - Performance", () => {
     await page.goto("/", { waitUntil: "commit" });
 
     const filteredErrors = errors.filter(
-      (error) => !error.includes("third-party") && !error.includes("analytics")
+      error => !error.includes("third-party") && !error.includes("analytics")
     );
 
     expect(filteredErrors.length).toBe(0);
