@@ -16,15 +16,23 @@ import Home from "@/pages/Home";
 import Empresas from "@/pages/Empresas";
 import { httpBatchLink } from "@trpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { Router } from "wouter";
 import superjson from "superjson";
 import "@/index.css";
+import { initBrowserObservability } from "@/observability";
 
 const Chatbot = lazy(() =>
   import("@/components/Chatbot").then(({ Chatbot: Component }) => ({
     default: Component,
-  })),
+  }))
 );
 
 type PublicPage = "home" | "empresas";
@@ -39,8 +47,16 @@ type RuntimeProps = {
  * Shared browser runtime for small public islands. Each island owns an isolated
  * query client so Astro can hydrate only the interactive part it renders.
  */
-export function PublicRuntime({ initialPath, children, includeToaster = false }: RuntimeProps) {
+export function PublicRuntime({
+  initialPath,
+  children,
+  includeToaster = false,
+}: RuntimeProps) {
   const [queryClient] = useState(() => new QueryClient());
+  useEffect(() => {
+    initBrowserObservability();
+  }, []);
+
   const [trpcClient] = useState(() =>
     trpc.createClient({
       links: [
@@ -55,7 +71,7 @@ export function PublicRuntime({ initialPath, children, includeToaster = false }:
           },
         }),
       ],
-    }),
+    })
   );
 
   return (
@@ -65,7 +81,7 @@ export function PublicRuntime({ initialPath, children, includeToaster = false }:
           <ThemeProvider defaultTheme="light">
             <TooltipProvider>
               {includeToaster ? <Toaster /> : null}
-              <Router hook={() => useAstroLocation(initialPath)}>{children}</Router>
+              <AstroRouter initialPath={initialPath}>{children}</AstroRouter>
             </TooltipProvider>
           </ThemeProvider>
         </QueryClientProvider>
@@ -91,7 +107,13 @@ export function PublicFooterIsland({ initialPath }: { initialPath: string }) {
   );
 }
 
-export function PublicFloatingIsland({ initialPath, showChatbot = true }: { initialPath: string; showChatbot?: boolean }) {
+export function PublicFloatingIsland({
+  initialPath,
+  showChatbot = true,
+}: {
+  initialPath: string;
+  showChatbot?: boolean;
+}) {
   return (
     <PublicRuntime initialPath={initialPath}>
       <WhatsAppButton />
@@ -118,13 +140,20 @@ export function PublicContactIsland({
     <PublicRuntime initialPath={initialPath} includeToaster>
       <div className="grid gap-5">
         <MapView address={address} lat={latitude} lng={longitude} />
-        <ContactForm contactType={contactType} showCompanyField={contactType === "empresa"} />
+        <ContactForm
+          contactType={contactType}
+          showCompanyField={contactType === "empresa"}
+        />
       </div>
     </PublicRuntime>
   );
 }
 
-export function PublicTestimonialsIsland({ initialPath }: { initialPath: string }) {
+export function PublicTestimonialsIsland({
+  initialPath,
+}: {
+  initialPath: string;
+}) {
   return (
     <PublicRuntime initialPath={initialPath}>
       <TestimonialsCarousel />
@@ -141,11 +170,19 @@ export function PublicGalleryIsland({ initialPath }: { initialPath: string }) {
 }
 
 /** Legacy fallback used only when the Astro server artifact is unavailable. */
-export function AstroPublicApp({ page, initialPath }: { page: PublicPage; initialPath: string }) {
+export function AstroPublicApp({
+  page,
+  initialPath,
+}: {
+  page: PublicPage;
+  initialPath: string;
+}) {
   return (
     <PublicRuntime initialPath={initialPath}>
       <div className="flex min-h-screen flex-col">
-        <a href="#main-content" className="skip-link">Saltar al contenido principal</a>
+        <a href="#main-content" className="skip-link">
+          Saltar al contenido principal
+        </a>
         <Navbar />
         <main id="main-content" className="flex-1">
           {page === "home" ? <Home /> : <Empresas />}
@@ -159,10 +196,21 @@ export function AstroPublicApp({ page, initialPath }: { page: PublicPage; initia
   );
 }
 
+function AstroRouter({
+  initialPath,
+  children,
+}: {
+  initialPath: string;
+  children: ReactNode;
+}) {
+  const locationHook = useAstroLocation(initialPath);
+  return <Router hook={() => locationHook}>{children}</Router>;
+}
+
 function ChatbotBoundary({ enabled = true }: { enabled?: boolean }) {
   const { data: featureChatbot } = trpc.settings.get.useQuery(
     { key: "feature_chatbot" },
-    { enabled },
+    { enabled }
   );
 
   if (!enabled || featureChatbot === "false") return null;
@@ -184,7 +232,10 @@ function useAstroLocation(initialPath: string): [string, (to: string) => void] {
     if (typeof window === "undefined") return;
 
     const next = new URL(to, window.location.origin);
-    if (next.pathname !== window.location.pathname || next.origin !== window.location.origin) {
+    if (
+      next.pathname !== window.location.pathname ||
+      next.origin !== window.location.origin
+    ) {
       window.location.assign(next.href);
       return;
     }
@@ -195,7 +246,9 @@ function useAstroLocation(initialPath: string): [string, (to: string) => void] {
 
   useEffect(() => {
     const handlePopState = () => {
-      setPath(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+      setPath(
+        `${window.location.pathname}${window.location.search}${window.location.hash}`
+      );
     };
 
     window.addEventListener("popstate", handlePopState);

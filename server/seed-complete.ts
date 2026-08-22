@@ -1,228 +1,255 @@
-import { getDb } from './db';
-import { users, chatbotFaqs } from '../drizzle/schema';
-import { sql } from 'drizzle-orm';
-import { hashPassword } from './passwordUtils';
-import { ENV } from './_core/env';
+import { getDb } from "./db";
+import { users, chatbotFaqs } from "../drizzle/schema";
+import { sql } from "drizzle-orm";
+import { hashPassword } from "./passwordUtils";
+import { ENV } from "./_core/env";
+import { logger, serializeError } from "./_core/logger";
 
 const initialFaqs = [
   {
-    question: '¿Qué cursos ofrecen?',
-    answer: 'Ofrecemos cursos de inglés para todas las edades: niños desde 3 años, jóvenes y adultos. También tenemos preparación para exámenes Cambridge (First Certificate y Proficiency), taller de conversación, preparación para ingreso a profesorado/traductorado, y capacitación corporativa para empresas.',
-    category: 'cursos',
+    question: "¿Qué cursos ofrecen?",
+    answer:
+      "Ofrecemos cursos de inglés para todas las edades: niños desde 3 años, jóvenes y adultos. También tenemos preparación para exámenes Cambridge (First Certificate y Proficiency), taller de conversación, preparación para ingreso a profesorado/traductorado, y capacitación corporativa para empresas.",
+    category: "cursos",
     isActive: true,
   },
   {
-    question: '¿Desde qué edad pueden empezar los niños?',
-    answer: 'Los niños pueden comenzar desde los 3 años. Tenemos grupos especiales para los más pequeños con metodología lúdica y divertida, adaptada a cada etapa del desarrollo.',
-    category: 'cursos',
+    question: "¿Desde qué edad pueden empezar los niños?",
+    answer:
+      "Los niños pueden comenzar desde los 3 años. Tenemos grupos especiales para los más pequeños con metodología lúdica y divertida, adaptada a cada etapa del desarrollo.",
+    category: "cursos",
     isActive: true,
   },
   {
-    question: '¿Preparan para exámenes de Cambridge?',
-    answer: 'Sí, somos especialistas en preparación para exámenes de la Universidad de Cambridge. Preparamos para First Certificate (FCE) y Proficiency (CPE) con un alto índice de aprobación.',
-    category: 'examenes',
+    question: "¿Preparan para exámenes de Cambridge?",
+    answer:
+      "Sí, somos especialistas en preparación para exámenes de la Universidad de Cambridge. Preparamos para First Certificate (FCE) y Proficiency (CPE) con un alto índice de aprobación.",
+    category: "examenes",
     isActive: true,
   },
   {
-    question: '¿Cuántos alumnos hay por grupo?',
-    answer: 'Trabajamos con grupos reducidos de máximo 8 alumnos por clase. Esto nos permite brindar una atención personalizada a cada estudiante.',
-    category: 'cursos',
+    question: "¿Cuántos alumnos hay por grupo?",
+    answer:
+      "Trabajamos con grupos reducidos de máximo 8 alumnos por clase. Esto nos permite brindar una atención personalizada a cada estudiante.",
+    category: "cursos",
     isActive: true,
   },
   {
-    question: '¿Cobran matrícula?',
-    answer: 'No, no cobramos matrícula ni derecho de examen. Solo abonás las clases mensuales.',
-    category: 'precios',
+    question: "¿Cobran matrícula?",
+    answer:
+      "No, no cobramos matrícula ni derecho de examen. Solo abonás las clases mensuales.",
+    category: "precios",
     isActive: true,
   },
   {
-    question: '¿Cuáles son los horarios de clase?',
-    answer: 'Tenemos horarios flexibles de lunes a viernes de 9:00 a 21:00 y sábados de 9:00 a 13:00. Ofrecemos turnos mañana, tarde y noche para adaptarnos a tu disponibilidad.',
-    category: 'horarios',
+    question: "¿Cuáles son los horarios de clase?",
+    answer:
+      "Tenemos horarios flexibles de lunes a viernes de 9:00 a 21:00 y sábados de 9:00 a 13:00. Ofrecemos turnos mañana, tarde y noche para adaptarnos a tu disponibilidad.",
+    category: "horarios",
     isActive: true,
   },
   {
-    question: '¿Dónde están ubicados?',
-    answer: 'Estamos ubicados en Carapachay, Buenos Aires, Argentina. Podés contactarnos al 15 3070-7350 o por email a swindoncollege2@gmail.com para más información.',
-    category: 'general',
+    question: "¿Dónde están ubicados?",
+    answer:
+      "Estamos ubicados en Carapachay, Buenos Aires, Argentina. Podés contactarnos al 15 3070-7350 o por email a swindoncollege2@gmail.com para más información.",
+    category: "general",
     isActive: true,
   },
   {
-    question: '¿Tienen capacitación para empresas?',
-    answer: 'Sí, tenemos más de 30 años de experiencia brindando capacitación en inglés a empresas. Ofrecemos programas personalizados, modalidad in-company, y horarios flexibles adaptados a las necesidades de cada organización.',
-    category: 'empresas',
+    question: "¿Tienen capacitación para empresas?",
+    answer:
+      "Sí, tenemos más de 30 años de experiencia brindando capacitación en inglés a empresas. Ofrecemos programas personalizados, modalidad in-company, y horarios flexibles adaptados a las necesidades de cada organización.",
+    category: "empresas",
     isActive: true,
   },
   {
-    question: '¿Qué metodología utilizan?',
-    answer: 'Utilizamos un enfoque comunicativo con recursos multimedios modernos: revistas en inglés, DVDs, videos y CDs. Nuestro objetivo es que los alumnos desarrollen las 4 habilidades del idioma: comprensión auditiva, lectura, escritura y conversación.',
-    category: 'cursos',
+    question: "¿Qué metodología utilizan?",
+    answer:
+      "Utilizamos un enfoque comunicativo con recursos multimedios modernos: revistas en inglés, DVDs, videos y CDs. Nuestro objetivo es que los alumnos desarrollen las 4 habilidades del idioma: comprensión auditiva, lectura, escritura y conversación.",
+    category: "cursos",
     isActive: true,
   },
   {
-    question: '¿Cuántos años de experiencia tienen?',
-    answer: 'Tenemos más de 35 años de experiencia formando estudiantes de todas las edades. Nuestro mayor orgullo es mantener una relación de más de 30 años brindando servicios de capacitación a empresas.',
-    category: 'general',
+    question: "¿Cuántos años de experiencia tienen?",
+    answer:
+      "Tenemos más de 35 años de experiencia formando estudiantes de todas las edades. Nuestro mayor orgullo es mantener una relación de más de 30 años brindando servicios de capacitación a empresas.",
+    category: "general",
     isActive: true,
   },
   {
-    question: '¿Tienen taller de conversación?',
-    answer: 'Sí, ofrecemos un taller de conversación donde podrás practicar el idioma de forma intensiva en grupos reducidos. Es ideal para quienes quieren ganar fluidez y confianza al hablar en inglés.',
-    category: 'cursos',
+    question: "¿Tienen taller de conversación?",
+    answer:
+      "Sí, ofrecemos un taller de conversación donde podrás practicar el idioma de forma intensiva en grupos reducidos. Es ideal para quienes quieren ganar fluidez y confianza al hablar en inglés.",
+    category: "cursos",
     isActive: true,
   },
   {
-    question: '¿Cómo puedo inscribirme?',
-    answer: 'Podés inscribirte completando el formulario de contacto en nuestra web, llamando al 15 3070-7350, o enviando un email a swindoncollege2@gmail.com. Te contactaremos a la brevedad para coordinar una entrevista y evaluar tu nivel.',
-    category: 'general',
+    question: "¿Cómo puedo inscribirme?",
+    answer:
+      "Podés inscribirte completando el formulario de contacto en nuestra web, llamando al 15 3070-7350, o enviando un email a swindoncollege2@gmail.com. Te contactaremos a la brevedad para coordinar una entrevista y evaluar tu nivel.",
+    category: "general",
     isActive: true,
   },
 ];
 
 export async function seedComplete() {
   const db = getDb();
-  console.log('[Seed] Starting database initialization...');
+  logger.info("Starting database initialization");
 
   try {
     // 1. Seed Admin User
-    const adminEmail = ENV.initialAdminEmail || 'admin@newswindon.com';
+    const adminEmail = ENV.initialAdminEmail || "admin@newswindon.com";
     const allUsers = await db.select().from(users).limit(1);
-    
+
     if (allUsers.length === 0) {
       if (!ENV.initialAdminPassword) {
-        throw new Error('INITIAL_ADMIN_PASSWORD environment variable must be set to create the initial admin user.');
+        throw new Error(
+          "INITIAL_ADMIN_PASSWORD environment variable must be set to create the initial admin user."
+        );
       }
 
-      console.log(`[Seed] Creating initial admin: ${adminEmail}`);
+      logger.info({ adminEmail }, "Creating initial admin");
       await db.insert(users).values({
         openId: `admin_${Date.now()}`,
-        name: 'Administrator',
+        name: "Administrator",
         email: adminEmail,
         password: hashPassword(ENV.initialAdminPassword),
-        role: 'super_admin',
-        loginMethod: 'local',
+        role: "super_admin",
+        loginMethod: "local",
       });
-      console.log('[Seed] Admin user created successfully.');
+      logger.info("Admin user created successfully");
     } else {
-      console.log('[Seed] Users already exist, skipping admin creation.');
+      logger.info("Users already exist; skipping admin creation");
     }
 
     // 2. Seed FAQs
     const existingFaqs = await db.select().from(chatbotFaqs).limit(1);
     if (existingFaqs.length === 0) {
-      console.log('[Seed] Inserting initial FAQs...');
+      logger.info("Inserting initial FAQs");
       for (const faq of initialFaqs) {
         await db.insert(chatbotFaqs).values(faq);
       }
-      console.log(`[Seed] ${initialFaqs.length} FAQs inserted successfully.`);
+      logger.info(
+        { count: initialFaqs.length },
+        "Initial FAQs inserted successfully"
+      );
     } else {
-      console.log('[Seed] FAQs already exist, skipping.');
+      logger.info("FAQs already exist; skipping");
     }
 
     // 3. Seed Initial Settings
-    const { settings } = await import('../drizzle/schema');
+    const { settings } = await import("../drizzle/schema");
     const initialSettings = [
-      { key: 'feature_chatbot', value: 'true' },
-      { key: 'feature_inscriptions', value: 'true' },
-      { key: 'site_phone', value: '15 3070-7350' },
-      { key: 'site_email', value: 'swindoncollege2@gmail.com' },
-      { key: 'site_address', value: 'Carapachay, Buenos Aires, Argentina' },
-      { key: 'site_hours', value: 'Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00' },
-      { key: 'site_latitude', value: '-34.5247' },
-      { key: 'site_longitude', value: '-58.5256' },
-      { key: 'google_admin_email', value: '' },
-      { key: 'admin_email', value: '' },
+      { key: "feature_chatbot", value: "true" },
+      { key: "feature_inscriptions", value: "true" },
+      { key: "site_phone", value: "15 3070-7350" },
+      { key: "site_email", value: "swindoncollege2@gmail.com" },
+      { key: "site_address", value: "Carapachay, Buenos Aires, Argentina" },
+      {
+        key: "site_hours",
+        value: "Lunes a Viernes: 9:00 - 21:00 | Sábados: 9:00 - 13:00",
+      },
+      { key: "site_latitude", value: "-34.5247" },
+      { key: "site_longitude", value: "-58.5256" },
+      { key: "google_admin_email", value: "" },
+      { key: "admin_email", value: "" },
     ];
 
     for (const setting of initialSettings) {
-      const existing = await db.select().from(settings).where(sql`key = ${setting.key}`).limit(1);
+      const existing = await db
+        .select()
+        .from(settings)
+        .where(sql`key = ${setting.key}`)
+        .limit(1);
       if (existing.length === 0) {
         await db.insert(settings).values(setting);
       }
     }
-    console.log('[Seed] Settings initialized.');
+    logger.info("Settings initialized");
 
     // 4. Seed Content Blocks
-    const { contentBlocks } = await import('../drizzle/schema');
+    const { contentBlocks } = await import("../drizzle/schema");
     const initialContentBlocks = [
       {
-        key: 'hero_title',
-        page: 'home',
-        section: 'hero',
-        label: 'Título Principal',
-        defaultValue: 'Aprendé inglés en NewSwindon',
+        key: "hero_title",
+        page: "home",
+        section: "hero",
+        label: "Título Principal",
+        defaultValue: "Aprendé inglés en NewSwindon",
         value: null,
       },
       {
-        key: 'hero_subtitle',
-        page: 'home',
-        section: 'hero',
-        label: 'Subtítulo',
-        defaultValue: 'Instituto de inglés con más de tres décadas formando estudiantes de todas las edades. Grupos reducidos, profesores especializados y metodología efectiva.',
+        key: "hero_subtitle",
+        page: "home",
+        section: "hero",
+        label: "Subtítulo",
+        defaultValue:
+          "Instituto de inglés con más de tres décadas formando estudiantes de todas las edades. Grupos reducidos, profesores especializados y metodología efectiva.",
         value: null,
       },
       {
-        key: 'hero_cta_primary',
-        page: 'home',
-        section: 'hero',
-        label: 'CTA Primario',
-        defaultValue: 'Inscribite ahora',
+        key: "hero_cta_primary",
+        page: "home",
+        section: "hero",
+        label: "CTA Primario",
+        defaultValue: "Inscribite ahora",
         value: null,
       },
       {
-        key: 'hero_cta_secondary',
-        page: 'home',
-        section: 'hero',
-        label: 'CTA Secundario',
-        defaultValue: 'Ver cursos',
+        key: "hero_cta_secondary",
+        page: "home",
+        section: "hero",
+        label: "CTA Secundario",
+        defaultValue: "Ver cursos",
         value: null,
       },
       {
-        key: 'home_about_title',
-        page: 'home',
-        section: 'about',
-        label: 'Título de Acerca De',
-        defaultValue: 'Sobre NewSwindon',
+        key: "home_about_title",
+        page: "home",
+        section: "about",
+        label: "Título de Acerca De",
+        defaultValue: "Sobre NewSwindon",
         value: null,
       },
       {
-        key: 'home_about_description',
-        page: 'home',
-        section: 'about',
-        label: 'Descripción',
-        defaultValue: 'Somos un instituto de inglés con más de 35 años de trayectoria, formando estudiantes de todas las edades.',
+        key: "home_about_description",
+        page: "home",
+        section: "about",
+        label: "Descripción",
+        defaultValue:
+          "Somos un instituto de inglés con más de 35 años de trayectoria, formando estudiantes de todas las edades.",
         value: null,
       },
       {
-        key: 'home_courses_title',
-        page: 'home',
-        section: 'courses',
-        label: 'Título de Cursos',
-        defaultValue: 'Nuestros Cursos',
+        key: "home_courses_title",
+        page: "home",
+        section: "courses",
+        label: "Título de Cursos",
+        defaultValue: "Nuestros Cursos",
         value: null,
       },
       {
-        key: 'home_testimonials_title',
-        page: 'home',
-        section: 'testimonials',
-        label: 'Título de Testimonios',
-        defaultValue: 'Lo que dicen nuestros alumnos',
+        key: "home_testimonials_title",
+        page: "home",
+        section: "testimonials",
+        label: "Título de Testimonios",
+        defaultValue: "Lo que dicen nuestros alumnos",
         value: null,
       },
       {
-        key: 'home_cta_title',
-        page: 'home',
-        section: 'cta',
-        label: 'Título de Llamada a Acción',
-        defaultValue: '¿Listo para comenzar?',
+        key: "home_cta_title",
+        page: "home",
+        section: "cta",
+        label: "Título de Llamada a Acción",
+        defaultValue: "¿Listo para comenzar?",
         value: null,
       },
       {
-        key: 'home_cta_description',
-        page: 'home',
-        section: 'cta',
-        label: 'Descripción CTA',
-        defaultValue: 'Contáctanos hoy para una entrevista de nivel gratuita',
+        key: "home_cta_description",
+        page: "home",
+        section: "cta",
+        label: "Descripción CTA",
+        defaultValue: "Contáctanos hoy para una entrevista de nivel gratuita",
         value: null,
       },
     ];
@@ -232,32 +259,50 @@ export async function seedComplete() {
       for (const block of initialContentBlocks) {
         await db.insert(contentBlocks).values(block);
       }
-      console.log(`[Seed] ${initialContentBlocks.length} content blocks inserted successfully.`);
+      logger.info(
+        { count: initialContentBlocks.length },
+        "Initial content blocks inserted successfully"
+      );
     } else {
       // FIX: Actualizar claves viejas a las nuevas
       const keyMappings: Record<string, string> = {
-        'home_hero_title': 'hero_title',
-        'home_hero_subtitle': 'hero_subtitle',
+        home_hero_title: "hero_title",
+        home_hero_subtitle: "hero_subtitle",
       };
       for (const [oldKey, newKey] of Object.entries(keyMappings)) {
-        const existing = await db.select().from(contentBlocks).where(sql`key = ${oldKey}`).limit(1);
+        const existing = await db
+          .select()
+          .from(contentBlocks)
+          .where(sql`key = ${oldKey}`)
+          .limit(1);
         if (existing.length > 0) {
-          await db.update(contentBlocks).set({ key: newKey }).where(sql`key = ${oldKey}`);
-          console.log(`[Seed] Key updated: ${oldKey} -> ${newKey}`);
+          await db
+            .update(contentBlocks)
+            .set({ key: newKey })
+            .where(sql`key = ${oldKey}`);
+          logger.info({ oldKey, newKey }, "Content block key updated");
         }
       }
       // Insertar bloques nuevos que no existan
       for (const block of initialContentBlocks) {
-        const existing = await db.select().from(contentBlocks).where(sql`key = ${block.key}`).limit(1);
+        const existing = await db
+          .select()
+          .from(contentBlocks)
+          .where(sql`key = ${block.key}`)
+          .limit(1);
         if (existing.length === 0) {
           await db.insert(contentBlocks).values(block);
-          console.log(`[Seed] Inserted missing content block: ${block.key}`);
+          logger.info({ key: block.key }, "Missing content block inserted");
         }
       }
     }
 
-    console.log('[Seed] Database initialization completed.');
+    logger.info("Database initialization completed");
   } catch (error) {
-    console.error('[Seed] Error during database initialization:', error);
+    logger.error(
+      { err: serializeError(error) },
+      "Database initialization failed"
+    );
+    if (ENV.isProduction) throw error;
   }
 }

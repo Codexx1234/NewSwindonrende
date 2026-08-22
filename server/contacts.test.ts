@@ -53,8 +53,10 @@ vi.mock("./db", () => ({
       status: "nuevo",
       createdAt: new Date(),
       updatedAt: new Date(),
+      encryptedData: "v1:secret-envelope",
     },
   ]),
+  getContactsCount: vi.fn().mockResolvedValue(1),
   getContactStats: vi.fn().mockResolvedValue({
     total: 10,
     nuevo: 5,
@@ -243,6 +245,43 @@ describe("contacts.list (admin)", () => {
     const caller = appRouter.createCaller(ctx);
 
     await expect(caller.contacts.list()).rejects.toThrow("Acceso denegado");
+  });
+});
+
+describe("contacts.listPage (admin)", () => {
+  it("returns a paginated safe DTO with whitelisted sorting", async () => {
+    const ctx = createAdminContext();
+    const caller = appRouter.createCaller(ctx);
+
+    const result = await caller.contacts.listPage({
+      page: 1,
+      pageSize: 10,
+      sortBy: "fullName",
+      sortDirection: "asc",
+    });
+
+    expect(result).toMatchObject({
+      page: 1,
+      pageSize: 10,
+      totalItems: 1,
+      totalPages: 1,
+    });
+    expect(result.items[0]).toHaveProperty("fullName", "Test User");
+    expect(result.items[0]).not.toHaveProperty("encryptedData");
+  });
+
+  it("rejects non-admin users", async () => {
+    const ctx = createUserContext();
+    const caller = appRouter.createCaller(ctx);
+
+    await expect(
+      caller.contacts.listPage({
+        page: 1,
+        pageSize: 10,
+        sortBy: "createdAt",
+        sortDirection: "desc",
+      })
+    ).rejects.toThrow("Acceso denegado");
   });
 });
 

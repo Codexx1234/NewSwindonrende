@@ -5,6 +5,7 @@ services:
     plan: free
     buildCommand: pnpm install && pnpm build
     startCommand: pnpm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
@@ -24,6 +25,8 @@ services:
         value: gabinicogomez@gmail.com
       - key: INITIAL_ADMIN_EMAIL
         value: gabinicogomez@gmail.com
+      - key: INITIAL_ADMIN_PASSWORD
+        sync: false
       - key: GOOGLE_ALLOWED_EMAILS
         value: gabinicogomez@gmail.com
       - key: GOOGLE_CLIENT_ID
@@ -32,6 +35,24 @@ services:
         sync: false
       - key: GOOGLE_REDIRECT_URI
         sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: VITE_SENTRY_DSN
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: REDIS_CONNECT_TIMEOUT_MS
+        value: "1000"
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: DB_POOL_MAX
+        value: "10"
+      - key: DB_IDLE_TIMEOUT_SECONDS
+        value: "20"
+      - key: DB_CONNECT_TIMEOUT_SECONDS
+        value: "10"
+      - key: DB_MAX_LIFETIME_SECONDS
+        value: "1800"
 
 databases:
   - name: newswindon-db

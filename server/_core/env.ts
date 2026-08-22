@@ -9,11 +9,25 @@ const testDefaults = isTestEnvironment
     }
   : {};
 
+const encryptionKeySchema = z
+  .string()
+  .optional()
+  .refine(value => {
+    if (!value) return true;
+    if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
+    if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
+    return Buffer.from(value, "base64url").length === 32;
+  }, "DATA_ENCRYPTION_KEY must be exactly 32 bytes encoded as 64 hex or 43 base64url characters");
+
 const envSchema = z.object({
   VITE_APP_ID: z.string().min(1).default("newswindon-local"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
   DATABASE_URL: z.string().min(1),
-  INITIAL_ADMIN_EMAIL: z.string().email().optional().default("admin@newswindon.com"),
+  INITIAL_ADMIN_EMAIL: z
+    .string()
+    .email()
+    .optional()
+    .default("admin@newswindon.com"),
   INITIAL_ADMIN_PASSWORD: z.string().optional(),
   GEMINI_API_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
@@ -25,7 +39,47 @@ const envSchema = z.object({
   GOOGLE_ALLOWED_EMAILS: z.string().optional(),
   BUILT_IN_FORGE_API_URL: z.string().url().optional(),
   BUILT_IN_FORGE_API_KEY: z.string().optional(),
-  NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  SENTRY_DSN: z.string().url().optional(),
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce
+    .number()
+    .min(0)
+    .max(1)
+    .optional()
+    .default(0.1),
+  REDIS_URL: z.string().url().optional(),
+  REDIS_CONNECT_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(250)
+    .max(5000)
+    .optional()
+    .default(1000),
+  DATA_ENCRYPTION_KEY: encryptionKeySchema,
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(50).optional().default(10),
+  DB_IDLE_TIMEOUT_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(3600)
+    .optional()
+    .default(20),
+  DB_CONNECT_TIMEOUT_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(60)
+    .optional()
+    .default(10),
+  DB_MAX_LIFETIME_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(86400)
+    .optional()
+    .default(1800),
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development"),
 });
 
 const _env = envSchema.safeParse({ ...testDefaults, ...process.env });
@@ -60,5 +114,14 @@ export const ENV = {
   ),
   forgeApiUrl: _env.data.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: _env.data.BUILT_IN_FORGE_API_KEY ?? "",
+  sentryDsn: _env.data.SENTRY_DSN ?? "",
+  sentryTracesSampleRate: _env.data.SENTRY_TRACES_SAMPLE_RATE ?? 0.1,
+  redisUrl: _env.data.REDIS_URL ?? "",
+  redisConnectTimeoutMs: _env.data.REDIS_CONNECT_TIMEOUT_MS ?? 1000,
+  dataEncryptionKey: _env.data.DATA_ENCRYPTION_KEY ?? "",
+  dbPoolMax: _env.data.DB_POOL_MAX ?? 10,
+  dbIdleTimeoutSeconds: _env.data.DB_IDLE_TIMEOUT_SECONDS ?? 20,
+  dbConnectTimeoutSeconds: _env.data.DB_CONNECT_TIMEOUT_SECONDS ?? 10,
+  dbMaxLifetimeSeconds: _env.data.DB_MAX_LIFETIME_SECONDS ?? 1800,
   isProduction: _env.data.NODE_ENV === "production",
 };

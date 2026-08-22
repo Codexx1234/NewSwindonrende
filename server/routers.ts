@@ -8,44 +8,123 @@ import * as db from "./db";
 import { ENV } from "./_core/env";
 import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
-import { sendEmail, sendContactConfirmation, sendAdminNotification } from './_core/email';
-import { sdk } from './_core/sdk';
-import { SESSION_EXPIRATION_MS } from '@shared/const';
-import { getLoginLockoutRemainingMs, recordFailedLogin, resetLoginFailures } from './_core/rateLimit';
+import {
+  sendEmail,
+  sendContactConfirmation,
+  sendAdminNotification,
+} from "./_core/email";
+import { getSessionCookie, sdk } from "./_core/sdk";
+import { SESSION_EXPIRATION_MS } from "@shared/const";
+import {
+  getLoginLockoutRemainingMs,
+  recordFailedLogin,
+  resetLoginFailures,
+} from "./_core/rateLimit";
+import type { Request } from "express";
+import { logger } from "./_core/logger";
+import { listContactsPage } from "./services/contact.service";
+
+type AuditEvent = Parameters<typeof db.createAuditLog>[0];
+
+type AuditRequestContext = {
+  req: Request;
+  user: { id: number };
+};
+
+function requestIp(req: Request) {
+  return String(req.ip || req.socket?.remoteAddress || "unknown").slice(0, 128);
+}
+
+async function writeAuditLog(
+  req: Request,
+  event: Omit<AuditEvent, "ipAddress">
+) {
+  await db.createAuditLog({ ...event, ipAddress: requestIp(req) });
+}
+
+async function writeAuditLogSafely(
+  req: Request,
+  event: Omit<AuditEvent, "ipAddress">
+) {
+  try {
+    await writeAuditLog(req, event);
+  } catch (error) {
+    logger.warn(
+      { err: error, action: event.action },
+      "Unable to persist audit event"
+    );
+  }
+}
+
+async function writeAdminAudit(
+  ctx: AuditRequestContext,
+  action: string,
+  entityType: string,
+  entityId?: number,
+  details?: Record<string, unknown>
+) {
+  await writeAuditLog(ctx.req, {
+    userId: ctx.user.id,
+    action,
+    entityType,
+    entityId,
+    details: details ? JSON.stringify(details) : undefined,
+  });
+}
 
 // Admin-only procedure
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== 'admin' && ctx.user.role !== 'super_admin') {
-    throw new TRPCError({ code: 'FORBIDDEN', message: 'Acceso denegado. Solo administradores.' });
+  if (ctx.user.role !== "admin" && ctx.user.role !== "super_admin") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Acceso denegado. Solo administradores.",
+    });
   }
   return next({ ctx });
 });
 
 const PUBLIC_SETTING_KEYS = [
-  'feature_chatbot',
-  'site_phone',
-  'site_email',
-  'site_address',
-  'site_hours',
-  'site_latitude',
-  'site_longitude',
+  "feature_chatbot",
+  "site_phone",
+  "site_email",
+  "site_address",
+  "site_hours",
+  "site_latitude",
+  "site_longitude",
 ] as const;
 const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
 const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
 const coordinateSettingRanges = {
-  site_latitude: { min: -90, max: 90, label: 'latitud' },
-  site_longitude: { min: -180, max: 180, label: 'longitud' },
+  site_latitude: { min: -90, max: 90, label: "latitud" },
+  site_longitude: { min: -180, max: 180, label: "longitud" },
 } as const;
+
+const contactListQuerySchema = z.object({
+  status: z
+    .enum(["nuevo", "contactado", "en_proceso", "cerrado", "no_interesado"])
+    .optional(),
+  contactType: z.enum(["individual", "empresa"]).optional(),
+  search: z.string().trim().max(100).optional(),
+  page: z.number().int().min(1).max(10_000).default(1),
+  pageSize: z.number().int().min(1).max(100).default(25),
+  sortBy: z.enum(["createdAt", "fullName", "status"]).default("createdAt"),
+  sortDirection: z.enum(["asc", "desc"]).default("desc"),
+});
 
 function normalizeSettingValue(key: string, value: string) {
   const normalized = value.trim();
-  const range = coordinateSettingRanges[key as keyof typeof coordinateSettingRanges];
-  if (!range || normalized === '') return normalized;
+  const range =
+    coordinateSettingRanges[key as keyof typeof coordinateSettingRanges];
+  if (!range || normalized === "") return normalized;
 
   const numericValue = Number(normalized);
-  if (!Number.isFinite(numericValue) || numericValue < range.min || numericValue > range.max) {
+  if (
+    !Number.isFinite(numericValue) ||
+    numericValue < range.min ||
+    numericValue > range.max
+  ) {
     throw new TRPCError({
-      code: 'BAD_REQUEST',
+      code: "BAD_REQUEST",
       message: `La ${range.label} debe ser un número entre ${range.min} y ${range.max}.`,
     });
   }
@@ -53,7 +132,9 @@ function normalizeSettingValue(key: string, value: string) {
   return String(numericValue);
 }
 
-function normalizeSettingUpdates(updates: Array<{ key: string; value: string }>) {
+function normalizeSettingUpdates(
+  updates: Array<{ key: string; value: string }>
+) {
   return updates.map(({ key, value }) => ({
     key,
     value: normalizeSettingValue(key, value),
@@ -67,54 +148,100 @@ function normalizeSettingUpdates(updates: Array<{ key: string; value: string }>)
 export const appRouter = router({
   // Rutas básicas de salud y estado del sistema
   system: systemRouter,
-  
+
   // ==================== AUTH ROUTES ====================
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
-    googleEnabled: publicProcedure.query(() => Boolean(
-      ENV.googleClientId && ENV.googleClientSecret && ENV.googleRedirectUri && ENV.googleAllowedEmails.length > 0
-    )),
+    googleEnabled: publicProcedure.query(() =>
+      Boolean(
+        ENV.googleClientId &&
+        ENV.googleClientSecret &&
+        ENV.googleRedirectUri &&
+        ENV.googleAllowedEmails.length > 0
+      )
+    ),
     login: publicProcedure
-      .input(z.object({
-        email: z.string().trim().toLowerCase().email(),
-        password: z.string().min(1).max(128),
-      }))
+      .input(
+        z.object({
+          email: z.string().trim().toLowerCase().email(),
+          password: z.string().min(1).max(128),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
-        const clientIp = ctx.req.ip || ctx.req.socket.remoteAddress || 'unknown';
-        const lockoutRemainingMs = getLoginLockoutRemainingMs(input.email, clientIp);
+        const clientIp =
+          ctx.req.ip || ctx.req.socket.remoteAddress || "unknown";
+        const lockoutRemainingMs = getLoginLockoutRemainingMs(
+          input.email,
+          clientIp
+        );
         if (lockoutRemainingMs > 0) {
           throw new TRPCError({
-            code: 'TOO_MANY_REQUESTS',
-            message: 'Demasiados intentos fallidos. Por favor, intentá de nuevo en 15 minutos.',
+            code: "TOO_MANY_REQUESTS",
+            message:
+              "Demasiados intentos fallidos. Por favor, intentá de nuevo en 15 minutos.",
           });
         }
 
         const user = await db.getUserByEmail(input.email);
-        if (!user || !user.password || (user.role !== 'admin' && user.role !== 'super_admin')) {
+        if (
+          !user ||
+          !user.password ||
+          (user.role !== "admin" && user.role !== "super_admin")
+        ) {
           recordFailedLogin(input.email, clientIp);
-          throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Credenciales inválidas' });
+          void writeAuditLogSafely(ctx.req, {
+            action: "auth.local_login_failed",
+            entityType: "auth",
+            details: JSON.stringify({ reason: "invalid_credentials" }),
+          });
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Credenciales inválidas",
+          });
         }
 
-        const { verifyPassword } = await import('./passwordUtils');
+        const { verifyPassword } = await import("./passwordUtils");
         const isValid = verifyPassword(input.password, user.password);
         if (!isValid) {
           recordFailedLogin(input.email, clientIp);
-          throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Credenciales inválidas' });
+          void writeAuditLogSafely(ctx.req, {
+            action: "auth.local_login_failed",
+            entityType: "auth",
+            details: JSON.stringify({ reason: "invalid_password" }),
+          });
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Credenciales inválidas",
+          });
         }
 
         resetLoginFailures(input.email, clientIp);
 
-        const refreshedUser = await db.updateUser(user.id, {
-          lastSignedIn: new Date(),
-          loginMethod: 'local',
-        }) ?? user;
-        const sessionToken = await sdk.createSessionToken(refreshedUser.openId, {
-          expiresInMs: SESSION_EXPIRATION_MS,
-          name: refreshedUser.name || refreshedUser.email || "Admin",
-        });
+        const refreshedUser =
+          (await db.updateUser(user.id, {
+            lastSignedIn: new Date(),
+            loginMethod: "local",
+          })) ?? user;
+        const sessionToken = await sdk.createSessionToken(
+          refreshedUser.openId,
+          {
+            expiresInMs: SESSION_EXPIRATION_MS,
+            name: refreshedUser.name || refreshedUser.email || "Admin",
+          }
+        );
 
         const cookieOptions = getSessionCookieOptions(ctx.req);
-        ctx.res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: SESSION_EXPIRATION_MS });
+        ctx.res.cookie(COOKIE_NAME, sessionToken, {
+          ...cookieOptions,
+          maxAge: SESSION_EXPIRATION_MS,
+        });
+        await writeAuditLogSafely(ctx.req, {
+          userId: refreshedUser.id,
+          action: "auth.local_login",
+          entityType: "auth",
+          entityId: refreshedUser.id,
+          details: JSON.stringify({ method: "local" }),
+        });
 
         return {
           success: true,
@@ -126,122 +253,178 @@ export const appRouter = router({
           },
         };
       }),
-    logout: publicProcedure.mutation(({ ctx }) => {
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      await sdk.revokeSessionToken(getSessionCookie(ctx.req));
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      void writeAuditLogSafely(ctx.req, {
+        userId: ctx.user?.id,
+        action: "auth.logout",
+        entityType: "auth",
+        entityId: ctx.user?.id,
+      });
       return { success: true } as const;
     }),
     // Superadmin only: User management
-    listUsers: protectedProcedure.use(({ ctx, next }) => {
-      if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede ver usuarios.' });
-      }
-      return next({ ctx });
-    }).query(async () => {
-      const users = await db.getAllUsers();
-      return users.map(user => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        loginMethod: user.loginMethod,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-        lastSignedIn: user.lastSignedIn,
-      }));
-    }),
-    createUser: protectedProcedure.use(({ ctx, next }) => {
-      if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede crear usuarios.' });
-      }
-      return next({ ctx });
-    })
-    .input(z.object({
-      email: z.string().email(),
-      name: z.string(),
-      password: z.string().min(6),
-      role: z.enum(['admin', 'super_admin']).default('admin'),
-    }))
-    .mutation(async ({ input, ctx }) => {
-      // Solo super_admin puede crear otros super_admin
-      if (input.role === 'super_admin' && ctx.user.role !== 'super_admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede crear otros superadmins.' });
-      }
+    listUsers: protectedProcedure
+      .use(({ ctx, next }) => {
+        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo el superadmin puede ver usuarios.",
+          });
+        }
+        return next({ ctx });
+      })
+      .query(async () => {
+        const users = await db.getAllUsers();
+        return users.map(user => ({
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          loginMethod: user.loginMethod,
+          createdAt: user.createdAt,
+          updatedAt: user.updatedAt,
+          lastSignedIn: user.lastSignedIn,
+        }));
+      }),
+    createUser: protectedProcedure
+      .use(({ ctx, next }) => {
+        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo el superadmin puede crear usuarios.",
+          });
+        }
+        return next({ ctx });
+      })
+      .input(
+        z.object({
+          email: z.string().email(),
+          name: z.string(),
+          password: z.string().min(6),
+          role: z.enum(["admin", "super_admin"]).default("admin"),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        // Solo super_admin puede crear otros super_admin
+        if (input.role === "super_admin" && ctx.user.role !== "super_admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo el superadmin puede crear otros superadmins.",
+          });
+        }
 
-      const existing = await db.getUserByEmail(input.email);
-      if (existing) {
-        throw new TRPCError({ code: 'CONFLICT', message: 'El email ya está registrado.' });
-      }
+        const existing = await db.getUserByEmail(input.email);
+        if (existing) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "El email ya está registrado.",
+          });
+        }
 
-      const { hashPassword } = await import('./passwordUtils');
-      const hashedPassword = hashPassword(input.password);
+        const { hashPassword } = await import("./passwordUtils");
+        const hashedPassword = hashPassword(input.password);
 
-      await db.createUser({
-        openId: `local_${Date.now()}`,
-        email: input.email,
-        name: input.name,
-        password: hashedPassword,
-        role: input.role,
-        loginMethod: 'local',
-      });
+        const createdUser = await db.createUser({
+          openId: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          email: input.email,
+          name: input.name,
+          password: hashedPassword,
+          role: input.role,
+          loginMethod: "local",
+        });
+        await writeAdminAudit(ctx, "user.create", "user", createdUser.id, {
+          role: input.role,
+          loginMethod: "local",
+        });
 
-      return { success: true };
-    }),
-    deleteUser: protectedProcedure.use(({ ctx, next }) => {
-      if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede eliminar usuarios.' });
-      }
-      return next({ ctx });
-    })
-    .input(z.object({ id: z.number() }))
-    .mutation(async ({ input, ctx }) => {
-      const targetUser = await db.getAllUsers().then(users => users.find(u => u.id === input.id));
-      if (!targetUser) {
-        throw new TRPCError({ code: 'NOT_FOUND', message: 'Usuario no encontrado.' });
-      }
-      // No se puede eliminar a uno mismo
-      if (input.id === ctx.user.id) {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'No podés eliminar tu propio usuario.' });
-      }
-      // Solo super_admin puede eliminar a otros super_admin
-      if (targetUser.role === 'super_admin' && ctx.user.role !== 'super_admin') {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo el superadmin puede eliminar otros superadmins.' });
-      }
+        return { success: true };
+      }),
+    deleteUser: protectedProcedure
+      .use(({ ctx, next }) => {
+        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo el superadmin puede eliminar usuarios.",
+          });
+        }
+        return next({ ctx });
+      })
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ input, ctx }) => {
+        const targetUser = await db
+          .getAllUsers()
+          .then(users => users.find(u => u.id === input.id));
+        if (!targetUser) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Usuario no encontrado.",
+          });
+        }
+        // No se puede eliminar a uno mismo
+        if (input.id === ctx.user.id) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "No podés eliminar tu propio usuario.",
+          });
+        }
+        // Solo super_admin puede eliminar a otros super_admin
+        if (
+          targetUser.role === "super_admin" &&
+          ctx.user.role !== "super_admin"
+        ) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo el superadmin puede eliminar otros superadmins.",
+          });
+        }
 
-      await db.deleteUser(input.id);
-      return { success: true };
-    }),
+        await writeAdminAudit(ctx, "user.delete", "user", input.id, {
+          role: targetUser.role,
+        });
+        await db.deleteUser(input.id);
+        return { success: true };
+      }),
   }),
 
   // ==================== CONTACT ROUTES ====================
   contacts: router({
-
     stats: adminProcedure.query(async () => {
       return await db.getContactStats();
     }),
     // Public: Submit contact form
     submit: publicProcedure
-      .input(z.object({
-        fullName: z.string().min(2, "El nombre debe tener al menos 2 caracteres").max(100),
-        email: z.string().email("Email inválido"),
-        phone: z.string().max(20).optional(),
-        age: z.string().max(50).optional(),
-        currentLevel: z.string().max(100).optional(),
-        courseInterest: z.string().max(255).optional(),
-        message: z.string().max(1000).optional(),
-        contactType: z.enum(["individual", "empresa"]).default("individual"),
-        companyName: z.string().max(255).optional(),
-        employeeCount: z.string().max(50).optional(),
-        honeypot: z.string().optional(),
-        source: z.string().optional(),
-        utmSource: z.string().optional(),
-        utmMedium: z.string().optional(),
-        utmCampaign: z.string().optional(),
-        referrer: z.string().optional(),
-      }))
+      .input(
+        z.object({
+          fullName: z
+            .string()
+            .min(2, "El nombre debe tener al menos 2 caracteres")
+            .max(100),
+          email: z.string().email("Email inválido"),
+          phone: z.string().max(20).optional(),
+          age: z.string().max(50).optional(),
+          currentLevel: z.string().max(100).optional(),
+          courseInterest: z.string().max(255).optional(),
+          message: z.string().max(1000).optional(),
+          contactType: z.enum(["individual", "empresa"]).default("individual"),
+          companyName: z.string().max(255).optional(),
+          employeeCount: z.string().max(50).optional(),
+          honeypot: z.string().optional(),
+          source: z.string().optional(),
+          utmSource: z.string().optional(),
+          utmMedium: z.string().optional(),
+          utmCampaign: z.string().optional(),
+          referrer: z.string().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         if (input.honeypot) {
-          throw new TRPCError({ code: 'BAD_REQUEST', message: SPAM_DETECTED_ERR_MSG });
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: SPAM_DETECTED_ERR_MSG,
+          });
         }
         const { honeypot, ...cleanInput } = input;
 
@@ -254,18 +437,24 @@ export const appRouter = router({
           const isEmpresa = input.contactType === "empresa";
 
           // Determinar el email del administrador para la alerta y para las respuestas.
-          let adminEmail = await db.getSetting('admin_email');
-          if (!adminEmail) adminEmail = await db.getSetting('google_admin_email');
-          if (!adminEmail) adminEmail = await db.getSetting('site_email');
+          let adminEmail = await db.getSetting("admin_email");
+          if (!adminEmail)
+            adminEmail = await db.getSetting("google_admin_email");
+          if (!adminEmail) adminEmail = await db.getSetting("site_email");
           if (!adminEmail) adminEmail = ENV.adminEmail;
           if (!adminEmail) {
             const users = await db.getAllUsers();
-            const superAdmin = users.find(u => u.role === 'super_admin') || users.find(u => u.role === 'admin');
+            const superAdmin =
+              users.find(u => u.role === "super_admin") ||
+              users.find(u => u.role === "admin");
             if (superAdmin?.email) adminEmail = superAdmin.email;
           }
 
           const toEmail =
-            adminEmail || ENV.initialAdminEmail || ENV.adminEmail || 'gabinicogomez@gmail.com';
+            adminEmail ||
+            ENV.initialAdminEmail ||
+            ENV.adminEmail ||
+            "gabinicogomez@gmail.com";
 
           // Confirmación al usuario: responder vuelve a la academia.
           const confirmationResult = await sendContactConfirmation(
@@ -281,7 +470,9 @@ export const appRouter = router({
             email: input.email,
             phone: input.phone,
             contactType: isEmpresa ? "empresa" : "individual",
-            contactTypeLabel: isEmpresa ? "Consulta empresarial" : "Consulta individual",
+            contactTypeLabel: isEmpresa
+              ? "Consulta empresarial"
+              : "Consulta individual",
             companyName: input.companyName,
             employeeCount: input.employeeCount,
             age: input.age,
@@ -292,9 +483,11 @@ export const appRouter = router({
             idempotencyKey: `contact-admin-${contact.id}`,
           });
 
-          const emailSent = Boolean(confirmationResult && adminNotificationResult);
+          const emailSent = Boolean(
+            confirmationResult && adminNotificationResult
+          );
           await db.updateContact(contact.id, { emailSent });
-          await db.trackMetric('contactSubmissions');
+          await db.trackMetric("contactSubmissions");
 
           return {
             success: true,
@@ -309,20 +502,37 @@ export const appRouter = router({
         return {
           success: true,
           emailSent: false,
-          message: "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
+          message:
+            "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
           contact,
         };
       }),
 
     list: adminProcedure
-      .input(z.object({
-        status: z.enum(["nuevo", "contactado", "en_proceso", "cerrado", "no_interesado"]).optional(),
-        contactType: z.enum(["individual", "empresa"]).optional(),
-        search: z.string().optional(),
-      }).optional())
+      .input(
+        z
+          .object({
+            status: z
+              .enum([
+                "nuevo",
+                "contactado",
+                "en_proceso",
+                "cerrado",
+                "no_interesado",
+              ])
+              .optional(),
+            contactType: z.enum(["individual", "empresa"]).optional(),
+            search: z.string().optional(),
+          })
+          .optional()
+      )
       .query(async ({ input }) => {
         return await db.getAllContacts(input);
       }),
+
+    listPage: adminProcedure
+      .input(contactListQuerySchema)
+      .query(async ({ input }) => listContactsPage(input)),
 
     getById: adminProcedure
       .input(z.object({ id: z.number() }))
@@ -331,31 +541,41 @@ export const appRouter = router({
       }),
 
     update: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        fullName: z.string().min(2).optional(),
-        email: z.string().email().optional(),
-        phone: z.string().optional(),
-        age: z.string().optional(),
-        currentLevel: z.string().optional(),
-        courseInterest: z.string().optional(),
-        message: z.string().optional(),
-        companyName: z.string().optional(),
-        employeeCount: z.string().optional(),
-        status: z.enum(["nuevo", "contactado", "en_proceso", "cerrado", "no_interesado"]).optional(),
-        notes: z.string().optional(),
-        lastContactedAt: z.date().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number(),
+          fullName: z.string().min(2).optional(),
+          email: z.string().email().optional(),
+          phone: z.string().optional(),
+          age: z.string().optional(),
+          currentLevel: z.string().optional(),
+          courseInterest: z.string().optional(),
+          message: z.string().optional(),
+          companyName: z.string().optional(),
+          employeeCount: z.string().optional(),
+          status: z
+            .enum([
+              "nuevo",
+              "contactado",
+              "en_proceso",
+              "cerrado",
+              "no_interesado",
+            ])
+            .optional(),
+          notes: z.string().optional(),
+          lastContactedAt: z.date().optional(),
+        })
+      )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         await db.updateContact(id, data);
-        
+
         await db.createAuditLog({
           userId: ctx.user.id,
-          action: 'UPDATE_CONTACT',
-          entityType: 'contact',
+          action: "UPDATE_CONTACT",
+          entityType: "contact",
           entityId: id,
-          details: JSON.stringify(data),
+          details: JSON.stringify({ fields: Object.keys(data) }),
           ipAddress: ctx.req.ip,
         });
 
@@ -366,11 +586,11 @@ export const appRouter = router({
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
         await db.deleteContact(input.id);
-        
+
         await db.createAuditLog({
           userId: ctx.user.id,
-          action: 'DELETE_CONTACT',
-          entityType: 'contact',
+          action: "DELETE_CONTACT",
+          entityType: "contact",
           entityId: input.id,
           ipAddress: ctx.req.ip,
         });
@@ -390,37 +610,68 @@ export const appRouter = router({
     }),
 
     create: adminProcedure
-      .input(z.object({
-        authorName: z.string().min(2, "El nombre debe tener al menos 2 caracteres"),
-        authorRole: z.string().optional(),
-        content: z.string().min(5, "El testimonio debe tener al menos 5 caracteres"),
-        rating: z.number().min(1).max(5).optional(),
-        isActive: z.boolean().optional(),
-        displayOrder: z.number().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return await db.createTestimonial(input);
+      .input(
+        z.object({
+          authorName: z
+            .string()
+            .min(2, "El nombre debe tener al menos 2 caracteres"),
+          authorRole: z.string().optional(),
+          content: z
+            .string()
+            .min(5, "El testimonio debe tener al menos 5 caracteres"),
+          rating: z.number().min(1).max(5).optional(),
+          isActive: z.boolean().optional(),
+          displayOrder: z.number().optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const created = await db.createTestimonial(input);
+        await writeAdminAudit(
+          ctx,
+          "testimonial.create",
+          "testimonial",
+          created.id,
+          { fields: Object.keys(input) }
+        );
+        return created;
       }),
 
     update: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        authorName: z.string().min(2, "El nombre debe tener al menos 2 caracteres").optional(),
-        authorRole: z.string().optional(),
-        content: z.string().min(5, "El testimonio debe tener al menos 5 caracteres").optional(),
-        rating: z.number().min(1).max(5).optional(),
-        isActive: z.boolean().optional(),
-        displayOrder: z.number().optional(),
-      }))
-      .mutation(async ({ input }) => {
+      .input(
+        z.object({
+          id: z.number(),
+          authorName: z
+            .string()
+            .min(2, "El nombre debe tener al menos 2 caracteres")
+            .optional(),
+          authorRole: z.string().optional(),
+          content: z
+            .string()
+            .min(5, "El testimonio debe tener al menos 5 caracteres")
+            .optional(),
+          rating: z.number().min(1).max(5).optional(),
+          isActive: z.boolean().optional(),
+          displayOrder: z.number().optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         await db.updateTestimonial(id, data);
+        await writeAdminAudit(ctx, "testimonial.update", "testimonial", id, {
+          fields: Object.keys(data),
+        });
         return { success: true };
       }),
 
     delete: adminProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        await writeAdminAudit(
+          ctx,
+          "testimonial.delete",
+          "testimonial",
+          input.id
+        );
         await db.deleteTestimonial(input.id);
         return { success: true };
       }),
@@ -437,33 +688,45 @@ export const appRouter = router({
     }),
 
     create: adminProcedure
-      .input(z.object({
-        url: z.string().min(1, "La URL de la imagen es obligatoria"),
-        caption: z.string().optional(),
-        displayOrder: z.number().default(0),
-        isActive: z.boolean().default(true),
-      }))
-      .mutation(async ({ input }) => {
-        return await db.createGalleryImage(input);
+      .input(
+        z.object({
+          url: z.string().min(1, "La URL de la imagen es obligatoria"),
+          caption: z.string().optional(),
+          displayOrder: z.number().default(0),
+          isActive: z.boolean().default(true),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const created = await db.createGalleryImage(input);
+        await writeAdminAudit(ctx, "gallery.create", "gallery", created.id, {
+          fields: Object.keys(input),
+        });
+        return created;
       }),
 
     update: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        url: z.string().min(1).optional(),
-        caption: z.string().optional(),
-        displayOrder: z.number().optional(),
-        isActive: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
+      .input(
+        z.object({
+          id: z.number(),
+          url: z.string().min(1).optional(),
+          caption: z.string().optional(),
+          displayOrder: z.number().optional(),
+          isActive: z.boolean().optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         await db.updateGalleryImage(id, data);
+        await writeAdminAudit(ctx, "gallery.update", "gallery", id, {
+          fields: Object.keys(data),
+        });
         return { success: true };
       }),
 
     delete: adminProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        await writeAdminAudit(ctx, "gallery.delete", "gallery", input.id);
         await db.deleteGalleryImage(input.id);
         return { success: true };
       }),
@@ -477,61 +740,89 @@ export const appRouter = router({
         return await db.getSetting(input.key);
       }),
 
-    getAll: publicProcedure
-      .query(async () => {
-        const settings = await db.getAllSettings();
-        const result: Record<string, string> = {};
-        for (const s of settings) {
-          if (publicSettingKeys.has(s.key)) result[s.key] = s.value;
-        }
-        return result;
-      }),
+    getAll: publicProcedure.query(async () => {
+      const settings = await db.getAllSettings();
+      const result: Record<string, string> = {};
+      for (const s of settings) {
+        if (publicSettingKeys.has(s.key)) result[s.key] = s.value;
+      }
+      return result;
+    }),
 
-    getAllAdmin: adminProcedure
-      .query(async () => {
-        const settings = await db.getAllSettings();
-        const result: Record<string, string> = {};
-        for (const s of settings) result[s.key] = s.value;
-        return result;
-      }),
+    getAllAdmin: adminProcedure.query(async () => {
+      const settings = await db.getAllSettings();
+      const result: Record<string, string> = {};
+      for (const s of settings) result[s.key] = s.value;
+      return result;
+    }),
 
     set: adminProcedure
-      .input(z.object({ key: z.string().trim().min(1), value: z.string().max(500) }))
-      .mutation(async ({ input }) => {
-        await db.setSetting(input.key, normalizeSettingValue(input.key, input.value));
+      .input(
+        z.object({ key: z.string().trim().min(1), value: z.string().max(500) })
+      )
+      .mutation(async ({ input, ctx }) => {
+        await db.setSetting(
+          input.key,
+          normalizeSettingValue(input.key, input.value)
+        );
+        await writeAdminAudit(ctx, "settings.set", "setting", undefined, {
+          keys: [input.key],
+        });
         return { success: true };
       }),
 
     setBulk: adminProcedure
-      .input(z.array(z.object({ key: z.string().trim().min(1), value: z.string().max(500) })).min(1))
-      .mutation(async ({ input }) => {
+      .input(
+        z
+          .array(
+            z.object({
+              key: z.string().trim().min(1),
+              value: z.string().max(500),
+            })
+          )
+          .min(1)
+      )
+      .mutation(async ({ input, ctx }) => {
         await db.setSettingsBulk(normalizeSettingUpdates(input));
+        await writeAdminAudit(ctx, "settings.set_bulk", "setting", undefined, {
+          keys: input.map(({ key }) => key),
+        });
         return { success: true };
       }),
 
     runMaintenance: adminProcedure
-      .input(z.object({ mode: z.enum(['rules', 'ai']).default('rules') }))
+      .input(z.object({ mode: z.enum(["rules", "ai"]).default("rules") }))
       .mutation(async ({ input }) => {
-        const { execFile } = await import('node:child_process');
-        const { promisify } = await import('node:util');
+        const { execFile } = await import("node:child_process");
+        const { promisify } = await import("node:util");
         const execFileAsync = promisify(execFile);
-        const scriptPath = input.mode === 'ai' ? 'scripts/ai-fixer.py' : 'scripts/manus-fixer.py';
+        const scriptPath =
+          input.mode === "ai"
+            ? "scripts/ai-fixer.py"
+            : "scripts/manus-fixer.py";
 
         try {
-          const { stdout, stderr } = await execFileAsync('python3', [scriptPath, '.'], {
-            timeout: 120_000,
-            maxBuffer: 1_000_000,
-          });
+          const { stdout, stderr } = await execFileAsync(
+            "python3",
+            [scriptPath, "."],
+            {
+              timeout: 120_000,
+              maxBuffer: 1_000_000,
+            }
+          );
           return {
             success: true,
             output: stdout,
             errors: stderr,
           };
         } catch (error) {
-          console.error('[Maintenance] execution failed', error);
+          logger.error(
+            { err: error, mode: input.mode },
+            "Maintenance execution failed"
+          );
           throw new TRPCError({
-            code: 'INTERNAL_SERVER_ERROR',
-            message: 'No se pudo ejecutar el mantenimiento.',
+            code: "INTERNAL_SERVER_ERROR",
+            message: "No se pudo ejecutar el mantenimiento.",
           });
         }
       }),
@@ -544,28 +835,38 @@ export const appRouter = router({
       .query(async ({ input }) => {
         return await db.getRecentMetrics(input.days);
       }),
+    getPerformanceSummary: adminProcedure
+      .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
+      .query(async ({ input }) => {
+        return await db.getPerformanceVitalSummary(input.days);
+      }),
+    getPerformanceTrend: adminProcedure
+      .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
+      .query(async ({ input }) => {
+        return await db.getPerformanceVitalTrend(input.days);
+      }),
     trackPageView: publicProcedure.mutation(async () => {
-      await db.trackMetric('pageViews');
+      await db.trackMetric("pageViews");
       return { success: true };
     }),
     trackWhatsAppClick: publicProcedure.mutation(async () => {
-      await db.trackMetric('whatsappClicks');
+      await db.trackMetric("whatsappClicks");
       return { success: true };
     }),
     trackPhoneClick: publicProcedure.mutation(async () => {
-      await db.trackMetric('phoneClicks');
+      await db.trackMetric("phoneClicks");
       return { success: true };
     }),
     trackEmailClick: publicProcedure.mutation(async () => {
-      await db.trackMetric('emailClicks');
+      await db.trackMetric("emailClicks");
       return { success: true };
     }),
     trackMapClick: publicProcedure.mutation(async () => {
-      await db.trackMetric('mapClicks');
+      await db.trackMetric("mapClicks");
       return { success: true };
     }),
     getAuditLogs: adminProcedure
-      .input(z.object({ limit: z.number().default(50) }))
+      .input(z.object({ limit: z.number().int().min(1).max(200).default(50) }))
       .query(async ({ input }) => {
         return await db.getAuditLogs(input.limit);
       }),
@@ -577,26 +878,47 @@ export const appRouter = router({
       .input(z.object({ message: z.string().min(1).max(500) }))
       .mutation(async ({ input }) => {
         const faqs = await db.getActiveFaqs();
-        
+
         // Matching inteligente de FAQs — prioridad máxima para respuestas configuradas por el admin
         const findFaqMatch = (userMsg: string): string | null => {
-          const normalizedMsg = userMsg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ");
-          const msgWords = normalizedMsg.split(/\s+/).filter(w => w.length >= 2);
+          const normalizedMsg = userMsg
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-z0-9\s]/g, " ");
+          const msgWords = normalizedMsg
+            .split(/\s+/)
+            .filter(w => w.length >= 2);
           const msgWordsSet = new Set(msgWords);
-          
+
           let bestMatch: { answer: string; score: number } | null = null;
-          
+
           for (const faq of faqs) {
             let score = 0;
-            
+
             // 1. Match por keywords explícitas (máxima prioridad)
-            const keywords = (faq.keywords || "").split(",").map(k => k.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")).filter(k => k.length > 0);
+            const keywords = (faq.keywords || "")
+              .split(",")
+              .map(k =>
+                k
+                  .trim()
+                  .toLowerCase()
+                  .normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+              )
+              .filter(k => k.length > 0);
             for (const kw of keywords) {
               if (normalizedMsg.includes(kw)) score += 10;
             }
-            
+
             // 2. Match por palabras en la pregunta
-            const questionWords = faq.question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 2);
+            const questionWords = faq.question
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/[^a-z0-9\s]/g, " ")
+              .split(/\s+/)
+              .filter(w => w.length >= 2);
             let matchingWords = 0;
             for (const qw of questionWords) {
               if (msgWordsSet.has(qw)) matchingWords++;
@@ -604,13 +926,20 @@ export const appRouter = router({
             if (questionWords.length > 0) {
               score += (matchingWords / questionWords.length) * 5;
             }
-            
+
             // 3. Match por palabras en la respuesta (para preguntas muy específicas)
-            const answerWords = faq.answer.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(w => w.length >= 3);
-            for (const aw of answerWords.slice(0, 20)) { // Solo primeras 20 palabras para eficiencia
+            const answerWords = faq.answer
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/[^a-z0-9\s]/g, " ")
+              .split(/\s+/)
+              .filter(w => w.length >= 3);
+            for (const aw of answerWords.slice(0, 20)) {
+              // Solo primeras 20 palabras para eficiencia
               if (msgWordsSet.has(aw)) score += 0.5;
             }
-            
+
             // Umbral de confianza: necesita al menos una keyword o 30% de palabras de la pregunta
             if (score >= 1.5) {
               if (!bestMatch || score > bestMatch.score) {
@@ -618,7 +947,7 @@ export const appRouter = router({
               }
             }
           }
-          
+
           return bestMatch ? bestMatch.answer : null;
         };
 
@@ -631,13 +960,17 @@ export const appRouter = router({
 
         // Si no hay match en FAQs y no hay LLM configurado, dar mensaje de contacto
         if (!ENV.geminiApiKey) {
-          return { response: "¡Hola! Para esa información específica, por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto." };
+          return {
+            response:
+              "¡Hola! Para esa información específica, por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
+          };
         }
 
         // Fallback al LLM solo si no hay FAQ match y está configurado
-        const faqContext = faqs.length > 0 
-          ? faqs.map(f => `P: ${f.question}\nR: ${f.answer}`).join("\n\n")
-          : "No hay preguntas frecuentes cargadas actualmente.";
+        const faqContext =
+          faqs.length > 0
+            ? faqs.map(f => `P: ${f.question}\nR: ${f.answer}`).join("\n\n")
+            : "No hay preguntas frecuentes cargadas actualmente.";
 
         const systemPrompt = `Sos el asistente virtual de NewSwindon, un instituto de inglés con 35 años de trayectoria en Carapachay, Buenos Aires.
         
@@ -660,13 +993,19 @@ export const appRouter = router({
           });
 
           const messageContent = response.choices[0]?.message?.content;
-          if (typeof messageContent === 'string') {
-             return { response: messageContent };
+          if (typeof messageContent === "string") {
+            return { response: messageContent };
           }
-          
-          return { response: "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto." };
+
+          return {
+            response:
+              "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
+          };
         } catch (error) {
-          return { response: "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto." };
+          return {
+            response:
+              "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
+          };
         }
       }),
 
@@ -675,35 +1014,57 @@ export const appRouter = router({
     }),
 
     createFaq: adminProcedure
-      .input(z.object({
-        question: z.string().min(5, "La pregunta debe tener al menos 5 caracteres"),
-        answer: z.string().min(10, "La respuesta debe tener al menos 10 caracteres"),
-        category: z.string().optional(),
-        isActive: z.boolean().optional(),
-        displayOrder: z.number().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        return await db.createFaq(input);
+      .input(
+        z.object({
+          question: z
+            .string()
+            .min(5, "La pregunta debe tener al menos 5 caracteres"),
+          answer: z
+            .string()
+            .min(10, "La respuesta debe tener al menos 10 caracteres"),
+          category: z.string().optional(),
+          isActive: z.boolean().optional(),
+          displayOrder: z.number().optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const created = await db.createFaq(input);
+        await writeAdminAudit(ctx, "faq.create", "faq", created.id, {
+          fields: Object.keys(input),
+        });
+        return created;
       }),
 
     updateFaq: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        question: z.string().min(5, "La pregunta debe tener al menos 5 caracteres").optional(),
-        answer: z.string().min(10, "La respuesta debe tener al menos 10 caracteres").optional(),
-        category: z.string().optional(),
-        isActive: z.boolean().optional(),
-        displayOrder: z.number().optional(),
-      }))
-      .mutation(async ({ input }) => {
+      .input(
+        z.object({
+          id: z.number(),
+          question: z
+            .string()
+            .min(5, "La pregunta debe tener al menos 5 caracteres")
+            .optional(),
+          answer: z
+            .string()
+            .min(10, "La respuesta debe tener al menos 10 caracteres")
+            .optional(),
+          category: z.string().optional(),
+          isActive: z.boolean().optional(),
+          displayOrder: z.number().optional(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
         await db.updateFaq(id, data);
+        await writeAdminAudit(ctx, "faq.update", "faq", id, {
+          fields: Object.keys(data),
+        });
         return { success: true };
       }),
 
     deleteFaq: adminProcedure
       .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
+        await writeAdminAudit(ctx, "faq.delete", "faq", input.id);
         await db.deleteFaq(input.id);
         return { success: true };
       }),
@@ -719,40 +1080,54 @@ export const appRouter = router({
       .input(z.object({ key: z.string() }))
       .query(async ({ input }) => {
         const block = await db.getContentBlockByKey(input.key);
-        return block ? (block.value || (block as any).defaultValue) : undefined;
+        return block ? block.value || (block as any).defaultValue : undefined;
       }),
 
     update: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
-          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden editar contenidos' });
+        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo administradores pueden editar contenidos",
+          });
         }
         return next({ ctx });
       })
-      .input(z.object({
-        key: z.string(),
-        value: z.string(),
-      }))
-      .mutation(async ({ input }) => {
+      .input(
+        z.object({
+          key: z.string(),
+          value: z.string(),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
         // Sanitización básica: limitar largo y strip tags peligrosos
         const sanitized = input.value
-          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-          .replace(/javascript:/gi, '')
+          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+          .replace(/javascript:/gi, "")
           .slice(0, 5000); // Max 5000 chars
         await db.updateContentBlock(input.key, sanitized);
+        await writeAdminAudit(ctx, "content.update", "content", undefined, {
+          key: input.key,
+        });
         return { success: true };
       }),
 
     reset: protectedProcedure
       .use(({ ctx, next }) => {
-        if (ctx.user.role !== 'super_admin' && ctx.user.role !== 'admin') {
-          throw new TRPCError({ code: 'FORBIDDEN', message: 'Solo administradores pueden resetear contenidos' });
+        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Solo administradores pueden resetear contenidos",
+          });
         }
         return next({ ctx });
       })
       .input(z.object({ key: z.string() }))
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         await db.resetContentBlock(input.key);
+        await writeAdminAudit(ctx, "content.reset", "content", undefined, {
+          key: input.key,
+        });
         return { success: true };
       }),
   }),

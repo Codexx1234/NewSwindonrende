@@ -5,18 +5,36 @@ import net from "net";
 import path from "path";
 import fs from "fs";
 import helmet from "helmet";
+import compression from "compression";
 import sharp from "sharp";
 import crypto from "crypto";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
-import { authRateLimiter, contactRateLimiter, globalRateLimiter } from "./rateLimit";
+import {
+  authRateLimiter,
+  contactRateLimiter,
+  globalRateLimiter,
+} from "./rateLimit";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { runMigrations } from "../db";
+import {
+  checkDatabaseHealth,
+  closeDatabase,
+  recordPerformanceVital,
+  runMigrations,
+} from "../db";
 import { seedComplete } from "../seed-complete";
 import { sdk } from "./sdk";
 import { setupAstro } from "./astro";
+import {
+  captureException,
+  flushObservability,
+  initObservability,
+} from "./observability";
+import { closeRedis, getRedisStatus } from "./redis";
+import { logger, requestContext, serializeError } from "./logger";
+import { toPublicError } from "./errors";
 
 async function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -38,17 +56,47 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 async function startServer() {
-  // Run database migrations before starting the server
-  await runMigrations().catch(err => console.error("Migration failed:", err));
-  await seedComplete().catch(err => console.error("Seeding failed:", err));
+  initObservability();
+
+  // Migrations and seed are prerequisites for a healthy production process.
+  // Failing closed avoids serving a process against a partially migrated schema.
+  await runMigrations();
+  await seedComplete();
 
   const app = express();
   app.set("trust proxy", 1);
   const server = createServer(app);
+  const startedAt = Date.now();
+
+  // Correlation IDs y logging estructurado de cada request sin registrar cookies ni payloads sensibles.
+  app.use((req, res, next) => {
+    const suppliedId = req.get("x-request-id");
+    const requestId =
+      suppliedId && /^[A-Za-z0-9._-]{1,64}$/.test(suppliedId)
+        ? suppliedId
+        : crypto.randomUUID();
+    res.setHeader("x-request-id", requestId);
+    const requestStartedAt = Date.now();
+    res.on("finish", () => {
+      logger.info(
+        {
+          ...requestContext(req),
+          requestId,
+          statusCode: res.statusCode,
+          durationMs: Date.now() - requestStartedAt,
+        },
+        "request completed"
+      );
+    });
+    next();
+  });
 
   // En producción, Render termina TLS delante de Express; redirigir cualquier
   // solicitud que llegue sin el indicador HTTPS para evitar sesiones por HTTP.
-  if (process.env.NODE_ENV === "production" && process.env.E2E_TEST !== "true") {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.E2E_TEST !== "true"
+  ) {
     app.use((req, res, next) => {
       if (req.secure || req.headers["x-forwarded-proto"] === "https") {
         return next();
@@ -60,47 +108,125 @@ async function startServer() {
   }
 
   // Seguridad: Configuración de cabeceras HTTP con Helmet
-  app.use(helmet({
-    contentSecurityPolicy: {
-      directives: {
-        defaultSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "https:", "blob:"],
-        // Astro SSR emits small inline bootstrap scripts for React island hydration.
-        // Keep external scripts blocked while allowing those trusted same-origin bootstraps.
-        scriptSrc: ["'self'", "'unsafe-inline'"],
-        connectSrc: ["'self'"],
-        frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
-        frameAncestors: ["'none'"],
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          styleSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            "https://fonts.googleapis.com",
+          ],
+          fontSrc: ["'self'", "https://fonts.gstatic.com"],
+          imgSrc: ["'self'", "data:", "https:", "blob:"],
+          // Astro SSR emits small inline bootstrap scripts for React island hydration.
+          // Keep external scripts blocked while allowing those trusted same-origin bootstraps.
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          connectSrc: ["'self'"],
+          frameSrc: [
+            "'self'",
+            "https://www.google.com",
+            "https://maps.google.com",
+          ],
+          frameAncestors: ["'none'"],
+        },
       },
-    },
-    crossOriginEmbedderPolicy: false,
-    referrerPolicy: {
-      policy: "strict-origin-when-cross-origin",
-    },
-    hsts: {
-      maxAge: 31536000,
-      includeSubDomains: true,
-      preload: true,
-    },
-  }));
+      crossOriginEmbedderPolicy: false,
+      referrerPolicy: {
+        policy: "strict-origin-when-cross-origin",
+      },
+      hsts: {
+        maxAge: 31536000,
+        includeSubDomains: true,
+        preload: true,
+      },
+    })
+  );
+
+  // Compresión negociada: Node/Express prioriza Brotli (`br`) y usa gzip como fallback.
+  app.use(compression({ threshold: 1024 }));
+
+  // Parsear el body antes de los endpoints JSON públicos y privados.
+  app.use(express.json({ limit: "16mb" }));
+  app.use(express.urlencoded({ limit: "1mb", extended: true }));
+
+  // Health check usado por Render y por smoke tests. No filtra secretos ni datos de usuario.
+  app.get("/health", async (_req, res) => {
+    try {
+      await checkDatabaseHealth();
+      return res.status(200).json({
+        status: "ok",
+        database: "ok",
+        cache: getRedisStatus(),
+        uptimeSeconds: Math.round((Date.now() - startedAt) / 1000),
+      });
+    } catch (error) {
+      captureException(error, { route: "/health", check: "database" });
+      return res
+        .status(503)
+        .json({ status: "degraded", database: "unavailable" });
+    }
+  });
+
+  // Endpoint anónimo para Web Vitals; solo acepta métricas conocidas y valores acotados.
+  app.post("/api/performance/vitals", async (req, res) => {
+    const body = req.body as Record<string, unknown>;
+    const metricName =
+      typeof body?.metricName === "string" ? body.metricName.toUpperCase() : "";
+    const metricValue =
+      typeof body?.metricValue === "number"
+        ? body.metricValue
+        : Number(body?.metricValue);
+    const rating = typeof body?.rating === "string" ? body.rating : "";
+    const pagePath = typeof body?.pagePath === "string" ? body.pagePath : "";
+    const navigationType =
+      typeof body?.navigationType === "string" ? body.navigationType : null;
+    const validMetric = new Set(["CLS", "INP", "LCP", "FCP", "TTFB"]).has(
+      metricName
+    );
+    const validRating = new Set(["good", "needs-improvement", "poor"]).has(
+      rating
+    );
+    const validPath = /^\/[A-Za-z0-9_./-]{0,180}$/.test(pagePath);
+
+    if (
+      !validMetric ||
+      !Number.isFinite(metricValue) ||
+      metricValue < 0 ||
+      metricValue > 10_000_000 ||
+      !validRating ||
+      !validPath
+    ) {
+      return res.status(400).json({ error: "Métrica inválida" });
+    }
+
+    try {
+      await recordPerformanceVital({
+        metricName,
+        metricValue,
+        rating,
+        pagePath,
+        navigationType: navigationType?.slice(0, 40) ?? null,
+      });
+      return res.status(202).json({ accepted: true });
+    } catch (error) {
+      captureException(error, { route: "/api/performance/vitals", metricName });
+      return res.status(503).json({ error: "No se pudo registrar la métrica" });
+    }
+  });
 
   // El sitio no necesita acceder a sensores, dispositivos ni captura de pantalla.
   app.use((_req, res, next) => {
     res.setHeader(
       "Permissions-Policy",
-      "camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), display-capture=()",
+      "camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), display-capture=()"
     );
     next();
   });
 
   // Limitador de tasa global para prevenir abusos
   app.use(globalRateLimiter);
-
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "16mb" }));
-  app.use(express.urlencoded({ limit: "1mb", extended: true }));
 
   // OAuth callback under /api/oauth/callback
   app.use("/api/oauth", authRateLimiter);
@@ -115,14 +241,28 @@ async function startServer() {
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
-  app.use("/uploads", express.static(uploadsDir));
+  app.use(
+    "/uploads",
+    express.static(uploadsDir, {
+      etag: true,
+      maxAge: "7d",
+      setHeaders: res => {
+        res.setHeader(
+          "Cache-Control",
+          "public, max-age=604800, stale-while-revalidate=86400"
+        );
+      },
+    })
+  );
 
   // File Upload Endpoint: solo admins autenticados y con validación de contenido real.
   app.post("/api/upload", authRateLimiter, async (req, res) => {
     try {
       const user = await sdk.authenticateRequest(req);
       if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
-        return res.status(401).json({ error: "Se requiere una sesión de administrador" });
+        return res
+          .status(401)
+          .json({ error: "Se requiere una sesión de administrador" });
       }
 
       const { image } = req.body as { image?: unknown };
@@ -130,7 +270,9 @@ async function startServer() {
         return res.status(400).json({ error: "Faltan datos de la imagen" });
       }
 
-      const matches = image.match(/^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i);
+      const matches = image.match(
+        /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i
+      );
       if (!matches) {
         return res.status(400).json({ error: "Formato de imagen inválido" });
       }
@@ -138,12 +280,19 @@ async function startServer() {
       const buffer = Buffer.from(matches[2], "base64");
       const maxSize = 10 * 1024 * 1024;
       if (buffer.length === 0 || buffer.length > maxSize) {
-        return res.status(400).json({ error: "La imagen debe pesar entre 1 byte y 10 MB" });
+        return res
+          .status(400)
+          .json({ error: "La imagen debe pesar entre 1 byte y 10 MB" });
       }
 
       const metadata = await sharp(buffer).metadata();
-      if (!metadata.format || !["jpeg", "png", "webp", "gif"].includes(metadata.format)) {
-        return res.status(400).json({ error: "El contenido no es una imagen válida" });
+      if (
+        !metadata.format ||
+        !["jpeg", "png", "webp", "gif"].includes(metadata.format)
+      ) {
+        return res
+          .status(400)
+          .json({ error: "El contenido no es una imagen válida" });
       }
 
       const fileName = `${crypto.randomUUID()}.webp`;
@@ -158,7 +307,7 @@ async function startServer() {
 
       return res.json({ url: `/uploads/${fileName}` });
     } catch (error) {
-      console.error("[Upload Error]:", error instanceof Error ? error.message : "unknown error");
+      logger.error({ err: serializeError(error) }, "Image upload failed");
       return res.status(500).json({ error: "Error al subir la imagen" });
     }
   });
@@ -183,17 +332,78 @@ async function startServer() {
     serveStatic(app);
   }
 
+  // Última barrera para errores no controlados en rutas Express/tRPC.
+  app.use(
+    (
+      error: unknown,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (res.headersSent) return next(error);
+      captureException(error, {
+        ...requestContext(req),
+        requestId: res.getHeader("x-request-id"),
+      });
+      const publicError = toPublicError(error);
+      return res.status(publicError.statusCode).json({
+        error: publicError.message,
+        code: publicError.code,
+      });
+    }
+  );
+
   const preferredPort = parseInt(process.env.PORT || "3000");
   const port = await findAvailablePort(preferredPort);
 
   if (port !== preferredPort) {
-    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+    logger.warn(
+      { preferredPort, port },
+      "Preferred port is busy; using fallback port"
+    );
   }
+
+  const shutdown = async (signal: string) => {
+    logger.info({ signal }, "Shutdown requested");
+    const forceExit = setTimeout(() => {
+      logger.error("Graceful shutdown timed out");
+      process.exit(1);
+    }, 10_000);
+    forceExit.unref();
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.close(error => (error ? reject(error) : resolve()));
+      });
+      await Promise.allSettled([
+        closeRedis(),
+        closeDatabase(),
+        flushObservability(2_000),
+      ]);
+      clearTimeout(forceExit);
+      logger.info("Graceful shutdown completed");
+      process.exit(0);
+    } catch (error) {
+      clearTimeout(forceExit);
+      captureException(error, { phase: "shutdown", signal });
+      process.exit(1);
+    }
+  };
+
+  process.once("SIGTERM", () => {
+    void shutdown("SIGTERM");
+  });
+  process.once("SIGINT", () => {
+    void shutdown("SIGINT");
+  });
 
   server.listen(port, () => {
     const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-    console.log(`Server running on ${protocol}://localhost:${port}/`);
+    logger.info({ protocol, port }, "server started");
   });
 }
 
-startServer().catch(console.error);
+startServer().catch(error => {
+  captureException(error, { phase: "startup", error: serializeError(error) });
+  process.exitCode = 1;
+});

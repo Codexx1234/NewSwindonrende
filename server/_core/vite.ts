@@ -1,4 +1,3 @@
-import compression from "compression";
 import express, { type Express } from "express";
 import fs from "fs";
 import { type Server } from "http";
@@ -59,12 +58,14 @@ export function serveStatic(app: Express) {
     );
   }
 
-  app.use(compression());
   app.use(
     express.static(distPath, {
       etag: true,
       setHeaders: (res, filePath) => {
-        const isVersionedAsset = /[.-][a-f0-9]{8,}\.(?:css|js|mjs|png|jpe?g|gif|svg|webp|avif|woff2?)$/i.test(filePath);
+        const isVersionedAsset =
+          /[.-][a-f0-9]{8,}\.(?:css|js|mjs|png|jpe?g|gif|svg|webp|avif|woff2?)$/i.test(
+            filePath
+          );
         if (isVersionedAsset) {
           res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
         } else if (filePath.endsWith("index.html")) {

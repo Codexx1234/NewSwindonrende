@@ -4,22 +4,47 @@
  */
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { eq, desc, and, inArray, gte, sql } from "drizzle-orm";
+import { eq, desc, asc, and, gte, sql } from "drizzle-orm";
 import {
-  InsertUser, users,
-  contacts, InsertContact, Contact,
-  testimonials, InsertTestimonial, Testimonial,
-  chatbotFaqs, InsertChatbotFaq, ChatbotFaq,
-  appointments, InsertAppointment, Appointment,
-  dailyMetrics, InsertDailyMetric, DailyMetric,
-  auditLogs, InsertAuditLog, AuditLog,
-  gallery, InsertGalleryImage, GalleryImage,
-  settings, InsertSetting, Setting,
-  contentBlocks, InsertContentBlock, ContentBlock
+  InsertUser,
+  users,
+  contacts,
+  InsertContact,
+  Contact,
+  testimonials,
+  InsertTestimonial,
+  chatbotFaqs,
+  InsertChatbotFaq,
+  appointments,
+  InsertAppointment,
+  Appointment,
+  dailyMetrics,
+  DailyMetric,
+  performanceVitals,
+  InsertPerformanceVital,
+  auditLogs,
+  InsertAuditLog,
+  gallery,
+  InsertGalleryImage,
+  settings,
+  contentBlocks,
 } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import { ENV } from "./_core/env";
+import { logger, serializeError } from "./_core/logger";
+import { redisDelete, redisGet, redisKey, redisSet } from "./_core/redis";
+import type {
+  ContactListSortBy,
+  ContactListSortDirection,
+} from "../shared/types";
+import {
+  CONTACT_SENSITIVE_FIELDS,
+  decryptJson,
+  encryptJson,
+  splitContactSensitiveData,
+} from "./_core/fieldEncryption";
 
 let _db: ReturnType<typeof drizzle> | null = null;
+let _client: ReturnType<typeof postgres> | null = null;
 
 function usesLocalPostgres(databaseUrl: string): boolean {
   try {
@@ -33,19 +58,41 @@ function usesLocalPostgres(databaseUrl: string): boolean {
 export function getDb() {
   if (!_db) {
     const client = postgres(ENV.databaseUrl, {
-      ssl: usesLocalPostgres(ENV.databaseUrl) ? false : { rejectUnauthorized: false },
+      ssl: usesLocalPostgres(ENV.databaseUrl)
+        ? false
+        : { rejectUnauthorized: false },
+      max: ENV.dbPoolMax,
+      idle_timeout: ENV.dbIdleTimeoutSeconds,
+      connect_timeout: ENV.dbConnectTimeoutSeconds,
+      max_lifetime: ENV.dbMaxLifetimeSeconds,
+      prepare: !usesLocalPostgres(ENV.databaseUrl),
     });
+    _client = client;
     _db = drizzle(client);
   }
   return _db;
 }
 
-async function runQuery<T>(fn: (db: ReturnType<typeof drizzle>) => Promise<T>): Promise<T> {
+export async function checkDatabaseHealth(): Promise<void> {
+  await getDb().execute(sql`SELECT 1`);
+}
+
+export async function closeDatabase(): Promise<void> {
+  if (_client) {
+    await _client.end({ timeout: 5 });
+    _client = null;
+    _db = null;
+  }
+}
+
+async function runQuery<T>(
+  fn: (db: ReturnType<typeof drizzle>) => Promise<T>
+): Promise<T> {
   const db = getDb();
   try {
     return await fn(db);
   } catch (error) {
-    console.error("[Database Query Error]:", error);
+    logger.error({ err: serializeError(error) }, "Database query failed");
     throw error;
   }
 }
@@ -54,7 +101,7 @@ async function runQuery<T>(fn: (db: ReturnType<typeof drizzle>) => Promise<T>): 
 
 export async function runMigrations(): Promise<void> {
   const db = getDb();
-  console.log("[Database] Running PostgreSQL migrations...");
+  logger.info("Running PostgreSQL migrations");
 
   const strict = process.env.NODE_ENV === "production";
   const run = async (sql: string) => {
@@ -63,17 +110,30 @@ export async function runMigrations(): Promise<void> {
     } catch (e: any) {
       if (strict) throw e;
       if (!e.message?.includes("already exists")) {
-        console.warn("[Migration warn]:", e.message);
+        logger.warn(
+          { err: serializeError(e) },
+          "Migration statement failed in non-production mode"
+        );
       }
     }
   };
 
   // Enums
-  await run(`DO $$ BEGIN CREATE TYPE role AS ENUM ('user','admin','super_admin'); EXCEPTION WHEN duplicate_object THEN null; END $$`);
-  await run(`DO $$ BEGIN CREATE TYPE contact_type AS ENUM ('individual','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`);
-  await run(`DO $$ BEGIN CREATE TYPE contact_status AS ENUM ('nuevo','contactado','en_proceso','cerrado','no_interesado'); EXCEPTION WHEN duplicate_object THEN null; END $$`);
-  await run(`DO $$ BEGIN CREATE TYPE appointment_type AS ENUM ('entrevista_nivel','consulta_general','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`);
-  await run(`DO $$ BEGIN CREATE TYPE appointment_status AS ENUM ('pendiente','confirmada','cancelada','completada'); EXCEPTION WHEN duplicate_object THEN null; END $$`);
+  await run(
+    `DO $$ BEGIN CREATE TYPE role AS ENUM ('user','admin','super_admin'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+  );
+  await run(
+    `DO $$ BEGIN CREATE TYPE contact_type AS ENUM ('individual','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+  );
+  await run(
+    `DO $$ BEGIN CREATE TYPE contact_status AS ENUM ('nuevo','contactado','en_proceso','cerrado','no_interesado'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+  );
+  await run(
+    `DO $$ BEGIN CREATE TYPE appointment_type AS ENUM ('entrevista_nivel','consulta_general','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+  );
+  await run(
+    `DO $$ BEGIN CREATE TYPE appointment_status AS ENUM ('pendiente','confirmada','cancelada','completada'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+  );
 
   // Tables
   await run(`CREATE TABLE IF NOT EXISTS users (
@@ -108,11 +168,16 @@ export async function runMigrations(): Promise<void> {
     referrer TEXT,
     status contact_status NOT NULL DEFAULT 'nuevo',
     notes TEXT,
+    "encryptedData" TEXT,
     "emailSent" BOOLEAN NOT NULL DEFAULT false,
     "lastContactedAt" TIMESTAMP,
     "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
     "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
   )`);
+
+  await run(
+    `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "encryptedData" TEXT`
+  );
 
   await run(`CREATE TABLE IF NOT EXISTS testimonials (
     id SERIAL PRIMARY KEY,
@@ -173,9 +238,31 @@ export async function runMigrations(): Promise<void> {
   )`);
 
   // Migración aditiva para bases existentes: las columnas nuevas son métricas anónimas.
-  await run(`ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`);
-  await run(`ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`);
-  await run(`ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`);
+  await run(
+    `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`
+  );
+  await run(
+    `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`
+  );
+  await run(
+    `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`
+  );
+
+  await run(`CREATE TABLE IF NOT EXISTS performance_vitals (
+    id SERIAL PRIMARY KEY,
+    "metricName" TEXT NOT NULL,
+    "metricValue" REAL NOT NULL,
+    rating TEXT NOT NULL,
+    "pagePath" TEXT NOT NULL,
+    "navigationType" TEXT,
+    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
+  )`);
+  await run(
+    `CREATE INDEX IF NOT EXISTS performance_vitals_metric_page_idx ON performance_vitals ("metricName", "pagePath")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS performance_vitals_created_at_idx ON performance_vitals ("createdAt")`
+  );
 
   await run(`CREATE TABLE IF NOT EXISTS audit_logs (
     id SERIAL PRIMARY KEY,
@@ -218,72 +305,160 @@ export async function runMigrations(): Promise<void> {
   )`);
 
   // Índices de performance
-  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`);
-  await run(`CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`);
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS contacts_status_created_at_idx ON contacts(status, "createdAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`
+  );
+  await run(`CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`);
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS appointments_status_date_idx ON appointments(status, "appointmentDate")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS appointments_source_created_at_idx ON appointments(source, "createdAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS audit_logs_user_created_at_idx ON audit_logs("userId", "createdAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS audit_logs_entity_created_at_idx ON audit_logs("entityType", "entityId", "createdAt" DESC)`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`
+  );
+  await run(
+    `CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`
+  );
+  await run(`CREATE INDEX IF NOT EXISTS users_email_idx ON users(email)`);
 
-  console.log("[Database] Migrations completed.");
+  logger.info("PostgreSQL migrations completed");
 }
 
 // ==================== USERS ====================
 
 export async function getUserByOpenId(openId: string) {
-  return runQuery(async (db) => {
-    const results = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  return runQuery(async db => {
+    const results = await db
+      .select()
+      .from(users)
+      .where(eq(users.openId, openId))
+      .limit(1);
     return results[0] || null;
   });
 }
 
 export async function getUserByEmail(email: string) {
-  return runQuery(async (db) => {
-    const results = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  return runQuery(async db => {
+    const results = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
     return results[0] || null;
   });
 }
 
 export async function createUser(user: InsertUser) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(users).values(user).returning();
     return results[0];
   });
 }
 
 export async function updateUser(id: number, user: Partial<InsertUser>) {
-  return runQuery(async (db) => {
-    const results = await db.update(users).set({ ...user, updatedAt: new Date() }).where(eq(users.id, id)).returning();
+  return runQuery(async db => {
+    const results = await db
+      .update(users)
+      .set({ ...user, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
     return results[0];
   });
 }
 
 export async function getAllUsers() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db.select().from(users).orderBy(desc(users.createdAt));
   });
 }
 
 export async function deleteUser(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(users).where(eq(users.id, id));
   });
 }
 
 // ==================== CONTACTS ====================
 
+function hydrateContact(
+  contact: Contact | undefined | null
+): Contact | null | undefined {
+  if (!contact) return contact;
+  const decrypted = decryptJson(contact.encryptedData);
+  const result = { ...contact } as Contact;
+  for (const field of CONTACT_SENSITIVE_FIELDS) {
+    const encryptedValue = decrypted[field];
+    if (encryptedValue !== undefined) {
+      (result as Record<string, unknown>)[field] = encryptedValue;
+    } else if (contact.encryptedData) {
+      // Do not expose ciphertext as if it were user data when a key is unavailable.
+      (result as Record<string, unknown>)[field] = null;
+    }
+  }
+  return result;
+}
+
+function hydrateContacts(rows: Contact[]) {
+  return rows.map(contact => hydrateContact(contact) as Contact);
+}
+
 export async function createContact(contact: InsertContact) {
-  return runQuery(async (db) => {
-    const results = await db.insert(contacts).values(contact).returning();
-    return results[0];
+  const { clear, sensitive } = splitContactSensitiveData(contact);
+  const encryptedData = encryptJson(sensitive);
+  const values = (
+    encryptedData ? { ...clear, encryptedData } : { ...clear, ...sensitive }
+  ) as InsertContact;
+
+  return runQuery(async db => {
+    const results = await db.insert(contacts).values(values).returning();
+    return hydrateContact(results[0]);
   });
 }
 
@@ -293,22 +468,41 @@ export async function getAllContacts(
     contactType?: Contact["contactType"];
     search?: string;
   },
-  pagination?: { page: number; limit: number }
+  pagination?: {
+    page: number;
+    limit: number;
+    sortBy?: ContactListSortBy;
+    sortDirection?: ContactListSortDirection;
+  }
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const conditions = [];
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
-    if (filters?.contactType) conditions.push(eq(contacts.contactType, filters.contactType));
+    if (filters?.contactType)
+      conditions.push(eq(contacts.contactType, filters.contactType));
     if (filters?.search?.trim()) {
       const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
-      conditions.push(sql`LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm}`);
+      conditions.push(
+        sql`LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm}`
+      );
     }
 
     let query = db.select().from(contacts);
     if (conditions.length > 0) {
       query = query.where(and(...conditions)) as typeof query;
     }
-    query = query.orderBy(desc(contacts.createdAt)) as typeof query;
+
+    const sortBy = pagination?.sortBy ?? "createdAt";
+    const sortDirection = pagination?.sortDirection ?? "desc";
+    const sortColumn =
+      sortBy === "fullName"
+        ? contacts.fullName
+        : sortBy === "status"
+          ? contacts.status
+          : contacts.createdAt;
+    const orderExpression =
+      sortDirection === "asc" ? asc(sortColumn) : desc(sortColumn);
+    query = query.orderBy(orderExpression) as typeof query;
 
     if (pagination) {
       const limit = Math.min(Math.max(Math.trunc(pagination.limit), 1), 100);
@@ -316,7 +510,8 @@ export async function getAllContacts(
       query = query.limit(limit).offset(offset) as typeof query;
     }
 
-    return query;
+    const results = await query;
+    return hydrateContacts(results);
   });
 }
 
@@ -325,26 +520,30 @@ export async function getContactsCount(filters?: {
   contactType?: Contact["contactType"];
   search?: string;
 }) {
-  return runQuery(async (db) => {
-    let conditions: any[] = [];
-    
+  return runQuery(async db => {
+    const conditions: any[] = [];
+
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
-    if (filters?.contactType) conditions.push(eq(contacts.contactType, filters.contactType));
-    
-    const result = await db.select({ count: sql<number>`count(*)` })
+    if (filters?.contactType)
+      conditions.push(eq(contacts.contactType, filters.contactType));
+
+    const result = await db
+      .select({ count: sql<number>`count(*)` })
       .from(contacts)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
     return result[0]?.count ?? 0;
   });
 }
 
-
 export async function getContactStats() {
-  return runQuery(async (db) => {
-    const results = await db.select({
-      status: contacts.status,
-      count: sql<number>`count(*)::int`,
-    }).from(contacts).groupBy(contacts.status);
+  return runQuery(async db => {
+    const results = await db
+      .select({
+        status: contacts.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(contacts)
+      .groupBy(contacts.status);
 
     const stats = {
       total: 0,
@@ -366,9 +565,14 @@ export async function getContactStats() {
     return stats;
   });
 }
-export async function updateContactStatus(id: number, status: Contact["status"], notes?: string) {
-  return runQuery(async (db) => {
-    const results = await db.update(contacts)
+export async function updateContactStatus(
+  id: number,
+  status: Contact["status"],
+  notes?: string
+) {
+  return runQuery(async db => {
+    const results = await db
+      .update(contacts)
       .set({ status, notes, updatedAt: new Date() })
       .where(eq(contacts.id, id))
       .returning();
@@ -377,24 +581,77 @@ export async function updateContactStatus(id: number, status: Contact["status"],
 }
 
 export async function markContactEmailSent(id: number) {
-  return runQuery(async (db) => {
-    await db.update(contacts)
+  return runQuery(async db => {
+    await db
+      .update(contacts)
       .set({ emailSent: true, lastContactedAt: new Date() })
       .where(eq(contacts.id, id));
   });
 }
 
 export async function getContactById(id: number) {
-  return runQuery(async (db) => {
-    const results = await db.select().from(contacts).where(eq(contacts.id, id)).limit(1);
-    return results[0] || null;
+  return runQuery(async db => {
+    const results = await db
+      .select()
+      .from(contacts)
+      .where(eq(contacts.id, id))
+      .limit(1);
+    return hydrateContact(results[0] || null);
   });
 }
 
 export async function updateContact(id: number, data: Partial<InsertContact>) {
-  return runQuery(async (db) => {
-    const results = await db.update(contacts).set({ ...data, updatedAt: new Date() }).where(eq(contacts.id, id)).returning();
-    return results[0];
+  const { clear, sensitive } = splitContactSensitiveData(data);
+  const hasSensitiveUpdates = CONTACT_SENSITIVE_FIELDS.some(
+    field => field in sensitive
+  );
+
+  return runQuery(async db => {
+    let encryptedData: string | null | undefined;
+    if (hasSensitiveUpdates) {
+      const existing = await db
+        .select()
+        .from(contacts)
+        .where(eq(contacts.id, id))
+        .limit(1);
+      const current = existing[0];
+      const legacySensitive = current
+        ? Object.fromEntries(
+            CONTACT_SENSITIVE_FIELDS.flatMap(field => {
+              const value = current[field];
+              return value == null ? [] : [[field, value]];
+            })
+          )
+        : {};
+      const mergedSensitive = {
+        ...legacySensitive,
+        ...decryptJson(current?.encryptedData),
+        ...sensitive,
+      };
+      encryptedData = encryptJson(mergedSensitive);
+    }
+
+    const values = (
+      hasSensitiveUpdates && encryptedData
+        ? {
+            ...clear,
+            encryptedData,
+            ...Object.fromEntries(
+              CONTACT_SENSITIVE_FIELDS.map(field => [field, null])
+            ),
+          }
+        : {
+            ...clear,
+            ...(hasSensitiveUpdates ? sensitive : {}),
+          }
+    ) as Partial<InsertContact>;
+    values.updatedAt = new Date();
+    const results = await db
+      .update(contacts)
+      .set(values)
+      .where(eq(contacts.id, id))
+      .returning();
+    return hydrateContact(results[0]);
   });
 }
 
@@ -403,7 +660,7 @@ export async function getContact(id: number) {
 }
 
 export async function deleteContact(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(contacts).where(eq(contacts.id, id));
   });
 }
@@ -411,25 +668,34 @@ export async function deleteContact(id: number) {
 // ==================== TESTIMONIALS ====================
 
 export async function getAllTestimonials(onlyActive = true) {
-  return runQuery(async (db) => {
-    let query = db.select().from(testimonials);
+  return runQuery(async db => {
+    const query = db.select().from(testimonials);
     if (onlyActive) {
-      return query.where(eq(testimonials.isActive, true)).orderBy(testimonials.displayOrder);
+      return query
+        .where(eq(testimonials.isActive, true))
+        .orderBy(testimonials.displayOrder);
     }
     return query.orderBy(desc(testimonials.createdAt));
   });
 }
 
 export async function createTestimonial(testimonial: InsertTestimonial) {
-  return runQuery(async (db) => {
-    const results = await db.insert(testimonials).values(testimonial).returning();
+  return runQuery(async db => {
+    const results = await db
+      .insert(testimonials)
+      .values(testimonial)
+      .returning();
     return results[0];
   });
 }
 
-export async function updateTestimonial(id: number, testimonial: Partial<InsertTestimonial>) {
-  return runQuery(async (db) => {
-    const results = await db.update(testimonials)
+export async function updateTestimonial(
+  id: number,
+  testimonial: Partial<InsertTestimonial>
+) {
+  return runQuery(async db => {
+    const results = await db
+      .update(testimonials)
       .set({ ...testimonial, updatedAt: new Date() })
       .where(eq(testimonials.id, id))
       .returning();
@@ -438,7 +704,7 @@ export async function updateTestimonial(id: number, testimonial: Partial<InsertT
 }
 
 export async function deleteTestimonial(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(testimonials).where(eq(testimonials.id, id));
   });
 }
@@ -450,25 +716,31 @@ export async function getActiveTestimonials() {
 // ==================== CHATBOT FAQS ====================
 
 export async function getAllChatbotFaqs(onlyActive = true) {
-  return runQuery(async (db) => {
-    let query = db.select().from(chatbotFaqs);
+  return runQuery(async db => {
+    const query = db.select().from(chatbotFaqs);
     if (onlyActive) {
-      return query.where(eq(chatbotFaqs.isActive, true)).orderBy(chatbotFaqs.displayOrder);
+      return query
+        .where(eq(chatbotFaqs.isActive, true))
+        .orderBy(chatbotFaqs.displayOrder);
     }
     return query.orderBy(desc(chatbotFaqs.createdAt));
   });
 }
 
 export async function createChatbotFaq(faq: InsertChatbotFaq) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(chatbotFaqs).values(faq).returning();
     return results[0];
   });
 }
 
-export async function updateChatbotFaq(id: number, faq: Partial<InsertChatbotFaq>) {
-  return runQuery(async (db) => {
-    const results = await db.update(chatbotFaqs)
+export async function updateChatbotFaq(
+  id: number,
+  faq: Partial<InsertChatbotFaq>
+) {
+  return runQuery(async db => {
+    const results = await db
+      .update(chatbotFaqs)
       .set({ ...faq, updatedAt: new Date() })
       .where(eq(chatbotFaqs.id, id))
       .returning();
@@ -477,7 +749,7 @@ export async function updateChatbotFaq(id: number, faq: Partial<InsertChatbotFaq
 }
 
 export async function deleteChatbotFaq(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(chatbotFaqs).where(eq(chatbotFaqs.id, id));
   });
 }
@@ -505,21 +777,31 @@ export async function deleteFaq(id: number) {
 // ==================== APPOINTMENTS ====================
 
 export async function createAppointment(appointment: InsertAppointment) {
-  return runQuery(async (db) => {
-    const results = await db.insert(appointments).values(appointment).returning();
+  return runQuery(async db => {
+    const results = await db
+      .insert(appointments)
+      .values(appointment)
+      .returning();
     return results[0];
   });
 }
 
 export async function getAllAppointments() {
-  return runQuery(async (db) => {
-    return db.select().from(appointments).orderBy(desc(appointments.appointmentDate));
+  return runQuery(async db => {
+    return db
+      .select()
+      .from(appointments)
+      .orderBy(desc(appointments.appointmentDate));
   });
 }
 
-export async function updateAppointmentStatus(id: number, status: Appointment["status"]) {
-  return runQuery(async (db) => {
-    const results = await db.update(appointments)
+export async function updateAppointmentStatus(
+  id: number,
+  status: Appointment["status"]
+) {
+  return runQuery(async db => {
+    const results = await db
+      .update(appointments)
       .set({ status, updatedAt: new Date() })
       .where(eq(appointments.id, id))
       .returning();
@@ -528,66 +810,93 @@ export async function updateAppointmentStatus(id: number, status: Appointment["s
 }
 
 export async function getPendingReminders() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const now = new Date();
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    
-    return db.select().from(appointments).where(
-      and(
-        eq(appointments.status, "confirmada"),
-        eq(appointments.reminderSent, false),
-        // @ts-ignore -- drizzle sql comparison
-        sql`${appointments.appointmentDate} <= ${tomorrow} AND ${appointments.appointmentDate} >= ${now}`
-      )
-    );
+
+    return db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.status, "confirmada"),
+          eq(appointments.reminderSent, false),
+          sql`${appointments.appointmentDate} <= ${tomorrow} AND ${appointments.appointmentDate} >= ${now}`
+        )
+      );
   });
 }
 
 export async function markReminderSent(id: number) {
-  return runQuery(async (db) => {
-    await db.update(appointments).set({ reminderSent: true }).where(eq(appointments.id, id));
+  return runQuery(async db => {
+    await db
+      .update(appointments)
+      .set({ reminderSent: true })
+      .where(eq(appointments.id, id));
   });
 }
 
 export async function getAppointmentById(id: number) {
-  return runQuery(async (db) => {
-    const results = await db.select().from(appointments).where(eq(appointments.id, id)).limit(1);
+  return runQuery(async db => {
+    const results = await db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.id, id))
+      .limit(1);
     return results[0] || null;
   });
 }
 
-export async function updateAppointment(id: number, data: Partial<InsertAppointment>) {
-  return runQuery(async (db) => {
-    const results = await db.update(appointments).set({ ...data, updatedAt: new Date() }).where(eq(appointments.id, id)).returning();
+export async function updateAppointment(
+  id: number,
+  data: Partial<InsertAppointment>
+) {
+  return runQuery(async db => {
+    const results = await db
+      .update(appointments)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(appointments.id, id))
+      .returning();
     return results[0];
   });
 }
 
 export async function deleteAppointment(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(appointments).where(eq(appointments.id, id));
   });
 }
 
 export async function checkAppointmentAvailability(date: Date) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     // Implementación básica: una cita por hora
-    const results = await db.select().from(appointments).where(eq(appointments.appointmentDate, date)).limit(1);
+    const results = await db
+      .select()
+      .from(appointments)
+      .where(eq(appointments.appointmentDate, date))
+      .limit(1);
     return results.length === 0;
   });
 }
 
 // ==================== METRICS ====================
 
-export async function trackMetric(type: keyof Omit<DailyMetric, "id" | "date" | "updatedAt">) {
-  return runQuery(async (db) => {
+export async function trackMetric(
+  type: keyof Omit<DailyMetric, "id" | "date" | "updatedAt">
+) {
+  return runQuery(async db => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const existing = await db.select().from(dailyMetrics).where(eq(dailyMetrics.date, today)).limit(1);
+    const existing = await db
+      .select()
+      .from(dailyMetrics)
+      .where(eq(dailyMetrics.date, today))
+      .limit(1);
 
     if (existing.length > 0) {
-      await db.update(dailyMetrics)
+      await db
+        .update(dailyMetrics)
         .set({ [type]: existing[0][type] + 1, updatedAt: new Date() })
         .where(eq(dailyMetrics.id, existing[0].id));
     } else {
@@ -600,12 +909,14 @@ export async function trackMetric(type: keyof Omit<DailyMetric, "id" | "date" | 
 }
 
 export async function getMetrics(days = 30) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);
-    
-    return db.select().from(dailyMetrics)
+
+    return db
+      .select()
+      .from(dailyMetrics)
       .where(gte(dailyMetrics.date, startDate))
       .orderBy(desc(dailyMetrics.date));
   });
@@ -615,42 +926,126 @@ export async function getRecentMetrics(days = 30) {
   return getMetrics(days);
 }
 
+// ==================== PERFORMANCE VITALS ====================
+
+export type PerformanceVitalSummary = {
+  metricName: string;
+  pagePath: string;
+  samples: number;
+  average: number;
+  p75: number;
+  p95: number;
+  goodSamples: number;
+  needsImprovementSamples: number;
+  poorSamples: number;
+};
+
+export type PerformanceVitalTrend = {
+  day: string;
+  metricName: string;
+  samples: number;
+  average: number;
+  p75: number;
+};
+
+export async function recordPerformanceVital(vital: InsertPerformanceVital) {
+  return runQuery(async db => {
+    await db.insert(performanceVitals).values(vital);
+  });
+}
+
+export async function getPerformanceVitalSummary(
+  days = 30
+): Promise<PerformanceVitalSummary[]> {
+  const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
+  return runQuery(async db => {
+    const result = await db.execute(sql`
+      SELECT
+        "metricName",
+        "pagePath",
+        COUNT(*)::int AS "samples",
+        ROUND(AVG("metricValue")::numeric, 2)::float AS "average",
+        ROUND(PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY "metricValue")::numeric, 2)::float AS "p75",
+        ROUND(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY "metricValue")::numeric, 2)::float AS "p95",
+        COUNT(*) FILTER (WHERE rating = 'good')::int AS "goodSamples",
+        COUNT(*) FILTER (WHERE rating = 'needs-improvement')::int AS "needsImprovementSamples",
+        COUNT(*) FILTER (WHERE rating = 'poor')::int AS "poorSamples"
+      FROM performance_vitals
+      WHERE "createdAt" >= NOW() - ${safeDays} * INTERVAL '1 day'
+      GROUP BY "metricName", "pagePath"
+      ORDER BY "pagePath", "metricName"
+    `);
+    return result as unknown as PerformanceVitalSummary[];
+  });
+}
+
+export async function getPerformanceVitalTrend(
+  days = 30
+): Promise<PerformanceVitalTrend[]> {
+  const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
+  return runQuery(async db => {
+    const result = await db.execute(sql`
+      SELECT
+        TO_CHAR(DATE_TRUNC('day', "createdAt"), 'YYYY-MM-DD') AS day,
+        "metricName",
+        COUNT(*)::int AS samples,
+        ROUND(AVG("metricValue")::numeric, 2)::float AS average,
+        ROUND(PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY "metricValue")::numeric, 2)::float AS p75
+      FROM performance_vitals
+      WHERE "createdAt" >= NOW() - ${safeDays} * INTERVAL '1 day'
+      GROUP BY DATE_TRUNC('day', "createdAt"), "metricName"
+      ORDER BY day, "metricName"
+    `);
+    return result as unknown as PerformanceVitalTrend[];
+  });
+}
+
 // ==================== AUDIT LOGS ====================
 
 export async function createAuditLog(log: InsertAuditLog) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.insert(auditLogs).values(log);
   });
 }
 
 export async function getAuditLogs(limit = 100) {
-  return runQuery(async (db) => {
-    return db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
+  return runQuery(async db => {
+    return db
+      .select()
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit);
   });
 }
 
 // ==================== GALLERY ====================
 
 export async function getAllGalleryImages(onlyActive = true) {
-  return runQuery(async (db) => {
-    let query = db.select().from(gallery);
+  return runQuery(async db => {
+    const query = db.select().from(gallery);
     if (onlyActive) {
-      return query.where(eq(gallery.isActive, true)).orderBy(gallery.displayOrder);
+      return query
+        .where(eq(gallery.isActive, true))
+        .orderBy(gallery.displayOrder);
     }
     return query.orderBy(desc(gallery.createdAt));
   });
 }
 
 export async function createGalleryImage(image: InsertGalleryImage) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(gallery).values(image).returning();
     return results[0];
   });
 }
 
-export async function updateGalleryImage(id: number, image: Partial<InsertGalleryImage>) {
-  return runQuery(async (db) => {
-    const results = await db.update(gallery)
+export async function updateGalleryImage(
+  id: number,
+  image: Partial<InsertGalleryImage>
+) {
+  return runQuery(async db => {
+    const results = await db
+      .update(gallery)
       .set({ ...image, updatedAt: new Date() })
       .where(eq(gallery.id, id))
       .returning();
@@ -659,7 +1054,7 @@ export async function updateGalleryImage(id: number, image: Partial<InsertGaller
 }
 
 export async function deleteGalleryImage(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(gallery).where(eq(gallery.id, id));
   });
 }
@@ -684,43 +1079,78 @@ const DEFAULT_SETTINGS: Record<string, string> = {
 };
 
 export async function getSetting(key: string) {
+  const cacheKey = redisKey("setting", key);
+  const cached = await redisGet(cacheKey);
+  if (cached !== null) return cached;
+
   try {
-    return await runQuery(async (db) => {
-      const results = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+    const value = await runQuery(async db => {
+      const results = await db
+        .select()
+        .from(settings)
+        .where(eq(settings.key, key))
+        .limit(1);
       return results[0]?.value ?? DEFAULT_SETTINGS[key] ?? null;
     });
+    if (value !== null) await redisSet(cacheKey, value, 60);
+    return value;
   } catch (error) {
-    console.warn(`[Settings] Using fallback for ${key}:`, error instanceof Error ? error.message : "database unavailable");
+    logger.warn(
+      { err: serializeError(error), setting: key },
+      "Using fallback setting value"
+    );
     return DEFAULT_SETTINGS[key] ?? null;
   }
 }
 
 export async function getAllSettings() {
   try {
-    return await runQuery(async (db) => {
+    return await runQuery(async db => {
       const persisted = await db.select().from(settings);
-      const values = new Map(persisted.map(setting => [setting.key, setting.value]));
-      return Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({
+      const values = new Map(
+        persisted.map(setting => [setting.key, setting.value])
+      );
+      const result = Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({
         id: 0,
         key,
         value: values.get(key) ?? value,
         updatedAt: new Date(),
       }));
+      await Promise.all(
+        result.map(setting =>
+          redisSet(redisKey("setting", setting.key), setting.value, 60)
+        )
+      );
+      return result;
     });
   } catch (error) {
-    console.warn("[Settings] Using fallback settings:", error instanceof Error ? error.message : "database unavailable");
-    return Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ id: 0, key, value, updatedAt: new Date() }));
+    logger.warn({ err: serializeError(error) }, "Using fallback settings");
+    return Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({
+      id: 0,
+      key,
+      value,
+      updatedAt: new Date(),
+    }));
   }
 }
 
 export async function updateSetting(key: string, value: string) {
-  return runQuery(async (db) => {
-    const existing = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+  return runQuery(async db => {
+    const existing = await db
+      .select()
+      .from(settings)
+      .where(eq(settings.key, key))
+      .limit(1);
     if (existing.length > 0) {
-      await db.update(settings).set({ value, updatedAt: new Date() }).where(eq(settings.key, key));
+      await db
+        .update(settings)
+        .set({ value, updatedAt: new Date() })
+        .where(eq(settings.key, key));
     } else {
       await db.insert(settings).values({ key, value });
     }
+    await redisDelete(redisKey("setting", key));
+    await redisSet(redisKey("setting", key), value, 60);
   });
 }
 
@@ -728,39 +1158,59 @@ export async function setSetting(key: string, value: string) {
   return updateSetting(key, value);
 }
 
-export async function setSettingsBulk(updates: { key: string; value: string }[]) {
-  return runQuery(async (db) => {
+export async function setSettingsBulk(
+  updates: { key: string; value: string }[]
+) {
+  return runQuery(async db => {
     for (const update of updates) {
-      const existing = await db.select().from(settings).where(eq(settings.key, update.key)).limit(1);
+      const existing = await db
+        .select()
+        .from(settings)
+        .where(eq(settings.key, update.key))
+        .limit(1);
       if (existing.length > 0) {
-        await db.update(settings).set({ value: update.value, updatedAt: new Date() }).where(eq(settings.key, update.key));
+        await db
+          .update(settings)
+          .set({ value: update.value, updatedAt: new Date() })
+          .where(eq(settings.key, update.key));
       } else {
-        await db.insert(settings).values({ key: update.key, value: update.value });
+        await db
+          .insert(settings)
+          .values({ key: update.key, value: update.value });
       }
+      await redisDelete(redisKey("setting", update.key));
+      await redisSet(redisKey("setting", update.key), update.value, 60);
     }
   });
 }
 
-
 // ==================== CONTENT BLOCKS ====================
 
 export async function getContentBlocksByPage(page: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db.select().from(contentBlocks).where(eq(contentBlocks.page, page));
   });
 }
 
 export async function getAllContentBlocks() {
-  return runQuery(async (db) => {
-    return db.select().from(contentBlocks).orderBy(contentBlocks.page, contentBlocks.section);
+  return runQuery(async db => {
+    return db
+      .select()
+      .from(contentBlocks)
+      .orderBy(contentBlocks.page, contentBlocks.section);
   });
 }
 
 export async function updateContentBlock(key: string, value: string) {
-  return runQuery(async (db) => {
-    const existing = await db.select().from(contentBlocks).where(eq(contentBlocks.key, key)).limit(1);
+  return runQuery(async db => {
+    const existing = await db
+      .select()
+      .from(contentBlocks)
+      .where(eq(contentBlocks.key, key))
+      .limit(1);
     if (existing.length > 0) {
-      await db.update(contentBlocks)
+      await db
+        .update(contentBlocks)
         .set({ value, updatedAt: new Date() })
         .where(eq(contentBlocks.key, key));
     } else {
@@ -769,31 +1219,38 @@ export async function updateContentBlock(key: string, value: string) {
       await db.insert(contentBlocks).values({
         key,
         value,
-        page: 'general',
-        section: 'custom',
+        page: "general",
+        section: "custom",
         label: key,
-        defaultValue: value
+        defaultValue: value,
       });
     }
   });
 }
 
-export async function bulkUpdateContentBlocks(updates: { key: string, value: string }[]) {
-  return runQuery(async (db) => {
+export async function bulkUpdateContentBlocks(
+  updates: { key: string; value: string }[]
+) {
+  return runQuery(async db => {
     for (const update of updates) {
-      const existing = await db.select().from(contentBlocks).where(eq(contentBlocks.key, update.key)).limit(1);
+      const existing = await db
+        .select()
+        .from(contentBlocks)
+        .where(eq(contentBlocks.key, update.key))
+        .limit(1);
       if (existing.length > 0) {
-        await db.update(contentBlocks)
+        await db
+          .update(contentBlocks)
           .set({ value: update.value, updatedAt: new Date() })
           .where(eq(contentBlocks.key, update.key));
       } else {
         await db.insert(contentBlocks).values({
           key: update.key,
           value: update.value,
-          page: 'general',
-          section: 'custom',
+          page: "general",
+          section: "custom",
           label: update.key,
-          defaultValue: update.value
+          defaultValue: update.value,
         });
       }
     }
@@ -801,17 +1258,22 @@ export async function bulkUpdateContentBlocks(updates: { key: string, value: str
 }
 
 export async function getContentBlockByKey(key: string) {
-  return runQuery(async (db) => {
-    const results = await db.select().from(contentBlocks).where(eq(contentBlocks.key, key)).limit(1);
+  return runQuery(async db => {
+    const results = await db
+      .select()
+      .from(contentBlocks)
+      .where(eq(contentBlocks.key, key))
+      .limit(1);
     return results[0] || null;
   });
 }
 
 export async function resetContentBlock(key: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const block = await getContentBlockByKey(key);
     if (block) {
-      await db.update(contentBlocks)
+      await db
+        .update(contentBlocks)
         .set({ value: block.defaultValue, updatedAt: new Date() })
         .where(eq(contentBlocks.key, key));
     }
