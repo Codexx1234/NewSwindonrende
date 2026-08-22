@@ -1,25 +1,153 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
-import { AstroPublicApp } from "../../client/src/components/AstroPublicApp";
+import PublicShell from "../components/PublicShell.astro";
+import { PublicContactIsland } from "../../client/src/components/AstroPublicApp";
+import { getAllSettings } from "../../server/db";
 
 const title = "Inglés para Empresas | NewSwindon";
 const description = "Programas de inglés para empresas: diagnóstico, reuniones, atención al cliente, presentaciones y propuestas a medida para equipos.";
+const settings = Object.fromEntries((await getAllSettings()).map(({ key, value }) => [key, value]));
+const phone = settings.site_phone || "15 3070-7350";
+const email = settings.site_email || "swindoncollege2@gmail.com";
+const address = settings.site_address || "Carapachay, Buenos Aires, Argentina";
+const hours = settings.site_hours || "Lunes a viernes de 9:00 a 21:00";
+const latitude = Number(settings.site_latitude);
+const longitude = Number(settings.site_longitude);
+const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
+const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
+const showChatbot = settings.feature_chatbot !== "false";
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "ProfessionalService",
   name: "NewSwindon English Academy - Inglés para Empresas",
   url: "https://newswindon.com/empresas",
   description,
-  email: "swindoncollege2@gmail.com",
-  telephone: "+54 9 11 3070-7350",
+  email,
+  telephone: phone,
   areaServed: "Buenos Aires, Argentina",
   parentOrganization: {
     "@type": "LanguageSchool",
     name: "NewSwindon English Academy",
   },
 };
+
+const outcomes = [
+  ["01", "Comunicación cotidiana", "Inglés para responder mails, mensajes y conversaciones del día a día con claridad."],
+  ["02", "Reuniones y presentaciones", "Práctica guiada para participar, explicar ideas y presentar proyectos con seguridad."],
+  ["03", "Atención al cliente", "Lenguaje, tono y recursos para acompañar mejor a clientes y partners internacionales."],
+  ["04", "Inglés por industria", "Contenidos alineados al sector, los roles y las situaciones reales de cada equipo."],
+];
+
+const process = [
+  ["01", "Diagnóstico", "Entendemos el nivel, la dinámica del equipo y las situaciones que necesitan resolver."],
+  ["02", "Diseño", "Definimos objetivos, formato, frecuencia y contenidos que tengan sentido para la organización."],
+  ["03", "Implementación", "Las clases combinan práctica, feedback y situaciones reales del entorno laboral."],
+  ["04", "Seguimiento", "Compartimos avances y próximos focos para que la capacitación se sostenga."],
+];
 ---
 
 <PublicLayout title={title} description={description} canonicalPath="/empresas" structuredData={structuredData}>
-  <AstroPublicApp page="empresas" initialPath={Astro.url.pathname} client:load />
+  <PublicShell showChatbot={showChatbot}>
+    <section class="organic-company-hero relative overflow-hidden text-white">
+      <div class="organic-company-grid" aria-hidden="true"></div>
+      <div class="container relative z-10 grid gap-12 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-28">
+        <div class="max-w-3xl reveal-on-load">
+          <p class="organic-eyebrow organic-eyebrow-dark">NewSwindon para empresas</p>
+          <h1 class="mt-6 text-5xl font-black leading-[0.98] tracking-[-0.06em] md:text-7xl">Equipos que se comunican mejor, trabajan mejor.</h1>
+          <p class="mt-7 max-w-2xl text-lg leading-8 text-violet-50 md:text-xl">Programas de inglés diseñados alrededor de los desafíos reales de tu organización: reuniones, clientes, presentaciones y colaboración internacional.</p>
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+            <a href="#contacto-empresas" class="organic-button organic-button-pink">Hablar con un asesor <span aria-hidden="true">→</span></a>
+            <a href="#propuesta" class="organic-button organic-button-outline">Conocer la propuesta</a>
+          </div>
+          <div class="mt-9 flex flex-wrap gap-3 text-sm text-violet-50"><span class="organic-pill-dark">Diagnóstico inicial</span><span class="organic-pill-dark">Contenido a medida</span><span class="organic-pill-dark">Seguimiento claro</span></div>
+        </div>
+        <div class="relative reveal-on-load reveal-from-right">
+          <div class="organic-company-image">
+            <img src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=82" alt="Equipo profesional trabajando en una reunión" width="1400" height="933" loading="eager" fetchpriority="high" decoding="async" />
+          </div>
+          <div class="organic-glass-note"><strong>Inglés para resolver</strong><span>lo que el trabajo real necesita.</span></div>
+        </div>
+      </div>
+      <div class="organic-wave-bottom organic-wave-bottom-purple" aria-hidden="true"></div>
+    </section>
+
+    <section id="propuesta" class="organic-section organic-section-paper">
+      <div class="container">
+        <div class="organic-section-heading max-w-3xl">
+          <p class="organic-eyebrow">Una propuesta concreta</p>
+          <h2>El idioma se entrena en el contexto donde va a usarse.</h2>
+          <p>Trabajamos con cada organización para que el aprendizaje se conecte con decisiones, conversaciones y resultados cotidianos.</p>
+        </div>
+        <div class="mt-12 grid gap-5 md:grid-cols-2">
+          {outcomes.map(([number, title, text], index) => (
+            <article class:list={["organic-outcome-card", index % 2 === 0 ? "organic-outcome-card-purple" : "organic-outcome-card-blue"]}>
+              <span class="organic-card-number">{number}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="organic-section organic-section-lilac">
+      <div class="container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+        <div class="relative order-2 lg:order-1">
+          <div class="organic-image-frame organic-image-frame-company rotate-[2deg]">
+            <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=82" alt="Equipo colaborando durante una capacitación" width="1200" height="800" loading="lazy" decoding="async" />
+          </div>
+          <div class="organic-sticker organic-sticker-cyan">Práctica que se traslada al trabajo</div>
+        </div>
+        <div class="order-1 max-w-2xl lg:order-2">
+          <p class="organic-eyebrow">Lo que cambia</p>
+          <h2>Más claridad para cada conversación importante.</h2>
+          <p class="organic-lead">La capacitación no se queda en el aula: se transforma en mejores respuestas, reuniones más fluidas y equipos con más autonomía.</p>
+          <div class="mt-8 grid gap-3"><div class="organic-mini-point"><span>✓</span><strong>Más participación en reuniones internacionales.</strong></div><div class="organic-mini-point"><span>✓</span><strong>Mayor seguridad para escribir y responder.</strong></div><div class="organic-mini-point"><span>✓</span><strong>Un plan visible para RR. HH. y coordinación.</strong></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="organic-section organic-section-navy text-white">
+      <div class="container">
+        <div class="organic-section-heading organic-section-heading-light max-w-3xl">
+          <p class="organic-eyebrow organic-eyebrow-dark">Cómo trabajamos</p>
+          <h2>Un proceso simple para empezar con dirección.</h2>
+          <p>La propuesta se adapta a los equipos, pero mantiene una secuencia clara para que cada decisión tenga un propósito.</p>
+        </div>
+        <div class="organic-process-grid mt-12">
+          {process.map(([number, title, text]) => (
+            <article class="organic-process-step"><span>{number}</span><h3>{title}</h3><p>{text}</p></article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="organic-section organic-section-cream">
+      <div class="container grid gap-6 md:grid-cols-3">
+        <div class="organic-company-stat"><strong>+35</strong><span>años de experiencia docente</span></div>
+        <div class="organic-company-stat"><strong>100%</strong><span>programas diseñados a medida</span></div>
+        <div class="organic-company-stat"><strong>1</strong><span>equipo que acompaña todo el proceso</span></div>
+      </div>
+    </section>
+
+    <section id="contacto-empresas" class="organic-section organic-section-contact">
+      <div class="container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-14">
+        <div>
+          <p class="organic-eyebrow">Hablemos de tu equipo</p>
+          <h2>Contanos qué desafío quieren resolver.</h2>
+          <p class="organic-lead">Con algunos datos podemos orientar el formato, la frecuencia y el tipo de programa que mejor encaja con la organización.</p>
+          <div class="mt-8 grid gap-3">
+            <a class="organic-contact-line" href={`tel:${phone.replace(/\s/g, "")}`}><span aria-hidden="true">☎</span><strong>{phone}</strong></a>
+            <a class="organic-contact-line" href={`mailto:${email}`}><span aria-hidden="true">@</span><strong>{email}</strong></a>
+            <div class="organic-contact-line"><span aria-hidden="true">⌖</span><strong>{address}</strong></div>
+            <div class="organic-contact-line"><span aria-hidden="true">◷</span><strong>{hours}</strong></div>
+          </div>
+        </div>
+        <div class="organic-contact-island">
+          <PublicContactIsland initialPath={Astro.url.pathname} contactType="empresa" address={address} latitude={validLatitude} longitude={validLongitude} client:load />
+        </div>
+      </div>
+    </section>
+  </PublicShell>
 </PublicLayout>

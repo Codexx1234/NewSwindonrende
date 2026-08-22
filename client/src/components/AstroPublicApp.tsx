@@ -5,14 +5,18 @@ import { Navbar } from "@/components/Navbar";
 import { ReadingProgress } from "@/components/ReadingProgress";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { ContactForm } from "@/components/ContactForm";
+import { GallerySection } from "@/components/GallerySection";
+import { MapView } from "@/components/Map";
+import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
-import Empresas from "@/pages/Empresas";
 import Home from "@/pages/Home";
+import Empresas from "@/pages/Empresas";
 import { httpBatchLink } from "@trpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Router } from "wouter";
 import superjson from "superjson";
 import "@/index.css";
@@ -25,7 +29,17 @@ const Chatbot = lazy(() =>
 
 type PublicPage = "home" | "empresas";
 
-export function AstroPublicApp({ page, initialPath }: { page: PublicPage; initialPath: string }) {
+type RuntimeProps = {
+  initialPath: string;
+  children: ReactNode;
+  includeToaster?: boolean;
+};
+
+/**
+ * Shared browser runtime for small public islands. Each island owns an isolated
+ * query client so Astro can hydrate only the interactive part it renders.
+ */
+export function PublicRuntime({ initialPath, children, includeToaster = false }: RuntimeProps) {
   const [queryClient] = useState(() => new QueryClient());
   const [trpcClient] = useState(() =>
     trpc.createClient({
@@ -50,26 +64,113 @@ export function AstroPublicApp({ page, initialPath }: { page: PublicPage; initia
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="light">
             <TooltipProvider>
-              <Toaster />
-              <Router hook={() => useAstroLocation(initialPath)}>
-                <div className="min-h-screen flex flex-col">
-                  <a href="#main-content" className="skip-link">Saltar al contenido principal</a>
-                  <ReadingProgress />
-                  <Navbar />
-                  <main id="main-content" className="flex-1">
-                    {page === "home" ? <Home /> : <Empresas />}
-                  </main>
-                  <Footer />
-                  <WhatsAppButton />
-                  <ChatbotBoundary />
-                  <ScrollToTop />
-                </div>
-              </Router>
+              {includeToaster ? <Toaster /> : null}
+              <Router hook={() => useAstroLocation(initialPath)}>{children}</Router>
             </TooltipProvider>
           </ThemeProvider>
         </QueryClientProvider>
       </trpc.Provider>
     </ErrorBoundary>
+  );
+}
+
+export function PublicHeaderIsland({ initialPath }: { initialPath: string }) {
+  return (
+    <PublicRuntime initialPath={initialPath}>
+      <ReadingProgress />
+      <Navbar />
+    </PublicRuntime>
+  );
+}
+
+export function PublicFooterIsland({ initialPath }: { initialPath: string }) {
+  return (
+    <PublicRuntime initialPath={initialPath}>
+      <Footer />
+    </PublicRuntime>
+  );
+}
+
+export function PublicFloatingIsland({ initialPath, showChatbot = true }: { initialPath: string; showChatbot?: boolean }) {
+  return (
+    <PublicRuntime initialPath={initialPath}>
+      <WhatsAppButton />
+      {showChatbot ? <ChatbotBoundary enabled /> : null}
+      <ScrollToTop />
+    </PublicRuntime>
+  );
+}
+
+export function PublicContactIsland({
+  initialPath,
+  contactType = "individual",
+  address,
+  latitude,
+  longitude,
+}: {
+  initialPath: string;
+  contactType?: "individual" | "empresa";
+  address: string;
+  latitude?: number;
+  longitude?: number;
+}) {
+  return (
+    <PublicRuntime initialPath={initialPath} includeToaster>
+      <div className="grid gap-5">
+        <MapView address={address} lat={latitude} lng={longitude} />
+        <ContactForm contactType={contactType} showCompanyField={contactType === "empresa"} />
+      </div>
+    </PublicRuntime>
+  );
+}
+
+export function PublicTestimonialsIsland({ initialPath }: { initialPath: string }) {
+  return (
+    <PublicRuntime initialPath={initialPath}>
+      <TestimonialsCarousel />
+    </PublicRuntime>
+  );
+}
+
+export function PublicGalleryIsland({ initialPath }: { initialPath: string }) {
+  return (
+    <PublicRuntime initialPath={initialPath}>
+      <GallerySection />
+    </PublicRuntime>
+  );
+}
+
+/** Legacy fallback used only when the Astro server artifact is unavailable. */
+export function AstroPublicApp({ page, initialPath }: { page: PublicPage; initialPath: string }) {
+  return (
+    <PublicRuntime initialPath={initialPath}>
+      <div className="flex min-h-screen flex-col">
+        <a href="#main-content" className="skip-link">Saltar al contenido principal</a>
+        <Navbar />
+        <main id="main-content" className="flex-1">
+          {page === "home" ? <Home /> : <Empresas />}
+        </main>
+        <Footer />
+        <WhatsAppButton />
+        <ChatbotBoundary enabled />
+        <ScrollToTop />
+      </div>
+    </PublicRuntime>
+  );
+}
+
+function ChatbotBoundary({ enabled = true }: { enabled?: boolean }) {
+  const { data: featureChatbot } = trpc.settings.get.useQuery(
+    { key: "feature_chatbot" },
+    { enabled },
+  );
+
+  if (!enabled || featureChatbot === "false") return null;
+
+  return (
+    <Suspense fallback={null}>
+      <Chatbot />
+    </Suspense>
   );
 }
 
@@ -102,16 +203,4 @@ function useAstroLocation(initialPath: string): [string, (to: string) => void] {
   }, []);
 
   return [path, navigate];
-}
-
-function ChatbotBoundary() {
-  const { data: featureChatbot } = trpc.settings.get.useQuery({ key: "feature_chatbot" });
-
-  if (featureChatbot === "false") return null;
-
-  return (
-    <Suspense fallback={null}>
-      <Chatbot />
-    </Suspense>
-  );
 }

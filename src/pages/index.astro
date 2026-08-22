@@ -1,17 +1,30 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
-import { AstroPublicApp } from "../../client/src/components/AstroPublicApp";
+import PublicShell from "../components/PublicShell.astro";
+import { PublicContactIsland, PublicGalleryIsland, PublicTestimonialsIsland } from "../../client/src/components/AstroPublicApp";
+import { getAllSettings } from "../../server/db";
 
 const title = "Academia de Inglés en Carapachay | NewSwindon";
 const description = "Aprendé inglés en NewSwindon, academia de Carapachay con grupos reducidos, clases para todas las edades y preparación para exámenes Cambridge.";
+const settings = Object.fromEntries((await getAllSettings()).map(({ key, value }) => [key, value]));
+const phone = settings.site_phone || "15 3070-7350";
+const email = settings.site_email || "swindoncollege2@gmail.com";
+const address = settings.site_address || "Carapachay, Buenos Aires, Argentina";
+const hours = settings.site_hours || "Lunes a viernes de 9:00 a 21:00";
+const latitude = Number(settings.site_latitude);
+const longitude = Number(settings.site_longitude);
+const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
+const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
+const showChatbot = settings.feature_chatbot !== "false";
+
 const structuredData = {
   "@context": "https://schema.org",
   "@type": "LanguageSchool",
   name: "NewSwindon English Academy",
   url: "https://newswindon.com",
   description,
-  email: "swindoncollege2@gmail.com",
-  telephone: "+54 9 11 3070-7350",
+  email,
+  telephone: phone,
   address: {
     "@type": "PostalAddress",
     addressLocality: "Carapachay",
@@ -20,8 +33,183 @@ const structuredData = {
   },
   areaServed: "Carapachay, Buenos Aires, Argentina",
 };
+
+const courses = [
+  ["01", "Inglés para niños", "Inglés para niños y adolescentes con clases cercanas, dinámicas y grupos reducidos."],
+  ["02", "Base sólida", "Cursos de inglés general por nivel para estudiar, viajar y comunicarse con más seguridad."],
+  ["03", "Fluidez real", "Conversación para ampliar vocabulario, perder el miedo y responder con naturalidad."],
+  ["04", "Exámenes Cambridge", "Preparación con simulacros, devoluciones y una estrategia clara para rendir."],
+  ["05", "Formación académica", "Acompañamiento para profesorados, traductorados, carreras y objetivos profesionales."],
+  ["06", "Inglés para trabajo", "Programas a medida para reuniones, clientes, presentaciones y equipos."],
+];
+
+const benefits = [
+  ["01", "Evaluación inicial", "Empezás con una orientación concreta sobre tu nivel, etapa y objetivo."],
+  ["02", "Grupos reducidos", "Cada clase deja espacio real para participar, preguntar y practicar."],
+  ["03", "Seguimiento docente", "Recibís devoluciones útiles para saber cómo avanzar y qué reforzar."],
+  ["04", "Horarios flexibles", "Encontrás opciones de mañana, tarde y noche para sostener la cursada."],
+];
 ---
 
 <PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData}>
-  <AstroPublicApp page="home" initialPath={Astro.url.pathname} client:load />
+  <PublicShell showChatbot={showChatbot}>
+    <section id="inicio" class="organic-home-hero relative overflow-hidden text-white">
+      <div class="organic-hero-orb organic-hero-orb-cyan" aria-hidden="true"></div>
+      <div class="organic-hero-orb organic-hero-orb-purple" aria-hidden="true"></div>
+      <div class="container relative z-10 grid gap-12 py-16 md:py-24 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-16 lg:py-28">
+        <div class="max-w-2xl reveal-on-load">
+          <p class="organic-eyebrow organic-eyebrow-dark">Instituto de inglés en Carapachay</p>
+          <h1 class="mt-6 max-w-3xl text-5xl font-black leading-[0.98] tracking-[-0.06em] md:text-7xl">Inglés que acompaña cada etapa.</h1>
+          <p class="mt-7 max-w-xl text-lg leading-8 text-blue-50 md:text-xl">Una propuesta clara para cada etapa: aprender, rendir, trabajar y comunicarse mejor con el acompañamiento de docentes que conocen tu recorrido.</p>
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+            <a href="#contacto" class="organic-button organic-button-coral">Quiero asesoramiento <span aria-hidden="true">→</span></a>
+            <a href="#cursos" class="organic-button organic-button-outline">Ver programas</a>
+          </div>
+          <div class="mt-9 grid gap-3 text-sm text-blue-50 sm:grid-cols-3">
+            <span class="organic-check"><span aria-hidden="true">✓</span> Desde los 3 años</span>
+            <span class="organic-check"><span aria-hidden="true">✓</span> Grupos pequeños</span>
+            <span class="organic-check"><span aria-hidden="true">✓</span> Objetivos visibles</span>
+          </div>
+        </div>
+        <div class="relative reveal-on-load reveal-from-right">
+          <div class="organic-image-frame organic-image-frame-hero">
+            <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=82" alt="Estudiantes colaborando en una clase de inglés" width="1400" height="900" loading="eager" fetchpriority="high" decoding="async" />
+          </div>
+          <div class="organic-floating-note organic-floating-note-yellow">
+            <span class="text-xs font-black uppercase tracking-[0.16em] text-[#0f3460]">Nuestra experiencia</span>
+            <strong class="mt-1 block text-3xl tracking-[-0.05em] text-[#0f3460]">35+ años</strong>
+            <span class="mt-1 block text-sm leading-5 text-slate-700">acompañando trayectorias con criterio académico y cercanía.</span>
+          </div>
+        </div>
+      </div>
+      <div class="organic-wave-bottom" aria-hidden="true"></div>
+    </section>
+
+    <section class="bg-[#fffaf4] py-8 md:py-10" aria-label="Datos destacados">
+      <div class="container">
+        <div class="organic-stats-band grid gap-6 rounded-[2rem] p-6 text-white shadow-2xl shadow-[#0f3460]/15 md:grid-cols-3 md:p-9">
+          <div><strong class="organic-stat-number-light">35+</strong><span class="block text-sm text-white/85">años acompañando trayectorias</span></div>
+          <div><strong class="organic-stat-number-light">1000+</strong><span class="block text-sm text-white/85">estudiantes formados</span></div>
+          <div><strong class="organic-stat-number-light">50+</strong><span class="block text-sm text-white/85">organizaciones capacitadas</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="cursos" class="organic-section organic-section-warm">
+      <div class="container">
+        <div class="organic-section-heading max-w-3xl">
+          <p class="organic-eyebrow">Programas</p>
+          <h2>Elegí el recorrido que mejor acompaña tu objetivo.</h2>
+          <p>Reordenamos la propuesta para que sea más simple identificar por dónde empezar, qué curso te conviene y qué recorrido tiene más sentido para vos.</p>
+        </div>
+        <div class="organic-course-grid mt-12">
+          {courses.map(([number, title, text], index) => (
+            <article class:list={["organic-course-card", index === 1 && "organic-course-card-featured"]}>
+              <span class="organic-card-number">{number}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <a href="#contacto" class="organic-text-link">Consultar programa <span aria-hidden="true">↗</span></a>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="nosotros" class="organic-section organic-section-paper">
+      <div class="container grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+        <div class="relative">
+          <div class="organic-image-frame organic-image-frame-story rotate-[-2deg]">
+            <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=82" alt="Clase de inglés con trabajo colaborativo" width="1200" height="800" loading="lazy" decoding="async" />
+          </div>
+          <div class="organic-sticker organic-sticker-purple">Aprender compartiendo</div>
+        </div>
+        <div class="max-w-2xl">
+          <p class="organic-eyebrow">Nuestra propuesta</p>
+          <h2>Un método cercano para que el avance se note.</h2>
+          <p class="organic-lead">En NewSwindon el inglés se trabaja con criterio académico y una mirada muy concreta sobre lo que cada estudiante necesita resolver.</p>
+          <div class="mt-8 grid gap-4">
+            <div class="organic-pillar"><span>01</span><div><h3>Seguimiento que ordena el avance</h3><p>Cada etapa tiene objetivos visibles, práctica sostenida y devoluciones útiles.</p></div></div>
+            <div class="organic-pillar"><span>02</span><div><h3>Metodología comunicativa</h3><p>El idioma se trabaja para usarlo con contexto, no para repetir estructuras.</p></div></div>
+            <div class="organic-pillar"><span>03</span><div><h3>Trayectos con metas concretas</h3><p>Exámenes, carreras o inglés laboral con el mismo criterio académico.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="beneficios" class="organic-section organic-section-navy text-white">
+      <div class="container">
+        <div class="organic-section-heading organic-section-heading-light max-w-3xl">
+          <p class="organic-eyebrow organic-eyebrow-dark">Elegir bien</p>
+          <h2>Condiciones claras para sostener la cursada.</h2>
+          <p>La experiencia mejora cuando inscribirte, organizar horarios y seguir el ritmo es simple desde el inicio.</p>
+        </div>
+        <div class="mt-12 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+          {benefits.map(([number, title, text], index) => (
+            <article class:list={["organic-benefit-card", index % 2 === 1 && "organic-benefit-card-cyan"]}>
+              <span>{number}</span><h3>{title}</h3><p>{text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="organic-section organic-section-paper">
+      <div class="container">
+        <div class="organic-section-heading max-w-3xl">
+          <p class="organic-eyebrow">Una experiencia completa</p>
+          <h2>Herramientas que hacen más fácil seguir aprendiendo.</h2>
+          <p>Combinamos experiencia docente, seguimiento real y recursos útiles para que el aprendizaje tenga continuidad dentro y fuera del aula.</p>
+        </div>
+        <div class="mt-10 grid gap-5 md:grid-cols-2">
+          <article class="organic-feature-card organic-feature-card-orange"><span>01</span><h3>Viajes de estudio</h3><p>Experiencias que conectan el idioma con situaciones reales y memorables.</p></article>
+          <article class="organic-feature-card organic-feature-card-blue"><span>02</span><h3>Aulas modernas</h3><p>Espacios preparados para trabajar con foco, ritmo y participación real.</p></article>
+          <article class="organic-feature-card organic-feature-card-purple"><span>03</span><h3>Campus virtual</h3><p>Recursos digitales para seguir practicando entre clases sin perder continuidad.</p></article>
+          <article class="organic-feature-card organic-feature-card-green"><span>04</span><h3>Seguimiento real</h3><p>Devoluciones claras para saber cómo avanzar y qué reforzar en cada etapa.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="organic-testimonials-shell">
+      <PublicTestimonialsIsland initialPath={Astro.url.pathname} client:load />
+    </section>
+
+    <section class="organic-section organic-section-cta" id="empresas">
+      <div class="container">
+        <div class="organic-cta-panel grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div>
+            <p class="organic-eyebrow organic-eyebrow-dark">Para organizaciones</p>
+            <h2>Inglés para equipos que necesitan resolver mejor.</h2>
+            <p>Diseñamos programas corporativos con diagnóstico inicial, contenidos a medida y seguimiento claro para RR. HH. y coordinación.</p>
+            <a href="/empresas" class="organic-button organic-button-light mt-7">Ver programa corporativo <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="organic-image-frame organic-image-frame-small">
+            <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=82" alt="Equipo profesional en una capacitación" width="1200" height="800" loading="lazy" decoding="async" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="organic-section organic-section-warm" aria-label="Galería">
+      <PublicGalleryIsland initialPath={Astro.url.pathname} client:visible />
+    </section>
+
+    <section id="contacto" class="organic-section organic-section-contact">
+      <div class="container grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:gap-14">
+        <div>
+          <p class="organic-eyebrow">Empezá hoy</p>
+          <h2>Contanos qué necesitás y te orientamos.</h2>
+          <p class="organic-lead">Completando el formulario podemos sugerirte el programa más adecuado según edad, nivel actual y objetivo.</p>
+          <div class="mt-8 grid gap-3">
+            <a class="organic-contact-line" href={`tel:${phone.replace(/\s/g, "")}`}><span aria-hidden="true">☎</span><strong>{phone}</strong></a>
+            <a class="organic-contact-line" href={`mailto:${email}`}><span aria-hidden="true">@</span><strong>{email}</strong></a>
+            <div class="organic-contact-line"><span aria-hidden="true">⌖</span><strong>{address}</strong></div>
+            <div class="organic-contact-line"><span aria-hidden="true">◷</span><strong>{hours}</strong></div>
+          </div>
+        </div>
+        <div class="organic-contact-island">
+          <PublicContactIsland initialPath={Astro.url.pathname} address={address} latitude={validLatitude} longitude={validLongitude} client:load />
+        </div>
+      </div>
+    </section>
+  </PublicShell>
 </PublicLayout>

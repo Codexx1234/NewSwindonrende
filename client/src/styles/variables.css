@@ -1,0 +1,28 @@
+:root {
+  --organic-navy: #0f3460;
+  --organic-navy-deep: #0a2343;
+  --organic-cyan: #00d4ff;
+  --organic-purple: #8b5cf6;
+  --organic-pink: #ec4899;
+  --organic-coral: #f97360;
+  --organic-yellow: #f6c85f;
+  --organic-green: #10b981;
+  --organic-paper: #fffaf4;
+  --organic-cream: #f4eee7;
+  --organic-lilac: #f1edff;
+  --organic-ink: #102a5c;
+  --organic-muted: #5b6880;
+  --organic-radius-lg: 2rem;
+  --organic-radius-xl: 3rem;
+  --organic-shadow-soft: 0 22px 60px rgba(15, 52, 96, 0.12);
+  --organic-shadow-deep: 0 30px 80px rgba(15, 52, 96, 0.2);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: rgba(0, 212, 255, 0.28);
+  color: var(--organic-navy-deep);
+}
