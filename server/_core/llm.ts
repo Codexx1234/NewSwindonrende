@@ -3,6 +3,8 @@
  * API key gratis en: https://aistudio.google.com/app/apikey
  */
 import { ENV } from "./env";
+import { fetchWithTimeout } from "./http";
+import { logger } from "./logger";
 
 export type Role = "system" | "user" | "assistant";
 
@@ -30,14 +32,19 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   // Si no hay API key, usar respuesta basada en FAQs solamente (fallback)
   if (!ENV.geminiApiKey) {
-    console.warn("[LLM] GEMINI_API_KEY no configurada, usando respuesta de fallback");
+    logger.warn(
+      "[LLM] GEMINI_API_KEY no configurada, usando respuesta de fallback"
+    );
     return {
-      choices: [{
-        message: {
-          role: "assistant",
-          content: "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            content:
+              "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
+          },
         },
-      }],
+      ],
     };
   }
 
@@ -64,7 +71,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     };
   }
 
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${ENV.geminiApiKey}`,
     {
       method: "POST",
@@ -74,23 +81,26 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   );
 
   if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`[LLM] Gemini API error: ${response.status}`, errorText);
+    await response.arrayBuffer();
+    logger.error({ status: response.status }, "Gemini API error");
     throw new Error(`Gemini API error: ${response.status}`);
   }
 
-  const data = await response.json() as {
+  const data = (await response.json()) as {
     candidates?: Array<{
       content?: { parts?: Array<{ text?: string }> };
     }>;
   };
 
-  const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? 
+  const text =
+    data.candidates?.[0]?.content?.parts?.[0]?.text ??
     "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350.";
 
   return {
-    choices: [{
-      message: { role: "assistant", content: text },
-    }],
+    choices: [
+      {
+        message: { role: "assistant", content: text },
+      },
+    ],
   };
 }

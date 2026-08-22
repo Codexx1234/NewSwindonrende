@@ -15,6 +15,18 @@ type AstroEntry = {
 
 const publicRoutes = new Set(["/", "/empresas"]);
 
+export function isEditorPreviewRequest(url: string | undefined) {
+  if (!url) return false;
+  try {
+    return (
+      new URL(url, "http://localhost").searchParams.get("editor_preview") ===
+      "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function shouldUseAstro(pathname: string) {
   return (
     publicRoutes.has(pathname) ||
@@ -69,12 +81,17 @@ export async function setupAstro(app: Express): Promise<boolean> {
       return;
     }
 
+    const editorPreview = isEditorPreviewRequest(req.url);
+
     if (req.method === "GET" || req.method === "HEAD") {
-      // Cache corto para HTML público: reduce carga sin dejar obsoletos durante
-      // mucho tiempo los datos de contacto administrables.
+      // La preview transporta borradores locales por postMessage; no debe quedar
+      // en la caché de un navegador o proxy. El HTML público normal sí usa un
+      // cache corto para no dejar obsoletos durante mucho tiempo los datos editables.
       res.setHeader(
         "Cache-Control",
-        "public, max-age=60, stale-while-revalidate=300"
+        editorPreview
+          ? "no-store"
+          : "public, max-age=60, stale-while-revalidate=300"
       );
     } else {
       res.setHeader("Cache-Control", "no-store");

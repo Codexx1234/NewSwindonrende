@@ -4,8 +4,17 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { Resend } from "resend";
 import { ENV } from "./env";
+import { withTimeout } from "./http";
+import { logger, serializeError } from "./logger";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const EMAIL_REQUEST_TIMEOUT_MS = 10_000;
+
+function maskEmail(value: string) {
+  const [localPart, domain] = value.split("@");
+  if (!localPart || !domain) return "[REDACTED]";
+  return `${localPart.slice(0, 1)}***@${domain}`;
+}
 
 interface EmailOptions {
   to: string;
@@ -28,7 +37,7 @@ const getResendClient = () => {
 
   resendClient = ENV.resendApiKey ? new Resend(ENV.resendApiKey) : null;
   if (!resendClient) {
-    console.warn(
+    logger.warn(
       "[Email] RESEND_API_KEY no está configurada. Los emails se omitirán de forma segura."
     );
   }
@@ -42,15 +51,18 @@ const loadTemplate = (templateName: string) => {
       path.join(__dirname, "..", "emails", templateFile),
       path.join(process.cwd(), "server", "emails", templateFile),
       path.join(process.cwd(), "dist", "emails", templateFile),
-    ].find((candidate) => fs.existsSync(candidate));
+    ].find(candidate => fs.existsSync(candidate));
 
     if (!templatePath) {
-      console.warn(`[Email] Template not found: ${templateFile}`);
+      logger.warn({ template: templateFile }, "Email template not found");
       return `<h1>{{subject}}</h1><p>{{message}}</p>`;
     }
     return fs.readFileSync(templatePath, "utf-8");
   } catch (error) {
-    console.error(`[Email] Error loading template ${templateName}:`, error);
+    logger.error(
+      { err: serializeError(error), template: templateName },
+      "Email template loading failed"
+    );
     return `<h1>{{subject}}</h1><p>{{message}}</p>`;
   }
 };
@@ -76,22 +88,34 @@ const htmlToText = (html: string) =>
 export const sendEmail = async (options: EmailOptions) => {
   const resend = getResendClient();
   if (!resend) {
-    console.warn(`[Email] Skipping email to ${options.to} - Resend not configured`);
+    logger.warn(
+      { to: maskEmail(options.to) },
+      "Email skipped because Resend is not configured"
+    );
     return null;
   }
   if (!ENV.emailFrom) {
-    console.warn(`[Email] Skipping email to ${options.to} - EMAIL_FROM not configured`);
+    logger.warn(
+      { to: maskEmail(options.to) },
+      "Email skipped because EMAIL_FROM is not configured"
+    );
     return null;
   }
 
   try {
     if (!options.to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(options.to)) {
-      console.error(`[Email] Invalid email address: ${options.to}`);
+      logger.warn({ to: maskEmail(options.to) }, "Invalid email address");
       return null;
     }
 
-    if (options.replyTo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(options.replyTo)) {
-      console.error(`[Email] Invalid reply-to address: ${options.replyTo}`);
+    if (
+      options.replyTo &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(options.replyTo)
+    ) {
+      logger.warn(
+        { replyTo: maskEmail(options.replyTo) },
+        "Invalid reply-to address"
+      );
       return null;
     }
 
@@ -110,28 +134,43 @@ export const sendEmail = async (options: EmailOptions) => {
     });
 
     const fromEmail = ENV.emailFrom;
-    const { data, error } = await resend.emails.send({
-      from: fromEmail,
-      to: [options.to],
-      subject: options.subject,
-      html,
-      text: htmlToText(html),
-      ...(options.replyTo ? { replyTo: options.replyTo } : {}),
-      ...(options.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
-    });
+    const { data, error } = await withTimeout(
+      resend.emails.send({
+        from: fromEmail,
+        to: [options.to],
+        subject: options.subject,
+        html,
+        text: htmlToText(html),
+        ...(options.replyTo ? { replyTo: options.replyTo } : {}),
+        ...(options.idempotencyKey
+          ? { idempotencyKey: options.idempotencyKey }
+          : {}),
+      }),
+      "Resend email delivery",
+      EMAIL_REQUEST_TIMEOUT_MS
+    );
 
     if (error) {
-      console.error(
-        `[Email] Failed to send to ${options.to}:`,
-        JSON.stringify(error, null, 2)
+      logger.error(
+        {
+          to: maskEmail(options.to),
+          providerError: serializeError(error),
+        },
+        "Email provider rejected delivery"
       );
       return null;
     }
 
-    console.log(`[Email] Successfully sent to ${options.to} (ID: ${data?.id})`);
+    logger.info(
+      { to: maskEmail(options.to), messageId: data?.id },
+      "Email sent successfully"
+    );
     return data;
-  } catch (error: any) {
-    console.error(`[Email] Failed to send email to ${options.to}:`, error?.message || error);
+  } catch (error) {
+    logger.error(
+      { err: serializeError(error), to: maskEmail(options.to) },
+      "Email delivery failed"
+    );
     return null;
   }
 };

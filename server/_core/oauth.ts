@@ -7,6 +7,7 @@ import { sdk } from "./sdk";
 import { ENV } from "./env";
 import { getSessionCookieOptions } from "./cookies";
 import { logger, serializeError } from "./logger";
+import { fetchWithTimeout } from "./http";
 
 const STATE_COOKIE = "newswindon_google_oauth_state";
 const RETURN_TO_COOKIE = "newswindon_google_oauth_return_to";
@@ -102,18 +103,21 @@ async function exchangeCodeForGoogleTokens(
   redirectUri: string,
   codeVerifier: string
 ) {
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      code,
-      client_id: ENV.googleClientId,
-      client_secret: ENV.googleClientSecret,
-      redirect_uri: redirectUri,
-      grant_type: "authorization_code",
-      code_verifier: codeVerifier,
-    }),
-  });
+  const response = await fetchWithTimeout(
+    "https://oauth2.googleapis.com/token",
+    {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: ENV.googleClientId,
+        client_secret: ENV.googleClientSecret,
+        redirect_uri: redirectUri,
+        grant_type: "authorization_code",
+        code_verifier: codeVerifier,
+      }),
+    }
+  );
 
   if (!response.ok) {
     throw new Error("Google token exchange failed");
@@ -125,7 +129,7 @@ async function exchangeCodeForGoogleTokens(
 }
 
 async function getGoogleProfile(accessToken: string) {
-  const response = await fetch(
+  const response = await fetchWithTimeout(
     "https://openidconnect.googleapis.com/v1/userinfo",
     {
       headers: { Authorization: `Bearer ${accessToken}` },

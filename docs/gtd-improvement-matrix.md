@@ -41,3 +41,16 @@ No se agregan cambios que creen una dependencia externa sin credenciales reales,
 ## Próximos pasos que requieren decisión
 
 La ampliación de seguridad más importante pendiente es 2FA para el único administrador permitido. Antes de implementarla hay que definir el método (TOTP o passkey), recuperación, dispositivo de respaldo y procedimiento de pérdida. La siguiente ampliación operativa es backup/restauración gestionado por el proveedor de PostgreSQL con una prueba documentada; no debe simularse dentro de la aplicación.
+
+## Actualización de implementación — 2026-08-22
+
+Además del alcance del Live Editor ya descrito, se implementaron mejoras locales de robustez que no requieren secretos ni proveedores nuevos:
+
+| Mejora                            | Implementación                                                                                                                                          | Cobertura                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Timeouts de servicios externos    | OAuth Google y Gemini usan `fetchWithTimeout` con abortado a los 10 segundos; el correo Resend tiene una espera máxima acotada.                         | Pruebas unitarias del helper HTTP y fallback existente del chatbot. |
+| Logging estructurado y privacidad | Correo y Gemini usan Pino; se eliminaron cuerpos de error del proveedor y se redactan email, teléfono, mensaje y otros campos personales.               | Typecheck, lint y pruebas unitarias.                                |
+| Resiliencia del login             | El registro en memoria de fallos de OAuth tiene una capacidad máxima de 10.000 claves y poda la entrada más antigua.                                    | Se conserva la ventana/bloqueo existente; no cambia la allowlist.   |
+| Caché HTTP                        | Las páginas públicas Astro usan una caché corta; la preview `editor_preview=1` fuerza `Cache-Control: no-store` para no reutilizar borradores antiguos. | Pruebas unitarias de reconocimiento de preview y smoke HTTP local.  |
+
+Continúan deliberadamente fuera de la implementación automática la 2FA/passkeys, la whitelist de IP, la rotación y restauración de backups del proveedor PostgreSQL, la configuración SPF/DKIM/DMARC, las alertas operativas y los rollouts A/B. Esos puntos necesitan una decisión de método, credenciales reales, políticas de recuperación/retención o configuración del proveedor; activarlos dentro del código sin esa información podría bloquear el único acceso administrativo o producir una falsa sensación de recuperación.

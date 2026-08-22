@@ -13,6 +13,15 @@ const redactPaths = [
   "googleClientSecret",
   "sentryDsn",
   "redisUrl",
+  "email",
+  "replyTo",
+  "phone",
+  "message",
+  "fullName",
+  "companyName",
+  "age",
+  "currentLevel",
+  "courseInterest",
 ];
 
 export const logger = pino({
