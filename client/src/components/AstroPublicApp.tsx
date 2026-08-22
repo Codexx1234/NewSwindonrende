@@ -5,15 +5,10 @@ import { Navbar } from "@/components/Navbar";
 import { ReadingProgress } from "@/components/ReadingProgress";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { ContactForm } from "@/components/ContactForm";
-import { GallerySection } from "@/components/GallerySection";
-import { MapView } from "@/components/Map";
-import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
+import { MobileContactBar } from "@/components/MobileContactBar";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { trpc } from "@/lib/trpc";
-import Home from "@/pages/Home";
-import Empresas from "@/pages/Empresas";
 import { httpBatchLink } from "@trpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -34,6 +29,32 @@ const Chatbot = lazy(() =>
     default: Component,
   }))
 );
+const ContactForm = lazy(() =>
+  import("@/components/ContactForm").then(({ ContactForm: Component }) => ({
+    default: Component,
+  }))
+);
+const GallerySection = lazy(() =>
+  import("@/components/GallerySection").then(
+    ({ GallerySection: Component }) => ({
+      default: Component,
+    })
+  )
+);
+const MapView = lazy(() =>
+  import("@/components/Map").then(({ MapView: Component }) => ({
+    default: Component,
+  }))
+);
+const TestimonialsCarousel = lazy(() =>
+  import("@/components/TestimonialsCarousel").then(
+    ({ TestimonialsCarousel: Component }) => ({
+      default: Component,
+    })
+  )
+);
+const LegacyHome = lazy(() => import("@/pages/Home"));
+const LegacyEmpresas = lazy(() => import("@/pages/Empresas"));
 
 type PublicPage = "home" | "empresas";
 
@@ -116,6 +137,7 @@ export function PublicFloatingIsland({
 }) {
   return (
     <PublicRuntime initialPath={initialPath}>
+      <MobileContactBar />
       <WhatsAppButton />
       {showChatbot ? <ChatbotBoundary enabled /> : null}
       <ScrollToTop />
@@ -138,13 +160,19 @@ export function PublicContactIsland({
 }) {
   return (
     <PublicRuntime initialPath={initialPath} includeToaster>
-      <div className="grid gap-5">
-        <MapView address={address} lat={latitude} lng={longitude} />
-        <ContactForm
-          contactType={contactType}
-          showCompanyField={contactType === "empresa"}
-        />
-      </div>
+      <Suspense
+        fallback={
+          <div className="grid gap-5" aria-busy="true" aria-live="polite">
+            <div className="min-h-56 animate-pulse rounded-2xl bg-slate-100" />
+            <div className="min-h-96 animate-pulse rounded-2xl bg-slate-100" />
+          </div>
+        }
+      >
+        <div className="grid gap-5">
+          <MapView address={address} lat={latitude} lng={longitude} />
+          <ContactForm contactType={contactType} />
+        </div>
+      </Suspense>
     </PublicRuntime>
   );
 }
@@ -156,7 +184,16 @@ export function PublicTestimonialsIsland({
 }) {
   return (
     <PublicRuntime initialPath={initialPath}>
-      <TestimonialsCarousel />
+      <Suspense
+        fallback={
+          <div
+            className="min-h-64 animate-pulse rounded-2xl bg-slate-100"
+            aria-busy="true"
+          />
+        }
+      >
+        <TestimonialsCarousel />
+      </Suspense>
     </PublicRuntime>
   );
 }
@@ -164,7 +201,16 @@ export function PublicTestimonialsIsland({
 export function PublicGalleryIsland({ initialPath }: { initialPath: string }) {
   return (
     <PublicRuntime initialPath={initialPath}>
-      <GallerySection />
+      <Suspense
+        fallback={
+          <div
+            className="min-h-64 animate-pulse rounded-2xl bg-slate-100"
+            aria-busy="true"
+          />
+        }
+      >
+        <GallerySection />
+      </Suspense>
     </PublicRuntime>
   );
 }
@@ -185,7 +231,16 @@ export function AstroPublicApp({
         </a>
         <Navbar />
         <main id="main-content" className="flex-1">
-          {page === "home" ? <Home /> : <Empresas />}
+          <Suspense
+            fallback={
+              <div
+                className="min-h-screen bg-[var(--background)]"
+                aria-busy="true"
+              />
+            }
+          >
+            {page === "home" ? <LegacyHome /> : <LegacyEmpresas />}
+          </Suspense>
         </main>
         <Footer />
         <WhatsAppButton />

@@ -182,7 +182,7 @@ const benefits = [
     </section>
 
     <section class="organic-testimonials-shell">
-      <PublicTestimonialsIsland initialPath={Astro.url.pathname} client:load />
+      <PublicTestimonialsIsland initialPath={Astro.url.pathname} client:visible />
     </section>
 
     <section class="organic-section organic-section-cta" id="empresas">
@@ -219,7 +219,7 @@ const benefits = [
           </div>
         </div>
         <div class="organic-contact-island">
-          <PublicContactIsland initialPath={Astro.url.pathname} address={address} latitude={validLatitude} longitude={validLongitude} client:load />
+          <PublicContactIsland initialPath={Astro.url.pathname} address={address} latitude={validLatitude} longitude={validLongitude} client:visible />
         </div>
       </div>
     </section>

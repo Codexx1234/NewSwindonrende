@@ -1,53 +1,77 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
 import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { lazy, Suspense, useEffect, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import { PageTransition } from "./components/PageTransition";
-import Home from "./pages/Home";
+const Home = lazy(() => import("./pages/Home"));
 const Empresas = lazy(() => import("./pages/Empresas"));
 const Admin = lazy(() => import("./pages/Admin"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
-import { Navbar } from "./components/Navbar";
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const Navbar = lazy(() =>
+  import("./components/Navbar").then(({ Navbar: Component }) => ({
+    default: Component,
+  }))
+);
+const Footer = lazy(() =>
+  import("./components/Footer").then(({ Footer: Component }) => ({
+    default: Component,
+  }))
+);
+const WhatsAppButton = lazy(() =>
+  import("./components/WhatsAppButton").then(
+    ({ WhatsAppButton: Component }) => ({ default: Component })
+  )
+);
+const ScrollToTop = lazy(() =>
+  import("./components/ScrollToTop").then(({ ScrollToTop: Component }) => ({
+    default: Component,
+  }))
+);
+const ReadingProgress = lazy(() =>
+  import("./components/ReadingProgress").then(
+    ({ ReadingProgress: Component }) => ({ default: Component })
+  )
+);
 import { trpc } from "./lib/trpc";
-import { Footer } from "./components/Footer";
-import { WhatsAppButton } from "./components/WhatsAppButton";
-import { ScrollToTop } from "./components/ScrollToTop";
-import { ReadingProgress } from "./components/ReadingProgress";
 const Chatbot = lazy(() =>
   import("./components/Chatbot").then(({ Chatbot: Component }) => ({
     default: Component,
-  })),
+  }))
 );
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
-  const { data: featureChatbot } = trpc.settings.get.useQuery({ key: 'feature_chatbot' });
-  const chatbotEnabled = featureChatbot !== 'false';
+  const { data: featureChatbot } = trpc.settings.get.useQuery({
+    key: "feature_chatbot",
+  });
+  const chatbotEnabled = featureChatbot !== "false";
 
   return (
     <div className="min-h-screen flex flex-col">
-      <ReadingProgress />
-      <Navbar />
+      <Suspense fallback={<div className="h-20" aria-hidden="true" />}>
+        <ReadingProgress />
+        <Navbar />
+      </Suspense>
       <main className="flex-1">
-        <Suspense fallback={
-          <div className="min-h-[60vh] flex items-center justify-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-          </div>
-        }>
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+            </div>
+          }
+        >
           {children}
         </Suspense>
       </main>
-      <Footer />
-      <WhatsAppButton />
-      {chatbotEnabled && (
-        <Suspense fallback={null}>
-          <Chatbot />
-        </Suspense>
-      )}
-      <ScrollToTop />
+      <Suspense fallback={null}>
+        <Footer />
+        <WhatsAppButton />
+        {chatbotEnabled ? <Chatbot /> : null}
+        <ScrollToTop />
+      </Suspense>
     </div>
   );
 }

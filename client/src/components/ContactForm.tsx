@@ -1,33 +1,43 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Send, CheckCircle, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Send, CheckCircle, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import { trpc } from '@/lib/trpc';
-import { toast } from 'sonner';
-import { useScrollAnimation } from '@/hooks/useScrollAnimation';
-import { useTracking } from '@/hooks/useTracking';
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import { trpc } from "@/lib/trpc";
+import { buildWhatsAppUrl } from "@/lib/contactLinks";
+import { toast } from "sonner";
+import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { useTracking } from "@/hooks/useTracking";
 
 const contactSchema = z.object({
-  fullName: z.string().min(2, 'El nombre debe tener al menos 2 caracteres').max(100, 'El nombre no puede exceder 100 caracteres'),
-  email: z.string().email('Ingresá un email válido'),
-  phone: z.string().max(20, 'El teléfono no puede exceder 20 caracteres').optional(),
+  fullName: z
+    .string()
+    .min(2, "El nombre debe tener al menos 2 caracteres")
+    .max(100, "El nombre no puede exceder 100 caracteres"),
+  email: z.string().email("Ingresá un email válido"),
+  phone: z
+    .string()
+    .max(20, "El teléfono no puede exceder 20 caracteres")
+    .optional(),
   age: z.string().optional(),
   currentLevel: z.string().optional(),
   courseInterest: z.string().optional(),
-  message: z.string().max(1000, 'El mensaje no puede exceder 1000 caracteres').optional(),
+  message: z
+    .string()
+    .max(1000, "El mensaje no puede exceder 1000 caracteres")
+    .optional(),
   companyName: z.string().optional(),
   employeeCount: z.string().optional(),
   honeypot: z.string().max(0).optional(),
@@ -36,37 +46,36 @@ const contactSchema = z.object({
 type ContactFormData = z.infer<typeof contactSchema>;
 
 interface ContactFormProps {
-  contactType?: 'individual' | 'empresa';
-  showCompanyField?: boolean;
+  contactType?: "individual" | "empresa";
 }
 
-export function ContactForm({ contactType = 'individual', showCompanyField = false }: ContactFormProps) {
-  const { data: phone } = trpc.settings.get.useQuery({ key: 'site_phone' });
-  const displayPhone = phone || '15 3070-7350';
-  const whatsappPhone = displayPhone.replace(/\s/g, '').replace(/^\+/, '');
-  const finalWhatsappPhone = whatsappPhone.startsWith('54') ? whatsappPhone : `549${whatsappPhone}`;
-
+export function ContactForm({ contactType = "individual" }: ContactFormProps) {
+  const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
+  const displayPhone = phone || "15 3070-7350";
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [submissionMessage, setSubmissionMessage] = useState('');
+  const [submissionMessage, setSubmissionMessage] = useState("");
+  const [submissionError, setSubmissionError] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const { ref, isVisible } = useScrollAnimation<HTMLFormElement>();
   const tracking = useTracking();
-  
+
   const submitMutation = trpc.contacts.submit.useMutation({
-    onSuccess: (result) => {
+    onSuccess: result => {
+      setSubmissionError("");
       setIsSubmitted(true);
       setEmailSent(result.emailSent);
       setSubmissionMessage(result.message);
-      toast.success('¡Consulta recibida!', {
+      toast.success("¡Consulta recibida!", {
         description: result.emailSent
-          ? 'También te enviamos una confirmación por email.'
-          : 'Te responderemos a la brevedad.',
+          ? "También te enviamos una confirmación por email."
+          : "Te responderemos a la brevedad.",
       });
     },
-    onError: (error) => {
-      toast.error('Error al enviar', {
-        description: error.message || 'Por favor, intentá de nuevo.',
-      });
+    onError: () => {
+      const message =
+        "No pudimos enviar tu consulta. Revisá los datos e intentá de nuevo.";
+      setSubmissionError(message);
+      toast.error("Error al enviar", { description: message });
     },
   });
 
@@ -74,19 +83,25 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
     register,
     handleSubmit,
     setValue,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
-    mode: 'onBlur',
+    mode: "onBlur",
   });
 
   const onSubmit = (data: ContactFormData) => {
+    setSubmissionError("");
     submitMutation.mutate({
       ...data,
       contactType,
       ...tracking,
     });
   };
+
+  const whatsappUrl = buildWhatsAppUrl(
+    displayPhone,
+    contactType === "empresa" ? "/empresas" : "/"
+  );
 
   if (isSubmitted) {
     return (
@@ -95,25 +110,37 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           <CheckCircle className="w-8 h-8 text-green-600" />
         </div>
         <h3 className="text-2xl font-bold mb-2">¡Gracias por contactarnos!</h3>
-        <p className="text-muted-foreground mb-6" role="status" aria-live="polite">
-          {submissionMessage || 'Recibimos tu mensaje correctamente. Nos pondremos en contacto a la brevedad.'}
+        <p
+          className="text-muted-foreground mb-6"
+          role="status"
+          aria-live="polite"
+        >
+          {submissionMessage ||
+            "Recibimos tu mensaje correctamente. Nos pondremos en contacto a la brevedad."}
         </p>
         <p className="text-sm text-muted-foreground mb-6">
           {emailSent
-            ? 'Revisá tu bandeja de entrada. Si no lo encontrás, mirá también en spam o promociones.'
-            : 'Si necesitás una respuesta más rápida, también podés escribirnos por WhatsApp.'}
+            ? "Revisá tu bandeja de entrada. Si no lo encontrás, mirá también en spam o promociones."
+            : "Si necesitás una respuesta más rápida, también podés escribirnos por WhatsApp."}
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
-          <Button asChild className="bg-[#25D366] hover:bg-[#128C7E] text-white">
-            <a 
-              href={`https://wa.me/${finalWhatsappPhone}?text=Hola!%20Acabo%20de%20enviar%20un%20formulario%20en%20la%20web%20y%20me%20gustaría%20más%20información.`} 
-              target="_blank" 
-              rel="noopener noreferrer"
-            >
+          <Button
+            asChild
+            className="bg-[#25D366] hover:bg-[#128C7E] text-white"
+          >
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
               Contactar por WhatsApp
             </a>
           </Button>
-          <Button onClick={() => setIsSubmitted(false)} variant="outline">
+          <Button
+            onClick={() => {
+              setIsSubmitted(false);
+              setSubmissionMessage("");
+              setEmailSent(false);
+              submitMutation.reset();
+            }}
+            variant="outline"
+          >
             Enviar otro mensaje
           </Button>
         </div>
@@ -128,13 +155,15 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
       aria-labelledby="contact-form-title"
       aria-busy={submitMutation.isPending}
       className={cn(
-        'bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up',
-        isVisible && 'visible'
+        "bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up",
+        isVisible && "visible"
       )}
     >
       <div className="text-center mb-6">
         <h3 id="contact-form-title" className="text-2xl font-bold mb-2">
-          {contactType === 'empresa' ? 'Solicitar información para empresas' : 'Quiero estudiar inglés'}
+          {contactType === "empresa"
+            ? "Solicitar información para empresas"
+            : "Quiero estudiar inglés"}
         </h3>
         <p className="text-muted-foreground">
           Completá el formulario y te contactaremos a la brevedad
@@ -146,24 +175,33 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           id="honeypot"
           tabIndex={-1}
           autoComplete="off"
-          {...register('honeypot')}
+          {...register("honeypot")}
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
-            <Label htmlFor="fullName">Nombre y apellido *</Label>
+          <Label htmlFor="fullName">Nombre y apellido *</Label>
           <Input
             id="fullName"
             placeholder="Tu nombre"
-            aria-invalid={errors.fullName ? 'true' : 'false'}
-            aria-describedby={errors.fullName ? 'fullName-error' : undefined}
+            aria-invalid={errors.fullName ? "true" : "false"}
+            aria-describedby={errors.fullName ? "fullName-error" : undefined}
             autoComplete="name"
-            {...register('fullName')}
-            className={cn('input-focus', errors.fullName && 'border-destructive')}
+            {...register("fullName")}
+            className={cn(
+              "input-focus",
+              errors.fullName && "border-destructive"
+            )}
           />
           {errors.fullName && (
-            <p id="fullName-error" className="text-sm text-destructive" role="alert">{errors.fullName.message}</p>
+            <p
+              id="fullName-error"
+              className="text-sm text-destructive"
+              role="alert"
+            >
+              {errors.fullName.message}
+            </p>
           )}
         </div>
 
@@ -173,18 +211,24 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
             id="email"
             type="email"
             placeholder="tu@email.com"
-            aria-invalid={errors.email ? 'true' : 'false'}
-            aria-describedby={errors.email ? 'email-error' : undefined}
+            aria-invalid={errors.email ? "true" : "false"}
+            aria-describedby={errors.email ? "email-error" : undefined}
             autoComplete="email"
-            {...register('email')}
-            className={cn('input-focus', errors.email && 'border-destructive')}
+            {...register("email")}
+            className={cn("input-focus", errors.email && "border-destructive")}
           />
           {errors.email && (
-            <p id="email-error" className="text-sm text-destructive" role="alert">{errors.email.message}</p>
+            <p
+              id="email-error"
+              className="text-sm text-destructive"
+              role="alert"
+            >
+              {errors.email.message}
+            </p>
           )}
         </div>
 
-        {contactType === 'individual' && (
+        {contactType === "individual" && (
           <div className="space-y-2">
             <Label htmlFor="phone">Teléfono</Label>
             <Input
@@ -192,29 +236,62 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
               type="tel"
               placeholder="Tu teléfono"
               autoComplete="tel"
-              {...register('phone')}
+              {...register("phone")}
               className="input-focus"
             />
           </div>
         )}
 
-        {contactType === 'empresa' && (
+        {contactType === "empresa" && (
           <div className="space-y-2">
             <Label htmlFor="companyName">Empresa *</Label>
             <Input
               id="companyName"
               placeholder="Tu empresa"
-              {...register('companyName', contactType === 'empresa' ? { required: 'Ingresá el nombre de tu empresa' } : undefined)}
-              className="input-focus"
+              aria-invalid={errors.companyName ? "true" : "false"}
+              aria-describedby={
+                errors.companyName ? "companyName-error" : undefined
+              }
+              autoComplete="organization"
+              {...register(
+                "companyName",
+                contactType === "empresa"
+                  ? { required: "Ingresá el nombre de tu empresa" }
+                  : undefined
+              )}
+              className={cn(
+                "input-focus",
+                errors.companyName && "border-destructive"
+              )}
             />
+            {errors.companyName && (
+              <p
+                id="companyName-error"
+                className="text-sm text-destructive"
+                role="alert"
+              >
+                {errors.companyName.message}
+              </p>
+            )}
           </div>
         )}
 
-        {contactType === 'empresa' && (
+        {contactType === "empresa" && (
           <div className="space-y-2">
             <Label htmlFor="employeeCount">Cantidad de participantes</Label>
-            <Select onValueChange={(value) => setValue('employeeCount', value, { shouldDirty: true, shouldValidate: true })}>
-              <SelectTrigger id="employeeCount" aria-label="Cantidad de participantes" className="input-focus">
+            <Select
+              onValueChange={value =>
+                setValue("employeeCount", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger
+                id="employeeCount"
+                aria-label="Cantidad de participantes"
+                className="input-focus"
+              >
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
               <SelectContent>
@@ -227,11 +304,22 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           </div>
         )}
 
-        {contactType === 'individual' && (
+        {contactType === "individual" && (
           <div className="space-y-2">
             <Label htmlFor="age">Edad del estudiante</Label>
-            <Select onValueChange={(value) => setValue('age', value, { shouldDirty: true, shouldValidate: true })}>
-              <SelectTrigger id="age" aria-label="Edad del estudiante" className="input-focus">
+            <Select
+              onValueChange={value =>
+                setValue("age", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger
+                id="age"
+                aria-label="Edad del estudiante"
+                className="input-focus"
+              >
                 <SelectValue placeholder="Seleccioná una opción" />
               </SelectTrigger>
               <SelectContent>
@@ -245,45 +333,87 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
           </div>
         )}
 
-        {contactType === 'individual' && (
-        <div className="space-y-2">
-          <Label htmlFor="currentLevel">Nivel actual de inglés</Label>
-          <Select onValueChange={(value) => setValue('currentLevel', value, { shouldDirty: true, shouldValidate: true })}>
-            <SelectTrigger id="currentLevel" aria-label="Nivel actual de inglés" className="input-focus">
-              <SelectValue placeholder="Seleccioná tu nivel" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ninguno">Sin conocimientos</SelectItem>
-              <SelectItem value="basico">Básico</SelectItem>
-              <SelectItem value="intermedio">Intermedio</SelectItem>
-              <SelectItem value="avanzado">Avanzado</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        {contactType === "individual" && (
+          <div className="space-y-2">
+            <Label htmlFor="currentLevel">Nivel actual de inglés</Label>
+            <Select
+              onValueChange={value =>
+                setValue("currentLevel", value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            >
+              <SelectTrigger
+                id="currentLevel"
+                aria-label="Nivel actual de inglés"
+                className="input-focus"
+              >
+                <SelectValue placeholder="Seleccioná tu nivel" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ninguno">Sin conocimientos</SelectItem>
+                <SelectItem value="basico">Básico</SelectItem>
+                <SelectItem value="intermedio">Intermedio</SelectItem>
+                <SelectItem value="avanzado">Avanzado</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         )}
 
         <div className="space-y-2">
-          <Label htmlFor="courseInterest">{contactType === 'empresa' ? '¿Qué necesita tu equipo?' : '¿Qué te interesa?'}</Label>
-          <Select onValueChange={(value) => setValue('courseInterest', value, { shouldDirty: true, shouldValidate: true })}>
-            <SelectTrigger id="courseInterest" aria-label="Interés principal" className="input-focus">
+          <Label htmlFor="courseInterest">
+            {contactType === "empresa"
+              ? "¿Qué necesita tu equipo?"
+              : "¿Qué te interesa?"}
+          </Label>
+          <Select
+            onValueChange={value =>
+              setValue("courseInterest", value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+          >
+            <SelectTrigger
+              id="courseInterest"
+              aria-label="Interés principal"
+              className="input-focus"
+            >
               <SelectValue placeholder="Seleccioná una opción" />
             </SelectTrigger>
             <SelectContent>
-              {contactType === 'individual' ? (
+              {contactType === "individual" ? (
                 <>
                   <SelectItem value="general">Inglés general</SelectItem>
                   <SelectItem value="ninos">Inglés para niños</SelectItem>
-                  <SelectItem value="cambridge">Preparación Cambridge</SelectItem>
-                  <SelectItem value="conversacion">Taller de conversación</SelectItem>
-                  <SelectItem value="profesorado">Ingreso a profesorado</SelectItem>
+                  <SelectItem value="cambridge">
+                    Preparación Cambridge
+                  </SelectItem>
+                  <SelectItem value="conversacion">
+                    Taller de conversación
+                  </SelectItem>
+                  <SelectItem value="profesorado">
+                    Ingreso a profesorado
+                  </SelectItem>
                 </>
               ) : (
                 <>
-                  <SelectItem value="diagnostico">Diagnóstico de nivel y necesidades</SelectItem>
-                  <SelectItem value="reuniones">Inglés para reuniones</SelectItem>
-                  <SelectItem value="atencion_cliente">Atención al cliente</SelectItem>
-                  <SelectItem value="presentaciones">Presentaciones y liderazgo</SelectItem>
-                  <SelectItem value="programa_medida">Programa a medida</SelectItem>
+                  <SelectItem value="diagnostico">
+                    Diagnóstico de nivel y necesidades
+                  </SelectItem>
+                  <SelectItem value="reuniones">
+                    Inglés para reuniones
+                  </SelectItem>
+                  <SelectItem value="atencion_cliente">
+                    Atención al cliente
+                  </SelectItem>
+                  <SelectItem value="presentaciones">
+                    Presentaciones y liderazgo
+                  </SelectItem>
+                  <SelectItem value="programa_medida">
+                    Programa a medida
+                  </SelectItem>
                 </>
               )}
             </SelectContent>
@@ -292,15 +422,34 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
       </div>
 
       <div className="space-y-2">
-            <Label htmlFor="message">Mensaje (opcional)</Label>
+        <Label htmlFor="message">Mensaje (opcional)</Label>
         <Textarea
           id="message"
           placeholder="Contanos más sobre lo que buscás..."
           rows={4}
-          {...register('message')}
+          {...register("message")}
           className="input-focus resize-none"
         />
       </div>
+
+      {submissionError && (
+        <div
+          className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between"
+          role="alert"
+        >
+          <span>{submissionError}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleSubmit(onSubmit)()}
+            disabled={submitMutation.isPending || !isDirty}
+            className="shrink-0 border-destructive/30 text-destructive hover:bg-destructive/10"
+          >
+            Reintentar
+          </Button>
+        </div>
+      )}
 
       <Button
         type="submit"
@@ -317,13 +466,16 @@ export function ContactForm({ contactType = 'individual', showCompanyField = fal
         ) : (
           <>
             <Send className="w-4 h-4 mr-2" />
-            {contactType === 'empresa' ? 'Quiero una primera orientación' : 'Solicitar asesoramiento'}
+            {contactType === "empresa"
+              ? "Quiero una primera orientación"
+              : "Solicitar asesoramiento"}
           </>
         )}
       </Button>
 
       <p className="text-xs text-center text-muted-foreground">
-        Usaremos tus datos únicamente para responder esta consulta y orientarte sobre nuestros cursos.
+        Usaremos tus datos únicamente para responder esta consulta y orientarte
+        sobre nuestros cursos.
       </p>
     </form>
   );

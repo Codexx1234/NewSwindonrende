@@ -16,7 +16,7 @@ const initialPath = Astro.url.pathname;
 <div class="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
   <a href="#main-content" class="skip-link">Saltar al contenido principal</a>
   <PublicHeaderIsland initialPath={initialPath} client:load />
-  <main id="main-content" class="min-h-[60vh]">
+  <main id="main-content" class="min-h-[60vh] pb-20 md:pb-0">
     <slot />
   </main>
   <PublicFooterIsland initialPath={initialPath} client:idle />
