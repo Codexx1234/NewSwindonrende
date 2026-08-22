@@ -3,7 +3,7 @@ import type { APIRoute } from "astro";
 const publicPaths = ["/", "/empresas"];
 
 export const GET: APIRoute = ({ site }) => {
-  const base = site ?? new URL("https://newswindon-web.onrender.com");
+  const base = site ?? new URL("https://newswindon.com");
   const urls = publicPaths
     .map((path) => {
       const loc = new URL(path, base).href;

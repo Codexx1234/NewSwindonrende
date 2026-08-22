@@ -16,23 +16,35 @@ const longitude = Number(settings.site_longitude);
 const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
 const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
 const showChatbot = settings.feature_chatbot !== "false";
+const heroImage = "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=82";
 
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "LanguageSchool",
-  name: "NewSwindon English Academy",
-  url: "https://newswindon.com",
-  description,
-  email,
-  telephone: phone,
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Carapachay",
-    addressRegion: "Buenos Aires",
-    addressCountry: "AR",
+const structuredData = [
+  {
+    "@type": "LanguageSchool",
+    "@id": "https://newswindon.com/#organization",
+    name: "NewSwindon English Academy",
+    url: "https://newswindon.com/",
+    description,
+    email,
+    telephone: phone,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: address,
+      addressLocality: "Carapachay",
+      addressRegion: "Buenos Aires",
+      addressCountry: "AR",
+    },
+    areaServed: "Carapachay, Buenos Aires, Argentina",
   },
-  areaServed: "Carapachay, Buenos Aires, Argentina",
-};
+  {
+    "@type": "WebSite",
+    "@id": "https://newswindon.com/#website",
+    name: "NewSwindon English Academy",
+    url: "https://newswindon.com/",
+    inLanguage: "es-AR",
+    publisher: { "@id": "https://newswindon.com/#organization" },
+  },
+];
 
 const courses = [
   ["01", "Inglés para niños", "Inglés para niños y adolescentes con clases cercanas, dinámicas y grupos reducidos."],
@@ -51,7 +63,7 @@ const benefits = [
 ];
 ---
 
-<PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData}>
+<PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData} preloadImage={heroImage}>
   <PublicShell showChatbot={showChatbot}>
     <section id="inicio" class="organic-home-hero relative overflow-hidden text-white">
       <div class="organic-hero-orb organic-hero-orb-cyan" aria-hidden="true"></div>
@@ -73,7 +85,7 @@ const benefits = [
         </div>
         <div class="relative reveal-on-load reveal-from-right">
           <div class="organic-image-frame organic-image-frame-hero">
-            <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=82" alt="Estudiantes colaborando en una clase de inglés" width="1400" height="900" loading="eager" fetchpriority="high" decoding="async" />
+            <img src={heroImage} alt="Estudiantes colaborando en una clase de inglés" width="1400" height="900" sizes="(min-width: 1024px) 50vw, 100vw" loading="eager" fetchpriority="high" decoding="async" />
           </div>
           <div class="organic-floating-note organic-floating-note-yellow">
             <span class="text-xs font-black uppercase tracking-[0.16em] text-[#0f3460]">Nuestra experiencia</span>
@@ -119,7 +131,7 @@ const benefits = [
       <div class="container grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div class="relative">
           <div class="organic-image-frame organic-image-frame-story rotate-[-2deg]">
-            <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=82" alt="Clase de inglés con trabajo colaborativo" width="1200" height="800" loading="lazy" decoding="async" />
+            <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=82" alt="Clase de inglés con trabajo colaborativo" width="1200" height="800" sizes="(min-width: 1024px) 45vw, 100vw" loading="lazy" decoding="async" />
           </div>
           <div class="organic-sticker organic-sticker-purple">Aprender compartiendo</div>
         </div>
@@ -183,7 +195,7 @@ const benefits = [
             <a href="/empresas" class="organic-button organic-button-light mt-7">Ver programa corporativo <span aria-hidden="true">→</span></a>
           </div>
           <div class="organic-image-frame organic-image-frame-small">
-            <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=82" alt="Equipo profesional en una capacitación" width="1200" height="800" loading="lazy" decoding="async" />
+            <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1200&q=82" alt="Equipo profesional en una capacitación" width="1200" height="800" sizes="(min-width: 1024px) 42vw, 100vw" loading="lazy" decoding="async" />
           </div>
         </div>
       </div>

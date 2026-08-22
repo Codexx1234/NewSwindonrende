@@ -1,6 +1,7 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
 import PublicShell from "../components/PublicShell.astro";
+import Breadcrumb from "../components/Breadcrumb.astro";
 import { PublicContactIsland } from "../../client/src/components/AstroPublicApp";
 import { getAllSettings } from "../../server/db";
 
@@ -16,21 +17,22 @@ const longitude = Number(settings.site_longitude);
 const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
 const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
 const showChatbot = settings.feature_chatbot !== "false";
+const heroImage = "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=82";
 
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: "NewSwindon English Academy - Inglés para Empresas",
-  url: "https://newswindon.com/empresas",
-  description,
-  email,
-  telephone: phone,
-  areaServed: "Buenos Aires, Argentina",
-  parentOrganization: {
-    "@type": "LanguageSchool",
-    name: "NewSwindon English Academy",
+const structuredData = [
+  {
+    "@type": "ProfessionalService",
+    "@id": "https://newswindon.com/empresas/#service",
+    name: "NewSwindon English Academy - Inglés para Empresas",
+    url: "https://newswindon.com/empresas",
+    description,
+    email,
+    telephone: phone,
+    areaServed: "Buenos Aires, Argentina",
+    provider: { "@id": "https://newswindon.com/#organization" },
+    parentOrganization: { "@id": "https://newswindon.com/#organization" },
   },
-};
+];
 
 const outcomes = [
   ["01", "Comunicación cotidiana", "Inglés para responder mails, mensajes y conversaciones del día a día con claridad."],
@@ -47,11 +49,13 @@ const process = [
 ];
 ---
 
-<PublicLayout title={title} description={description} canonicalPath="/empresas" structuredData={structuredData}>
+<PublicLayout title={title} description={description} canonicalPath="/empresas" structuredData={structuredData} preloadImage={heroImage}>
   <PublicShell showChatbot={showChatbot}>
     <section class="organic-company-hero relative overflow-hidden text-white">
       <div class="organic-company-grid" aria-hidden="true"></div>
-      <div class="container relative z-10 grid gap-12 py-16 md:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-28">
+      <div class="container relative z-10">
+        <Breadcrumb items={[{ name: "Inicio", href: "/" }, { name: "Empresas" }]} />
+        <div class="grid gap-12 py-10 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-8">
         <div class="max-w-3xl reveal-on-load">
           <p class="organic-eyebrow organic-eyebrow-dark">NewSwindon para empresas</p>
           <h1 class="mt-6 text-5xl font-black leading-[0.98] tracking-[-0.06em] md:text-7xl">Equipos que se comunican mejor, trabajan mejor.</h1>
@@ -64,9 +68,10 @@ const process = [
         </div>
         <div class="relative reveal-on-load reveal-from-right">
           <div class="organic-company-image">
-            <img src="https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=82" alt="Equipo profesional trabajando en una reunión" width="1400" height="933" loading="eager" fetchpriority="high" decoding="async" />
+            <img src={heroImage} alt="Equipo profesional trabajando en una reunión" width="1400" height="933" sizes="(min-width: 1024px) 45vw, 100vw" loading="eager" fetchpriority="high" decoding="async" />
           </div>
           <div class="organic-glass-note"><strong>Inglés para resolver</strong><span>lo que el trabajo real necesita.</span></div>
+        </div>
         </div>
       </div>
       <div class="organic-wave-bottom organic-wave-bottom-purple" aria-hidden="true"></div>
@@ -95,7 +100,7 @@ const process = [
       <div class="container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
         <div class="relative order-2 lg:order-1">
           <div class="organic-image-frame organic-image-frame-company rotate-[2deg]">
-            <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=82" alt="Equipo colaborando durante una capacitación" width="1200" height="800" loading="lazy" decoding="async" />
+            <img src="https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=82" alt="Equipo colaborando durante una capacitación" width="1200" height="800" sizes="(min-width: 1024px) 45vw, 100vw" loading="lazy" decoding="async" />
           </div>
           <div class="organic-sticker organic-sticker-cyan">Práctica que se traslada al trabajo</div>
         </div>
