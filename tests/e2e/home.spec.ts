@@ -200,6 +200,40 @@ test.describe("NewSwindon - Home Page", () => {
     ).toHaveAttribute("href", "/empresas#contacto-empresas");
   });
 
+  test("should center the chatbot close icon inside its control", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/", { waitUntil: "commit" });
+
+    const launcher = page.getByTestId("chatbot-launcher");
+    await expect(launcher).toBeVisible();
+    await page.waitForTimeout(500);
+    await launcher.click();
+
+    const closeButton = page.getByTestId("chatbot-header-close");
+    const closeIcon = closeButton.locator("svg");
+    await expect(closeButton).toBeVisible();
+    await expect(closeIcon).toBeVisible();
+    await page.waitForTimeout(350);
+
+    const buttonBox = await closeButton.boundingBox();
+    const iconBox = await closeIcon.boundingBox();
+    expect(buttonBox).not.toBeNull();
+    expect(iconBox).not.toBeNull();
+
+    const buttonCenterX = buttonBox!.x + buttonBox!.width / 2;
+    const buttonCenterY = buttonBox!.y + buttonBox!.height / 2;
+    const iconCenterX = iconBox!.x + iconBox!.width / 2;
+    const iconCenterY = iconBox!.y + iconBox!.height / 2;
+
+    expect(Math.abs(buttonCenterX - iconCenterX)).toBeLessThanOrEqual(1);
+    expect(Math.abs(buttonCenterY - iconCenterY)).toBeLessThanOrEqual(1);
+
+    await closeButton.click();
+    await expect(closeButton).toBeHidden();
+  });
+
   test("should keep floating circles and hide the mobile bar on desktop", async ({
     page,
   }) => {

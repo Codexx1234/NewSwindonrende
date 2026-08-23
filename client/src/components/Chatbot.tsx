@@ -131,8 +131,9 @@ export function Chatbot() {
         <div className="gradient-primary relative border-b border-white/10 px-5 py-4 text-white">
           <button
             onClick={() => setIsOpen(false)}
-            className="absolute right-4 top-4 min-h-11 min-w-11 rounded-full border border-white/12 bg-white/10 p-2 text-white/82 transition-colors hover:bg-white/16 hover:text-white"
+            className="absolute right-4 top-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/12 bg-white/10 p-2 text-white/82 leading-none transition-colors hover:bg-white/16 hover:text-white"
             aria-label="Cerrar chat"
+            data-testid="chatbot-header-close"
           >
             <X className="h-4 w-4" />
           </button>
