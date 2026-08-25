@@ -19,7 +19,6 @@ export function MobileContactBar() {
       <div className="mx-auto flex max-w-lg items-center gap-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
         <a
           href={contactHref}
-          aria-label="Abrir formulario de contacto"
           className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-3 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-[var(--primary-light)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--primary)]/25"
         >
           <Phone className="h-4 w-4" aria-hidden="true" />
