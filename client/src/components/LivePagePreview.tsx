@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Monitor, RefreshCw, Smartphone } from "lucide-react";
+import { Monitor, RefreshCw, Smartphone, Tablet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type {
   PageComponentProperties,
@@ -23,7 +23,7 @@ interface LivePagePreviewProps {
   onSelect?: (componentId: string) => void;
 }
 
-type PreviewDevice = "desktop" | "mobile";
+type PreviewDevice = "desktop" | "tablet" | "mobile";
 
 export default function LivePagePreview({
   pageSlug,
@@ -110,26 +110,46 @@ export default function LivePagePreview({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border bg-slate-50 p-1">
+          <div
+            className="flex rounded-lg border bg-slate-50 p-1"
+            role="group"
+            aria-label="Tamaño de vista previa"
+          >
             <Button
               type="button"
               size="sm"
               variant={device === "desktop" ? "default" : "ghost"}
-              className="h-8 px-2.5"
+              className="h-8 gap-1.5 px-2.5"
               aria-label="Vista de escritorio"
+              aria-pressed={device === "desktop"}
               onClick={() => setDevice("desktop")}
             >
               <Monitor className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Desktop</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={device === "tablet" ? "default" : "ghost"}
+              className="h-8 gap-1.5 px-2.5"
+              aria-label="Vista de tablet"
+              aria-pressed={device === "tablet"}
+              onClick={() => setDevice("tablet")}
+            >
+              <Tablet className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Tablet</span>
             </Button>
             <Button
               type="button"
               size="sm"
               variant={device === "mobile" ? "default" : "ghost"}
-              className="h-8 px-2.5"
+              className="h-8 gap-1.5 px-2.5"
               aria-label="Vista de celular"
+              aria-pressed={device === "mobile"}
               onClick={() => setDevice("mobile")}
             >
               <Smartphone className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Celular</span>
             </Button>
           </div>
           <Button
@@ -155,7 +175,7 @@ export default function LivePagePreview({
           </div>
         )}
         <div
-          className={`mx-auto overflow-hidden rounded-xl bg-white shadow-[0_18px_60px_rgba(15,52,96,0.18)] transition-[width] duration-200 ${device === "mobile" ? "w-[390px] max-w-full" : "w-full"}`}
+          className={`mx-auto overflow-hidden rounded-xl bg-white shadow-[0_18px_60px_rgba(15,52,96,0.18)] transition-[width] duration-200 ${device === "mobile" ? "w-[390px] max-w-full" : device === "tablet" ? "w-[768px] max-w-full" : "w-full"}`}
         >
           <iframe
             ref={iframeRef}

@@ -2,7 +2,10 @@ import type { ImgHTMLAttributes } from "react";
 
 const DEFAULT_WIDTHS = [480, 640, 768, 960, 1200, 1400] as const;
 
-type ResponsiveImageProps = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet" | "sizes"> & {
+type ResponsiveImageProps = Omit<
+  ImgHTMLAttributes<HTMLImageElement>,
+  "src" | "srcSet" | "sizes"
+> & {
   src: string;
   widths?: readonly number[];
   sizes?: string;
@@ -23,11 +26,23 @@ export function ResponsiveImage({
   widths = DEFAULT_WIDTHS,
   sizes = "100vw",
   alt,
+  loading = "lazy",
+  decoding = "async",
   ...props
 }: ResponsiveImageProps) {
   const srcSet = widths
-    .map((width) => `${withWidth(src, width)} ${width}w`)
+    .map(width => `${withWidth(src, width)} ${width}w`)
     .join(", ");
 
-  return <img src={src} srcSet={srcSet} sizes={sizes} alt={alt} {...props} />;
+  return (
+    <img
+      src={src}
+      srcSet={srcSet}
+      sizes={sizes}
+      alt={alt}
+      loading={loading}
+      decoding={decoding}
+      {...props}
+    />
+  );
 }

@@ -54,3 +54,22 @@ Además del alcance del Live Editor ya descrito, se implementaron mejoras locale
 | Caché HTTP                        | Las páginas públicas Astro usan una caché corta; la preview `editor_preview=1` fuerza `Cache-Control: no-store` para no reutilizar borradores antiguos. | Pruebas unitarias de reconocimiento de preview y smoke HTTP local.  |
 
 Continúan deliberadamente fuera de la implementación automática la 2FA/passkeys, la whitelist de IP, la rotación y restauración de backups del proveedor PostgreSQL, la configuración SPF/DKIM/DMARC, las alertas operativas y los rollouts A/B. Esos puntos necesitan una decisión de método, credenciales reales, políticas de recuperación/retención o configuración del proveedor; activarlos dentro del código sin esa información podría bloquear el único acceso administrativo o producir una falsa sensación de recuperación.
+
+## Actualización de implementación — 2026-08-25
+
+Se aplicó una nueva tanda de mejoras de frontend y calidad sin incorporar dependencias externas:
+
+| Mejora                 | Implementación                                                                                                                                                                                 | Estado                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Chatbot accesible      | El launcher y el cierre tienen estados ARIA, foco restaurable, cierre con Escape, preguntas frecuentes persistentes, controles con área táctil mínima y respuesta segura ante payloads vacíos. | Implementado y cubierto por E2E focalizado.                                |
+| Chatbot y animación    | El botón `X` queda centrado de forma explícita; el panel anima solo opacidad y transformación, con compatibilidad para `prefers-reduced-motion`.                                               | Implementado.                                                              |
+| Formulario de contacto | Se conserva la API y se añade foco automático al primer campo inválido, estados de carga/éxito/error, `aria-busy`, `noValidate` con validación propia y prevención de doble envío.             | Implementado.                                                              |
+| Navegación y CTAs      | La navegación expone `aria-current`, la barra móvil conserva áreas seguras y los controles flotantes mantienen separación responsive.                                                          | Implementado.                                                              |
+| Imágenes               | `ResponsiveImage` asigna carga diferida y decodificación asíncrona por defecto; las imágenes hero SSR continúan con `loading="eager"` y `fetchpriority="high"`.                                | Implementado.                                                              |
+| Live Editor            | Se agregan presets desktop/tablet/celular, grupo accesible de viewport, validaciones previas a publicar y confirmación con resumen de componentes activos y ocultos.                           | Implementado.                                                              |
+| Rendimiento            | Los umbrales existentes de Lighthouse pasan de advertencia a error para hacer efectivos los presupuestos de rendimiento, accesibilidad, SEO, buenas prácticas y tamaño de recursos.            | Implementado en CI.                                                        |
+| Pruebas                | El E2E del chatbot valida geometría, apertura, cierre, foco, Escape y preguntas frecuentes; la suite estática mantiene typecheck, lint y formato.                                              | Implementado; el E2E local requiere PostgreSQL, mientras CI lo provisiona. |
+
+No se activaron 2FA/passkeys, allowlist de IP, backups/PITR, rotación de claves, DNS de correo, alertas escaladas, A/B testing, importación masiva ni dashboards custom. Todos requieren una decisión operativa, proveedor, política de recuperación o alcance de producto.
+
+Las landings siguen siendo Astro SSR, el editor continúa limitado a componentes allowlisted y no se reintrodujeron blog/editorial ni reservas.

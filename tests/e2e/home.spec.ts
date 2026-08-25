@@ -210,6 +210,10 @@ test.describe("NewSwindon - Home Page", () => {
     await expect(launcher).toBeVisible();
     await page.waitForTimeout(500);
     await launcher.click();
+    await expect(launcher).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      page.getByRole("button", { name: "¿Qué cursos ofrecen?" })
+    ).toBeVisible();
 
     const closeButton = page.getByTestId("chatbot-header-close");
     const closeIcon = closeButton.locator("svg");
@@ -232,6 +236,14 @@ test.describe("NewSwindon - Home Page", () => {
 
     await closeButton.click();
     await expect(closeButton).toBeHidden();
+    await expect(launcher).toHaveAttribute("aria-expanded", "false");
+    await expect(launcher).toBeFocused();
+
+    await launcher.click();
+    await expect(closeButton).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(closeButton).toBeHidden();
+    await expect(launcher).toBeFocused();
   });
 
   test("should keep floating circles and hide the mobile bar on desktop", async ({

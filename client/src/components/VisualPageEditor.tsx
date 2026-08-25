@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ExternalLink,
@@ -109,6 +110,62 @@ function textTag(value: unknown): "p" | "h1" | "h2" | "h3" | "span" {
   return value === "h1" || value === "h2" || value === "h3" || value === "span"
     ? value
     : "p";
+}
+
+type PublishCheck = {
+  severity: "error" | "info";
+  message: string;
+};
+
+function getPublishChecks(rows: EditorRow[]): PublishCheck[] {
+  const activeRows = rows.filter(row => !row.isDeleted);
+  const checks: PublishCheck[] = [];
+
+  if (activeRows.length === 0) {
+    return [
+      {
+        severity: "error",
+        message: "La landing no tiene componentes activos.",
+      },
+    ];
+  }
+
+  for (const row of activeRows) {
+    const properties = asProperties(row.properties);
+    const type = asComponentType(row.componentType);
+
+    if (type === "text" && !asText(properties.text).trim()) {
+      checks.push({
+        severity: "error",
+        message: `${row.label}: el contenido de texto está vacío.`,
+      });
+    }
+
+    if (type === "image" && row.isVisible) {
+      if (!asText(properties.imageUrl).trim()) {
+        checks.push({
+          severity: "error",
+          message: `${row.label}: falta la URL de la imagen.`,
+        });
+      }
+      if (!asText(properties.imageAlt).trim()) {
+        checks.push({
+          severity: "error",
+          message: `${row.label}: falta el texto alternativo.`,
+        });
+      }
+    }
+  }
+
+  const hiddenCount = activeRows.filter(row => !row.isVisible).length;
+  if (hiddenCount > 0) {
+    checks.push({
+      severity: "info",
+      message: `${hiddenCount} componente${hiddenCount === 1 ? " está" : "s están"} oculto${hiddenCount === 1 ? "" : "s"} en la landing publicada.`,
+    });
+  }
+
+  return checks;
 }
 
 function PropertyEditor({
@@ -410,7 +467,7 @@ export default function VisualPageEditor({
   const [pendingPage, setPendingPage] = useState<PageSlug | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<EditorRow | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<HistoryRow | null>(null);
-
+  const [publishDialogOpen, setPublishDialogOpen] = useState(false);
   const utils = trpc.useUtils();
   const contentQuery = trpc.pages.getContent.useQuery({ pageSlug });
   const rows = (contentQuery.data ?? []) as unknown as EditorRow[];
@@ -454,6 +511,17 @@ export default function VisualPageEditor({
     () => [...rows].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
     [rows]
   );
+  const publishChecks = useMemo(
+    () => getPublishChecks(visibleRows),
+    [visibleRows]
+  );
+  const publishBlocked = publishChecks.some(
+    check => check.severity === "error"
+  );
+  const activeComponentCount = visibleRows.filter(row => !row.isDeleted).length;
+  const hiddenComponentCount = visibleRows.filter(
+    row => !row.isDeleted && !row.isVisible
+  ).length;
   const updateMutation = trpc.pages.updateComponentProperties.useMutation({
     onSuccess: () => {
       setDirty(false);
@@ -602,6 +670,37 @@ export default function VisualPageEditor({
             los cambios mientras escribís. El resultado se guarda como borrador
             hasta que lo confirmes con “Publicar página”.
           </p>
+          <div
+            className={`mt-4 rounded-xl border px-3 py-2 text-sm ${publishBlocked ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}
+            role="status"
+            aria-live="polite"
+          >
+            <p className="flex items-center gap-2 font-semibold">
+              {publishBlocked && (
+                <AlertTriangle
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              {publishBlocked
+                ? "Hay elementos que revisar antes de publicar"
+                : "La landing está lista para revisar"}
+            </p>
+            {publishChecks.length > 0 && (
+              <ul className="mt-1 list-inside list-disc text-xs">
+                {publishChecks.slice(0, 3).map(check => (
+                  <li key={check.message}>{check.message}</li>
+                ))}
+                {publishChecks.length > 3 && (
+                  <li>
+                    Hay {publishChecks.length - 3} aviso
+                    {publishChecks.length - 3 === 1 ? "" : "s"} adicional
+                    {publishChecks.length - 3 === 1 ? "" : "es"}.
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -617,8 +716,13 @@ export default function VisualPageEditor({
             <ExternalLink className="mr-2 h-4 w-4" /> Ver publicada
           </Button>
           <Button
-            disabled={dirty || publishMutation.isPending || rows.length === 0}
-            onClick={() => publishMutation.mutate({ pageSlug })}
+            disabled={
+              dirty ||
+              publishBlocked ||
+              publishMutation.isPending ||
+              rows.length === 0
+            }
+            onClick={() => setPublishDialogOpen(true)}
           >
             <Save className="mr-2 h-4 w-4" />
             {publishMutation.isPending ? "Publicando…" : "Publicar página"}
@@ -920,6 +1024,18 @@ export default function VisualPageEditor({
         </CardContent>
       </Card>
 
+      <ConfirmActionDialog
+        open={publishDialogOpen}
+        onOpenChange={setPublishDialogOpen}
+        title={`Publicar página de ${PAGE_LABELS[pageSlug]}`}
+        description={`Se publicarán ${activeComponentCount} componente${activeComponentCount === 1 ? "" : "s"} del borrador${hiddenComponentCount > 0 ? `, con ${hiddenComponentCount} oculto${hiddenComponentCount === 1 ? "" : "s"}` : ""}. Esta acción reemplazará la versión pública actual.`}
+        confirmLabel="Publicar página"
+        isPending={publishMutation.isPending}
+        onConfirm={() => {
+          publishMutation.mutate({ pageSlug });
+          setPublishDialogOpen(false);
+        }}
+      />
       <ConfirmActionDialog
         open={pendingSelection !== null}
         onOpenChange={open => {

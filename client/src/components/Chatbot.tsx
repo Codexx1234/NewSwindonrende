@@ -35,6 +35,8 @@ export function Chatbot() {
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const launcherRef = useRef<HTMLButtonElement>(null);
+  const wasOpenRef = useRef(false);
 
   const chatMutation = trpc.chatbot.ask.useMutation();
 
@@ -46,13 +48,31 @@ export function Chatbot() {
   }, [messages]);
 
   useEffect(() => {
-    if (isOpen && inputRef.current) {
-      inputRef.current.focus();
+    if (isOpen) {
+      wasOpenRef.current = true;
+      inputRef.current?.focus();
+      return;
+    }
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      launcherRef.current?.focus();
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isOpen]);
+
   const handleSend = async (messageText?: string) => {
-    const text = messageText || input.trim();
+    const text = messageText?.trim() || input.trim();
     if (!text || isTyping) return;
 
     const userMessage: Message = {
@@ -69,11 +89,11 @@ export function Chatbot() {
     try {
       const response = await chatMutation.mutateAsync({ message: text });
 
+      const responseText =
+        typeof response.response === "string" ? response.response.trim() : "";
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
-        content:
-          String(response.response) ||
-          "Lo siento, no pude procesar tu consulta.",
+        content: responseText || "Lo siento, no pude procesar tu consulta.",
         role: "assistant",
         timestamp: new Date(),
       };
@@ -104,6 +124,8 @@ export function Chatbot() {
   return (
     <>
       <button
+        ref={launcherRef}
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
           "fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-4 right-auto z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300 md:bottom-20 md:left-auto md:right-6",
@@ -111,6 +133,8 @@ export function Chatbot() {
           isOpen && "rotate-90"
         )}
         aria-label={isOpen ? "Cerrar chat" : "Abrir chat"}
+        aria-expanded={isOpen}
+        aria-controls="chatbot-panel"
         data-testid="chatbot-launcher"
       >
         {isOpen ? (
@@ -121,15 +145,19 @@ export function Chatbot() {
       </button>
 
       <div
+        id="chatbot-panel"
         role="dialog"
         aria-modal="true"
         aria-labelledby="chatbot-title"
+        aria-describedby="chatbot-description"
+        aria-busy={isTyping}
         aria-hidden={!isOpen}
         className={cn("chatbot-container", isOpen ? "open" : "closed")}
         style={{ zIndex: 90 }}
       >
         <div className="gradient-primary relative border-b border-white/10 px-5 py-4 text-white">
           <button
+            type="button"
             onClick={() => setIsOpen(false)}
             className="absolute right-4 top-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-white/12 bg-white/10 p-2 text-white/82 leading-none transition-colors hover:bg-white/16 hover:text-white"
             aria-label="Cerrar chat"
@@ -156,7 +184,10 @@ export function Chatbot() {
                 </span>
               </div>
 
-              <p className="mb-0 mt-1 text-sm leading-5 text-white/88">
+              <p
+                id="chatbot-description"
+                className="mb-0 mt-1 text-sm leading-5 text-white/88"
+              >
                 Responde rápido sobre cursos, edades, exámenes y opciones para
                 empresas.
               </p>
@@ -164,7 +195,12 @@ export function Chatbot() {
           </div>
         </div>
 
-        <ScrollArea className="min-h-0 flex-1 overscroll-contain bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4">
+        <ScrollArea
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          className="min-h-0 flex-1 overscroll-contain bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4"
+        >
           <div className="space-y-4 pb-1">
             {messages.map(message => (
               <div
@@ -200,7 +236,11 @@ export function Chatbot() {
             ))}
 
             {isTyping && (
-              <div className="flex justify-start gap-2">
+              <div
+                className="flex justify-start gap-2"
+                role="status"
+                aria-label="El asistente está escribiendo"
+              >
                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(23,50,77,0.08)] bg-white shadow-sm">
                   <Bot className="h-4 w-4 text-primary" />
                 </div>
@@ -228,25 +268,29 @@ export function Chatbot() {
           </div>
         </ScrollArea>
 
-        {messages.length <= 2 && (
-          <div className="shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-3 backdrop-blur-sm">
-            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
-              Preguntas frecuentes
-            </p>
+        <div
+          className="shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-3 backdrop-blur-sm"
+          role="group"
+          aria-label="Preguntas frecuentes"
+        >
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+            Preguntas frecuentes
+          </p>
 
-            <div className="flex flex-wrap gap-2">
-              {QUICK_QUESTIONS.map(question => (
-                <button
-                  key={question}
-                  onClick={() => handleSend(question)}
-                  className="min-h-11 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)]"
-                >
-                  {question}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            {QUICK_QUESTIONS.map(question => (
+              <button
+                key={question}
+                type="button"
+                disabled={isTyping}
+                onClick={() => handleSend(question)}
+                className="min-h-11 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)]"
+              >
+                {question}
+              </button>
+            ))}
           </div>
-        )}
+        </div>
 
         <div className="shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/90 p-4 backdrop-blur-sm">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
@@ -266,6 +310,7 @@ export function Chatbot() {
             />
 
             <Button
+              type="button"
               onClick={() => handleSend()}
               disabled={!input.trim() || isTyping}
               size="icon"

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type SubmitErrorHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Send, CheckCircle, Loader2 } from "lucide-react";
@@ -98,6 +98,13 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
     });
   };
 
+  const onInvalid: SubmitErrorHandler<ContactFormData> = formErrors => {
+    const firstField = Object.keys(formErrors)[0];
+    if (firstField) {
+      document.getElementById(firstField)?.focus();
+    }
+  };
+
   const whatsappUrl = buildWhatsAppUrl(
     displayPhone,
     contactType === "empresa" ? "/empresas" : "/"
@@ -151,8 +158,10 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
   return (
     <form
       ref={ref}
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, onInvalid)}
+      noValidate
       aria-labelledby="contact-form-title"
+      aria-describedby={submissionError ? "contact-form-error" : undefined}
       aria-busy={submitMutation.isPending}
       className={cn(
         "min-w-0 w-full bg-card rounded-2xl border shadow-lg p-6 md:p-8 space-y-6 fade-in-up",
@@ -186,6 +195,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
             id="fullName"
             placeholder="Tu nombre"
             aria-invalid={errors.fullName ? "true" : "false"}
+            aria-required="true"
             aria-describedby={errors.fullName ? "fullName-error" : undefined}
             autoComplete="name"
             {...register("fullName")}
@@ -212,6 +222,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
             type="email"
             placeholder="tu@email.com"
             aria-invalid={errors.email ? "true" : "false"}
+            aria-required="true"
             aria-describedby={errors.email ? "email-error" : undefined}
             autoComplete="email"
             {...register("email")}
@@ -249,6 +260,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
               id="companyName"
               placeholder="Tu empresa"
               aria-invalid={errors.companyName ? "true" : "false"}
+              aria-required="true"
               aria-describedby={
                 errors.companyName ? "companyName-error" : undefined
               }
@@ -434,8 +446,10 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
 
       {submissionError && (
         <div
+          id="contact-form-error"
           className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/5 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between"
           role="alert"
+          aria-live="assertive"
         >
           <span>{submissionError}</span>
           <Button
@@ -473,7 +487,10 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
         )}
       </Button>
 
-      <p className="text-xs text-center text-muted-foreground">
+      <p
+        className="text-center text-xs text-muted-foreground"
+        aria-live="polite"
+      >
         Usaremos tus datos únicamente para responder esta consulta y orientarte
         sobre nuestros cursos.
       </p>
