@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowDown,
@@ -8,9 +8,12 @@ import {
   Info,
   Layers3,
   Loader2,
+  Eye,
+  EyeOff,
   Plus,
   RotateCcw,
   Save,
+  Search,
   Trash2,
   WandSparkles,
 } from "lucide-react";
@@ -106,10 +109,26 @@ function asBoolean(value: unknown, fallback = false) {
   return typeof value === "boolean" ? value : fallback;
 }
 
+function asHexColor(value: unknown, fallback: string) {
+  const color = asText(value).trim();
+  return /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
+}
+
 function textTag(value: unknown): "p" | "h1" | "h2" | "h3" | "span" {
   return value === "h1" || value === "h2" || value === "h3" || value === "span"
     ? value
     : "p";
+}
+
+function textWeight(
+  value: unknown
+): "normal" | "medium" | "semibold" | "bold" | "black" {
+  return value === "medium" ||
+    value === "semibold" ||
+    value === "bold" ||
+    value === "black"
+    ? value
+    : "normal";
 }
 
 type PublishCheck = {
@@ -193,9 +212,12 @@ function PropertyEditor({
             rows={6}
             maxLength={4000}
           />
-          <p className="text-xs text-slate-500">
-            Texto plano seguro. No se interpreta HTML ni código.
-          </p>
+          <div className="flex items-start justify-between gap-3 text-xs text-slate-500">
+            <p>Texto plano seguro. No se interpreta HTML ni código.</p>
+            <span className="shrink-0 tabular-nums">
+              {asText(properties.text).length}/4000
+            </span>
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
@@ -239,6 +261,45 @@ function PropertyEditor({
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
+            <Label htmlFor="editor-font-weight">Peso</Label>
+            <Select
+              value={textWeight(properties.fontWeight)}
+              onValueChange={value => set("fontWeight", value)}
+            >
+              <SelectTrigger id="editor-font-weight">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="normal">Normal</SelectItem>
+                <SelectItem value="medium">Medio</SelectItem>
+                <SelectItem value="semibold">Seminegrita</SelectItem>
+                <SelectItem value="bold">Negrita</SelectItem>
+                <SelectItem value="black">Extra negrita</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="editor-line-height">Interlineado</Label>
+            <Input
+              id="editor-line-height"
+              type="number"
+              min={1}
+              max={2.4}
+              step={0.1}
+              value={asNumber(properties.lineHeight) || ""}
+              onChange={event =>
+                set(
+                  "lineHeight",
+                  event.target.value === ""
+                    ? undefined
+                    : Number(event.target.value)
+                )
+              }
+            />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
             <Label htmlFor="editor-font-size">Tamaño (px)</Label>
             <Input
               id="editor-font-size"
@@ -257,14 +318,26 @@ function PropertyEditor({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="editor-color">Color hexadecimal</Label>
-            <Input
-              id="editor-color"
-              inputMode="text"
-              placeholder="#102a5c"
-              value={asText(properties.color)}
-              onChange={event => set("color", event.target.value)}
-            />
+            <Label htmlFor="editor-color">Color del texto</Label>
+            <div className="flex gap-2">
+              <Input
+                id="editor-color"
+                inputMode="text"
+                placeholder="#102a5c"
+                value={asText(properties.color)}
+                onChange={event => set("color", event.target.value)}
+              />
+              <Input
+                type="color"
+                aria-label="Selector de color del texto"
+                value={asHexColor(properties.color, "#102a5c")}
+                onChange={event => set("color", event.target.value)}
+                className="h-10 w-12 shrink-0 cursor-pointer p-1"
+              />
+            </div>
+            <p className="text-xs text-slate-500">
+              Hexadecimal, RGB o HSL seguros.
+            </p>
           </div>
         </div>
       </div>
@@ -326,6 +399,44 @@ function PropertyEditor({
             />
           </div>
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="editor-image-height">Alto (px)</Label>
+            <Input
+              id="editor-image-height"
+              type="number"
+              min={0}
+              max={2000}
+              value={asNumber(properties.height) || ""}
+              onChange={event =>
+                set(
+                  "height",
+                  event.target.value === ""
+                    ? undefined
+                    : Number(event.target.value)
+                )
+              }
+            />
+            <p className="text-xs text-slate-500">
+              Dejá vacío para conservar la proporción.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="editor-image-loading">Carga</Label>
+            <Select
+              value={properties.loading === "eager" ? "eager" : "lazy"}
+              onValueChange={value => set("loading", value)}
+            >
+              <SelectTrigger id="editor-image-loading">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="lazy">Diferida</SelectItem>
+                <SelectItem value="eager">Prioritaria</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
       </div>
     );
   }
@@ -334,7 +445,12 @@ function PropertyEditor({
     return (
       <div className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="editor-button-label">Texto del botón</Label>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="editor-button-label">Texto del botón</Label>
+            <span className="text-xs tabular-nums text-slate-500">
+              {asText(properties.label).length}/120
+            </span>
+          </div>
           <Input
             id="editor-button-label"
             value={asText(properties.label)}
@@ -386,12 +502,24 @@ function PropertyEditor({
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="editor-section-color">Color de fondo</Label>
-        <Input
-          id="editor-section-color"
-          placeholder="#fffaf4"
-          value={asText(properties.backgroundColor)}
-          onChange={event => set("backgroundColor", event.target.value)}
-        />
+        <div className="flex gap-2">
+          <Input
+            id="editor-section-color"
+            placeholder="#fffaf4"
+            value={asText(properties.backgroundColor)}
+            onChange={event => set("backgroundColor", event.target.value)}
+          />
+          <Input
+            type="color"
+            aria-label="Selector de color de fondo"
+            value={asHexColor(properties.backgroundColor, "#fffaf4")}
+            onChange={event => set("backgroundColor", event.target.value)}
+            className="h-10 w-12 shrink-0 cursor-pointer p-1"
+          />
+        </div>
+        <p className="text-xs text-slate-500">
+          Usá un color con contraste suficiente para el contenido.
+        </p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2">
@@ -468,6 +596,9 @@ export default function VisualPageEditor({
   const [deleteTarget, setDeleteTarget] = useState<EditorRow | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<HistoryRow | null>(null);
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
+  const [componentQuery, setComponentQuery] = useState("");
+  const [sectionFilter, setSectionFilter] = useState("all");
+  const [showHidden, setShowHidden] = useState(true);
   const utils = trpc.useUtils();
   const contentQuery = trpc.pages.getContent.useQuery({ pageSlug });
   const rows = (contentQuery.data ?? []) as unknown as EditorRow[];
@@ -508,9 +639,30 @@ export default function VisualPageEditor({
   }, [dirty]);
 
   const visibleRows = useMemo(
-    () => [...rows].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
+    () =>
+      [...rows]
+        .filter(row => !row.isDeleted)
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id),
     [rows]
   );
+  const sectionOptions = useMemo(
+    () => Array.from(new Set(visibleRows.map(row => row.section))).sort(),
+    [visibleRows]
+  );
+  const filteredRows = useMemo(() => {
+    const normalizedQuery = componentQuery.trim().toLocaleLowerCase("es-AR");
+    return visibleRows.filter(row => {
+      const matchesSection =
+        sectionFilter === "all" || row.section === sectionFilter;
+      const matchesVisibility = showHidden || row.isVisible;
+      const matchesQuery =
+        !normalizedQuery ||
+        `${row.label} ${row.componentId} ${row.section}`
+          .toLocaleLowerCase("es-AR")
+          .includes(normalizedQuery);
+      return matchesSection && matchesVisibility && matchesQuery;
+    });
+  }, [componentQuery, sectionFilter, showHidden, visibleRows]);
   const publishChecks = useMemo(
     () => getPublishChecks(visibleRows),
     [visibleRows]
@@ -603,7 +755,7 @@ export default function VisualPageEditor({
     action();
   };
 
-  const saveDraft = () => {
+  const saveDraft = useCallback(() => {
     if (!selected) return;
     updateMutation.mutate({
       pageSlug,
@@ -611,6 +763,33 @@ export default function VisualPageEditor({
       properties: draftProperties,
       isVisible: draftVisible,
     });
+  }, [
+    draftProperties,
+    draftVisible,
+    pageSlug,
+    selected,
+    updateMutation.mutate,
+  ]);
+
+  useEffect(() => {
+    const handleSaveShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (dirty && !updateMutation.isPending) saveDraft();
+      }
+    };
+    window.addEventListener("keydown", handleSaveShortcut);
+    return () => window.removeEventListener("keydown", handleSaveShortcut);
+  }, [dirty, saveDraft, updateMutation.isPending]);
+
+  const resetToPublished = () => {
+    if (!selected) return;
+    setDraftProperties(asProperties(selected.publishedProperties));
+    setDraftVisible(selected.publishedIsVisible);
+    setDirty(true);
+    toast.info(
+      "Se cargó la versión publicada; guardala para convertirla en borrador."
+    );
   };
 
   const moveSelected = (direction: -1 | 1) => {
@@ -763,72 +942,136 @@ export default function VisualPageEditor({
       </Card>
 
       <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(15rem,19rem)_minmax(0,1fr)_minmax(19rem,24rem)]">
-        <Card className="min-w-0 overflow-hidden">
+        <Card className="min-w-0 overflow-hidden xl:sticky xl:top-4 xl:self-start">
           <CardHeader className="border-b bg-slate-50 pb-4">
             <CardTitle className="flex items-center justify-between text-base">
               Componentes{" "}
               <span className="rounded-full bg-white px-2 py-1 text-xs font-semibold text-slate-500">
-                {visibleRows.length}
+                {filteredRows.length}/{visibleRows.length}
               </span>
             </CardTitle>
             <CardDescription>
-              Ordená con las flechas. La eliminación es reversible mediante
-              historial.
+              Buscá por nombre o ruta, filtrá por sección y seleccioná desde la
+              landing o esta lista.
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-2">
+          <CardContent className="space-y-3 p-2">
+            <div className="space-y-2 px-1">
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={componentQuery}
+                  onChange={event => setComponentQuery(event.target.value)}
+                  placeholder="Buscar componente…"
+                  aria-label="Buscar componente"
+                  className="pl-9"
+                />
+              </div>
+              <Select value={sectionFilter} onValueChange={setSectionFilter}>
+                <SelectTrigger aria-label="Filtrar por sección">
+                  <SelectValue placeholder="Todas las secciones" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas las secciones</SelectItem>
+                  {sectionOptions.map(section => (
+                    <SelectItem key={section} value={section}>
+                      {section}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <label className="flex items-center justify-between gap-3 rounded-lg border bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                <span className="flex items-center gap-2">
+                  {showHidden ? (
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  Mostrar ocultos
+                </span>
+                <Switch
+                  checked={showHidden}
+                  onCheckedChange={setShowHidden}
+                  aria-label="Mostrar componentes ocultos"
+                />
+              </label>
+            </div>
             <div className="max-h-[38rem] space-y-1 overflow-y-auto pr-1">
-              {visibleRows.map((row, index) => (
-                <div
-                  key={row.componentId}
-                  className={`flex items-center gap-1 rounded-xl p-1 ${selectedId === row.componentId ? "bg-[#eef5ff]" : "hover:bg-slate-50"}`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => selectComponent(row.componentId)}
-                    className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]"
+              {filteredRows.map(row => {
+                const index = visibleRows.findIndex(
+                  item => item.componentId === row.componentId
+                );
+                return (
+                  <div
+                    key={row.componentId}
+                    className={`flex items-center gap-1 rounded-xl p-1 ${selectedId === row.componentId ? "bg-[#eef5ff]" : "hover:bg-slate-50"}`}
                   >
-                    <span className="block truncate text-sm font-semibold text-[#102a5c]">
-                      {row.label}
-                    </span>
-                    <span className="block truncate text-xs text-slate-500">
-                      {row.section} ·{" "}
-                      {TYPE_LABELS[asComponentType(row.componentType)]}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-[#246bce] disabled:opacity-30"
-                    onClick={() => moveSelected(-1)}
-                    disabled={
-                      row.componentId !== selectedId ||
-                      index === 0 ||
-                      dirty ||
-                      reorderMutation.isPending
-                    }
-                    aria-label={`Subir ${row.label}`}
-                  >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-[#246bce] disabled:opacity-30"
-                    onClick={() => moveSelected(1)}
-                    disabled={
-                      row.componentId !== selectedId ||
-                      index === visibleRows.length - 1 ||
-                      dirty ||
-                      reorderMutation.isPending
-                    }
-                    aria-label={`Bajar ${row.label}`}
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
-              {visibleRows.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => selectComponent(row.componentId)}
+                      aria-pressed={selectedId === row.componentId}
+                      className="min-w-0 flex-1 rounded-lg px-2 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]"
+                    >
+                      <span className="block truncate text-sm font-semibold text-[#102a5c]">
+                        {row.label}
+                      </span>
+                      <span className="block truncate text-xs text-slate-500">
+                        {row.section} ·{" "}
+                        {TYPE_LABELS[asComponentType(row.componentType)]}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-[#246bce] disabled:opacity-30"
+                      onClick={() => moveSelected(-1)}
+                      disabled={
+                        row.componentId !== selectedId ||
+                        index === 0 ||
+                        dirty ||
+                        reorderMutation.isPending
+                      }
+                      aria-label={`Subir ${row.label}`}
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-md p-1.5 text-slate-400 hover:bg-white hover:text-[#246bce] disabled:opacity-30"
+                      onClick={() => moveSelected(1)}
+                      disabled={
+                        row.componentId !== selectedId ||
+                        index === visibleRows.length - 1 ||
+                        dirty ||
+                        reorderMutation.isPending
+                      }
+                      aria-label={`Bajar ${row.label}`}
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+              {filteredRows.length === 0 && (
                 <div className="p-5 text-center text-sm text-slate-500">
-                  No hay componentes disponibles.
+                  No hay componentes que coincidan con estos filtros.
+                  {(componentQuery ||
+                    sectionFilter !== "all" ||
+                    !showHidden) && (
+                    <button
+                      type="button"
+                      className="mt-2 block w-full font-semibold text-[#246bce] hover:underline"
+                      onClick={() => {
+                        setComponentQuery("");
+                        setSectionFilter("all");
+                        setShowHidden(true);
+                      }}
+                    >
+                      Limpiar filtros
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -845,7 +1088,7 @@ export default function VisualPageEditor({
           onSelect={selectComponent}
         />
 
-        <Card className="min-w-0 overflow-hidden">
+        <Card className="min-w-0 overflow-hidden xl:sticky xl:top-4 xl:self-start">
           <CardHeader className="border-b bg-slate-50 pb-4">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -853,6 +1096,11 @@ export default function VisualPageEditor({
                 <CardDescription>
                   {selected?.label ?? "Seleccioná un componente"}
                 </CardDescription>
+                {selected && (
+                  <code className="mt-2 block max-w-[15rem] truncate rounded bg-slate-100 px-2 py-1 text-[0.65rem] text-slate-500">
+                    {selected.componentId}
+                  </code>
+                )}
               </div>
               {selected && (
                 <span className="rounded-full bg-[#e7f0ff] px-2 py-1 text-[0.68rem] font-bold text-[#246bce]">
@@ -916,6 +1164,14 @@ export default function VisualPageEditor({
                   >
                     <RotateCcw className="mr-2 h-4 w-4" />
                     Descartar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={resetToPublished}
+                    disabled={!selected || updateMutation.isPending}
+                    title="Cargar la versión publicada en el borrador"
+                  >
+                    Usar publicado
                   </Button>
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -1017,9 +1273,12 @@ export default function VisualPageEditor({
           <p>
             <strong className="text-[#102a5c]">Flujo recomendado:</strong> editá
             sobre la landing real, guardá el borrador cuando te convenza el
-            resultado y publicá solo cuando todo esté listo. El servidor valida
-            campos, URLs y estilos; no se admite HTML, JavaScript ni CSS
-            arbitrario.
+            resultado y publicá solo cuando todo esté listo. También podés usar{" "}
+            <kbd className="rounded border bg-white px-1.5 py-0.5 text-xs font-semibold">
+              Ctrl/Cmd + S
+            </kbd>{" "}
+            para guardar. El servidor valida campos, URLs y estilos; no se
+            admite HTML, JavaScript ni CSS arbitrario.
           </p>
         </CardContent>
       </Card>

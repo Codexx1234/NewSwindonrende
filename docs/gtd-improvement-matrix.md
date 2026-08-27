@@ -73,3 +73,18 @@ Se aplicó una nueva tanda de mejoras de frontend y calidad sin incorporar depen
 No se activaron 2FA/passkeys, allowlist de IP, backups/PITR, rotación de claves, DNS de correo, alertas escaladas, A/B testing, importación masiva ni dashboards custom. Todos requieren una decisión operativa, proveedor, política de recuperación o alcance de producto.
 
 Las landings siguen siendo Astro SSR, el editor continúa limitado a componentes allowlisted y no se reintrodujeron blog/editorial ni reservas.
+
+## Actualización de implementación — 2026-08-27
+
+Se amplió el Visual Editor sobre el modelo seguro existente, sin permitir HTML, CSS ni JavaScript arbitrario:
+
+| Mejora                   | Implementación                                                                                                                                                                                                | Estado                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Catálogo y navegación    | Búsqueda por nombre/ruta, filtro por sección, opción para mostrar u ocultar elementos ocultos, conteo filtrado y paneles anclados en escritorio.                                                              | Implementado.                              |
+| Propiedades de texto     | Edición de contenido plano, etiqueta semántica, alineación, peso, interlineado, tamaño, color mediante campo seguro y selector visual, además de contador de caracteres.                                      | Implementado y sanitizado por el servidor. |
+| Propiedades de imágenes  | Edición de URL permitida, texto alternativo, ajuste `cover/contain`, ancho, alto limitado y carga `lazy/eager`; la preview y el SSR consumen esos valores.                                                    | Implementado.                              |
+| Propiedades de botones   | Edición de etiqueta, destino validado y variante visual, conservando la allowlist de enlaces.                                                                                                                 | Implementado.                              |
+| Propiedades de secciones | Edición de color de fondo, padding superior/inferior y radio, con selector visual complementario y límites numéricos.                                                                                         | Implementado.                              |
+| Preview y publicación    | La preview same-origin aplica en vivo las propiedades de imagen, muestra los presets de viewport y conserva la confirmación, validaciones, historial, duplicado, ocultar, restaurar y publicación existentes. | Implementado.                              |
+
+La ampliación no incorpora edición libre de layout, CSS, scripts, plantillas ni proveedores externos. Contacto, mapa, horarios y coordenadas continúan editándose desde sus secciones administrativas soportadas, no mediante campos arbitrarios del Live Editor. Las landings siguen siendo Astro SSR y las restricciones de producto permanecen vigentes: sin blog/editorial, sin reservas y OAuth de Google limitado a `gabinicogomez@gmail.com`.

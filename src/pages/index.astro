@@ -44,6 +44,13 @@ const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
 const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
 const showChatbot = settings.feature_chatbot !== "false";
 const heroImage = contentImage("home.hero.image", "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1400&q=82");
+const imageLoading = (componentId: string, fallback: "lazy" | "eager") => {
+  const value = contentProperty(componentId, "loading", fallback);
+  return value === "lazy" || value === "eager" ? value : fallback;
+};
+const heroImageLoading = imageLoading("home.hero.image", "eager");
+const aboutImageLoading = imageLoading("home.about.image", "lazy");
+const companyImageLoading = imageLoading("home.company.image", "lazy");
 const heroImageAlt = contentProperty("home.hero.image", "imageAlt", "Estudiantes colaborando en una clase de inglés");
 const primaryCtaHref = contentProperty("home.hero.primaryCta", "href", "#contacto");
 const primaryCtaClass = buttonVariantClass(homeContent.get("home.hero.primaryCta"), "coral");
@@ -100,7 +107,7 @@ const benefits = [
 ];
 ---
 
-<PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData} preloadImage={heroImage}>
+<PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData} preloadImage={heroImageLoading === "eager" ? heroImage : undefined}>
   <PublicShell showChatbot={showChatbot}>
     <section id="inicio" data-editor-id="home.hero.section" style={contentSectionStyle("home.hero.section")} hidden={!contentVisible("home.hero.section")} class="organic-home-hero relative overflow-hidden text-white">
       <div class="organic-hero-orb organic-hero-orb-cyan" aria-hidden="true"></div>
@@ -120,7 +127,7 @@ const benefits = [
         </div>
         <div class="relative reveal-on-load reveal-from-right">
           {contentVisible("home.hero.image") && <div class="organic-image-frame organic-image-frame-hero">
-            <img data-editor-id="home.hero.image" style={contentImageStyle("home.hero.image")} src={heroImage} alt={heroImageAlt} width="1400" height="900" sizes="(min-width: 1024px) 50vw, 100vw" loading="eager" fetchpriority="high" decoding="async" />
+            <img data-editor-id="home.hero.image" style={contentImageStyle("home.hero.image")} src={heroImage} alt={heroImageAlt} width="1400" height="900" sizes="(min-width: 1024px) 50vw, 100vw" loading={heroImageLoading} fetchpriority={heroImageLoading === "eager" ? "high" : undefined} decoding="async" />
           </div>}
           {(contentVisible("home.hero.noteTitle") || contentVisible("home.hero.noteValue") || contentVisible("home.hero.noteDescription")) && <div class="organic-floating-note organic-floating-note-yellow">
             {contentVisible("home.hero.noteTitle") && <span data-editor-id="home.hero.noteTitle" style={contentTextStyle("home.hero.noteTitle")} class="text-xs font-black uppercase tracking-[0.16em] text-[#0f3460]">{contentText("home.hero.noteTitle", "Nuestra experiencia")}</span>}
@@ -166,7 +173,7 @@ const benefits = [
       <div class="container grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <div class="relative">
           <div class="organic-image-frame organic-image-frame-story rotate-[-2deg]">
-            <img data-editor-id="home.about.image" style={contentImageStyle("home.about.image")} src={aboutImage} alt={aboutImageAlt} width="1200" height="800" sizes="(min-width: 1024px) 45vw, 100vw" loading="lazy" decoding="async" />
+            <img data-editor-id="home.about.image" style={contentImageStyle("home.about.image")} src={aboutImage} alt={aboutImageAlt} width="1200" height="800" sizes="(min-width: 1024px) 45vw, 100vw" loading={aboutImageLoading} decoding="async" />
           </div>
           <div class="organic-sticker organic-sticker-purple">Aprender compartiendo</div>
         </div>
@@ -225,7 +232,7 @@ const benefits = [
             {contentVisible("home.company.button") && <a data-editor-id="home.company.button" href={contentProperty("home.company.button", "href", "/empresas")} class:list={["organic-button", companyCtaClass, "mt-7"]}>{contentProperty("home.company.button", "label", "Ver programa corporativo")} <span aria-hidden="true">→</span></a>}
           </div>
           <div class="organic-image-frame organic-image-frame-small">
-            <img data-editor-id="home.company.image" style={contentImageStyle("home.company.image")} src={companyImage} alt={companyImageAlt} width="1200" height="800" sizes="(min-width: 1024px) 42vw, 100vw" loading="lazy" decoding="async" />
+            <img data-editor-id="home.company.image" style={contentImageStyle("home.company.image")} src={companyImage} alt={companyImageAlt} width="1200" height="800" sizes="(min-width: 1024px) 42vw, 100vw" loading={companyImageLoading} decoding="async" />
           </div>
         </div>
       </div>

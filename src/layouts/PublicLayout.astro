@@ -90,6 +90,9 @@ const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toStrin
               if (props.objectFit === "contain" || props.objectFit === "cover") node.style.objectFit = props.objectFit;
               const width = number(props.width, 10, 100);
               if (width !== undefined) node.style.width = width + "%";
+              const height = number(props.height, 0, 2_000);
+              node.style.height = height !== undefined && height > 0 ? height + "px" : "";
+              if (props.loading === "lazy" || props.loading === "eager") node.loading = props.loading;
               return;
             }
             if (node instanceof HTMLAnchorElement && typeof props.label === "string") {

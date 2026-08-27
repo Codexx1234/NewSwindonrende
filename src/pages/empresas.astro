@@ -38,6 +38,12 @@ const validLatitude = Number.isFinite(latitude) ? latitude : undefined;
 const validLongitude = Number.isFinite(longitude) ? longitude : undefined;
 const showChatbot = settings.feature_chatbot !== "false";
 const heroImage = contentImage("empresas.hero.image", "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1400&q=82");
+const imageLoading = (componentId: string, fallback: "lazy" | "eager") => {
+  const value = contentProperty(componentId, "loading", fallback);
+  return value === "lazy" || value === "eager" ? value : fallback;
+};
+const heroImageLoading = imageLoading("empresas.hero.image", "eager");
+const changeImageLoading = imageLoading("empresas.change.image", "lazy");
 const heroImageAlt = contentProperty("empresas.hero.image", "imageAlt", "Equipo profesional trabajando en una reunión");
 const primaryCtaHref = contentProperty("empresas.hero.primaryCta", "href", "#contacto-empresas");
 const primaryCtaClass = buttonVariantClass(companyContent.get("empresas.hero.primaryCta"), "pink");
@@ -82,7 +88,7 @@ const process = [
 ];
 ---
 
-<PublicLayout title={title} description={description} canonicalPath="/empresas" structuredData={structuredData} preloadImage={heroImage}>
+<PublicLayout title={title} description={description} canonicalPath="/empresas" structuredData={structuredData} preloadImage={heroImageLoading === "eager" ? heroImage : undefined}>
   <PublicShell showChatbot={showChatbot}>
     <section data-editor-id="empresas.hero.section" style={contentSectionStyle("empresas.hero.section")} hidden={!contentVisible("empresas.hero.section")} class="organic-company-hero relative overflow-hidden text-white">
       <div class="organic-company-grid" aria-hidden="true"></div>
@@ -99,7 +105,7 @@ const process = [
         </div>
         <div class="relative reveal-on-load reveal-from-right">
           {contentVisible("empresas.hero.image") && <div class="organic-company-image">
-            <img data-editor-id="empresas.hero.image" style={contentImageStyle("empresas.hero.image")} src={heroImage} alt={heroImageAlt} width="1400" height="933" sizes="(min-width: 1024px) 45vw, 100vw" loading="eager" fetchpriority="high" decoding="async" />
+            <img data-editor-id="empresas.hero.image" style={contentImageStyle("empresas.hero.image")} src={heroImage} alt={heroImageAlt} width="1400" height="933" sizes="(min-width: 1024px) 45vw, 100vw" loading={heroImageLoading} fetchpriority={heroImageLoading === "eager" ? "high" : undefined} decoding="async" />
           </div>}
           {contentVisible("empresas.hero.note") && <div data-editor-id="empresas.hero.note" class="organic-glass-note"><strong style={contentTextStyle("empresas.hero.note")}>{contentText("empresas.hero.note", "Inglés para resolver|lo que el trabajo real necesita.").split("|")[0]}</strong><span>{contentText("empresas.hero.note", "Inglés para resolver|lo que el trabajo real necesita.").split("|").slice(1).join("|")}</span></div>}
         </div>
@@ -131,7 +137,7 @@ const process = [
       <div class="container grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
         <div class="relative order-2 lg:order-1">
           <div class="organic-image-frame organic-image-frame-company rotate-[2deg]">
-            <img data-editor-id="empresas.change.image" style={contentImageStyle("empresas.change.image")} src={changeImage} alt={changeImageAlt} width="1200" height="800" sizes="(min-width: 1024px) 45vw, 100vw" loading="lazy" decoding="async" />
+            <img data-editor-id="empresas.change.image" style={contentImageStyle("empresas.change.image")} src={changeImage} alt={changeImageAlt} width="1200" height="800" sizes="(min-width: 1024px) 45vw, 100vw" loading={changeImageLoading} decoding="async" />
           </div>
           <div class="organic-sticker organic-sticker-cyan">Práctica que se traslada al trabajo</div>
         </div>

@@ -69,6 +69,28 @@ describe("page content safety contract", () => {
     expect(safeCssColor("expression(alert(1))")).toBeUndefined();
   });
 
+  it("clamps image controls and allowlists loading priority", () => {
+    expect(
+      sanitizePageComponentProperties("image", {
+        imageUrl: "https://example.com/image.jpg",
+        imageAlt: "Imagen segura",
+        width: -20,
+        height: 2500,
+        loading: "eager",
+      })
+    ).toMatchObject({
+      width: 10,
+      height: 2000,
+      loading: "eager",
+    });
+    expect(
+      sanitizePageComponentProperties("image", {
+        imageUrl: "https://example.com/image.jpg",
+        loading: "auto",
+      }).loading
+    ).toBe("lazy");
+  });
+
   it("keeps visibility metadata separate from filtered content", () => {
     const visibility = createContentVisibilityLookup([
       { componentId: "visible", properties: {}, isVisible: true },
