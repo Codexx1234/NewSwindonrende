@@ -501,16 +501,36 @@ test.describe("NewSwindon - Live editor preview bridge", () => {
       );
       await new Promise(resolve => window.setTimeout(resolve, 100));
 
+      const previewNode = iframe.contentDocument?.querySelector(
+        '[data-editor-id="home.hero.title"]'
+      );
+      let focusScrollCalled = false;
+      if (previewNode) {
+        previewNode.scrollIntoView = () => {
+          focusScrollCalled = true;
+        };
+      }
+      iframe.contentWindow?.postMessage(
+        {
+          type: "newswindon-editor-focus",
+          componentId: "home.hero.title",
+        },
+        window.location.origin
+      );
+      await new Promise(resolve => window.setTimeout(resolve, 100));
+
       return {
-        title:
-          iframe.contentDocument
-            ?.querySelector('[data-editor-id="home.hero.title"]')
-            ?.textContent?.trim() ?? "",
+        title: previewNode?.textContent?.trim() ?? "",
         selected: await selected,
+        focused:
+          previewNode?.classList.contains("editor-preview-selected") ?? false,
+        focusScrollCalled,
       };
     });
 
     expect(result.title).toBe("Título actualizado en vivo");
     expect(result.selected).toBe("home.hero.title");
+    expect(result.focused).toBe(true);
+    expect(result.focusScrollCalled).toBe(true);
   });
 });

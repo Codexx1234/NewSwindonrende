@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Monitor, RefreshCw, Smartphone, Tablet } from "lucide-react";
+import {
+  LocateFixed,
+  Monitor,
+  RefreshCw,
+  Smartphone,
+  Tablet,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type {
   PageComponentProperties,
@@ -64,9 +70,25 @@ export default function LivePagePreview({
     );
   }, [pageSlug, rows, selectedId, selectedProperties, selectedVisible]);
 
+  const focusSelectedComponent = useCallback(() => {
+    const frame = iframeRef.current?.contentWindow;
+    if (!frame || !ready || !selectedId) return;
+    frame.postMessage(
+      {
+        type: "newswindon-editor-focus",
+        componentId: selectedId,
+      },
+      window.location.origin
+    );
+  }, [ready, selectedId]);
+
   useEffect(() => {
     setReady(false);
   }, [pageSlug]);
+
+  useEffect(() => {
+    focusSelectedComponent();
+  }, [focusSelectedComponent]);
 
   useEffect(() => {
     sendSnapshot();
@@ -109,7 +131,18 @@ export default function LivePagePreview({
             locales se reflejan sin publicar.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.7rem] font-semibold ${ready ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-700"}`}
+            role="status"
+            aria-live="polite"
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${ready ? "bg-emerald-500" : "animate-pulse bg-amber-500"}`}
+              aria-hidden="true"
+            />
+            {ready ? "Preview conectada" : "Conectando preview…"}
+          </span>
           <div
             className="flex rounded-lg border bg-slate-50 p-1"
             role="group"
@@ -156,6 +189,21 @@ export default function LivePagePreview({
             type="button"
             size="sm"
             variant="outline"
+            aria-label="Ir al componente seleccionado"
+            title={
+              selectedId
+                ? "Ir al componente seleccionado"
+                : "Seleccioná un componente primero"
+            }
+            disabled={!ready || !selectedId}
+            onClick={focusSelectedComponent}
+          >
+            <LocateFixed className="h-4 w-4" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
             aria-label="Recargar preview"
             onClick={() => {
               setReady(false);
@@ -166,7 +214,10 @@ export default function LivePagePreview({
           </Button>
         </div>
       </div>
-      <div className="relative min-h-[32rem] overflow-auto p-3 sm:p-5">
+      <div
+        className="relative min-h-[32rem] overflow-auto p-3 sm:p-5"
+        aria-busy={!ready}
+      >
         {dirty && (
           <div className="pointer-events-none absolute inset-x-5 top-5 z-10 flex justify-center">
             <span className="rounded-full border border-amber-200 bg-amber-50/95 px-3 py-1 text-xs font-bold text-amber-800 shadow-sm">
@@ -184,7 +235,10 @@ export default function LivePagePreview({
             src={`${path}?editor_preview=1`}
             onLoad={() => {
               setReady(true);
-              window.setTimeout(sendSnapshot, 0);
+              window.setTimeout(() => {
+                sendSnapshot();
+                focusSelectedComponent();
+              }, 0);
             }}
             className="block h-[760px] w-full border-0 bg-white"
           />

@@ -54,8 +54,13 @@ const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toStrin
     <slot />
     {editorPreview && <>
       <style is:inline>
-        [data-editor-preview="true"] [data-editor-id] { cursor: pointer; transition: outline-color 120ms ease, box-shadow 120ms ease; }
+        [data-editor-preview="true"] [data-editor-id] { cursor: pointer; transition: outline-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease; }
+        [data-editor-preview="true"] [data-editor-id]:hover { outline: 2px dashed rgba(36,107,206,.68); outline-offset: 2px; }
+        [data-editor-preview="true"] [data-editor-id]:focus-visible { outline: 3px solid #f06f61; outline-offset: 3px; }
         [data-editor-preview="true"] [data-editor-id].editor-preview-selected { outline: 3px solid #246bce; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(36,107,206,.16); }
+        @media (prefers-reduced-motion: reduce) {
+          [data-editor-preview="true"] [data-editor-id] { transition: none; }
+        }
       </style>
       <script is:inline>
         (() => {
@@ -65,10 +70,15 @@ const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toStrin
           const limit = (value, max) => typeof value === "string" ? value.slice(0, max) : "";
           const number = (value, min, max) => typeof value === "number" && Number.isFinite(value) ? Math.min(Math.max(value, min), max) : undefined;
           const clearSelection = () => document.querySelectorAll(".editor-preview-selected").forEach(node => node.classList.remove("editor-preview-selected"));
-          const markSelected = id => {
-            clearSelection();
+          const markSelected = (id, shouldScroll = false) => {
             const node = document.querySelector('[data-editor-id="' + CSS.escape(id) + '"]');
-            if (node) node.classList.add("editor-preview-selected");
+            if (!node) return;
+            clearSelection();
+            node.classList.add("editor-preview-selected");
+            if (shouldScroll) {
+              const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+              node.scrollIntoView({ block: "center", behavior });
+            }
           };
           const apply = row => {
             if (!row || typeof row.componentId !== "string") return;
@@ -127,7 +137,12 @@ const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toStrin
           window.addEventListener("message", event => {
             if (event.origin !== window.location.origin || event.source !== window.parent) return;
             const data = event.data;
-            if (!data || data.type !== "newswindon-editor-preview" || !Array.isArray(data.rows)) return;
+            if (!data || typeof data !== "object") return;
+            if (data.type === "newswindon-editor-focus" && typeof data.componentId === "string") {
+              markSelected(data.componentId, true);
+              return;
+            }
+            if (data.type !== "newswindon-editor-preview" || !Array.isArray(data.rows)) return;
             document.querySelectorAll("[data-editor-id]").forEach(node => node.removeAttribute("hidden"));
             data.rows.slice(0, 200).forEach(apply);
             if (typeof data.selectedId === "string") markSelected(data.selectedId);
