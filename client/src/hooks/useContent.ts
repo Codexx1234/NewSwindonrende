@@ -1,5 +1,5 @@
-import { trpc } from '@/lib/trpc';
-import { useEffect, useState } from 'react';
+import { trpc } from "@/lib/trpc";
+import { useEffect, useState } from "react";
 
 /**
  * Hook para obtener contenido dinámico con sistema de respaldo (localStorage).
@@ -10,17 +10,20 @@ import { useEffect, useState } from 'react';
 export function useContent(key: string, defaultValue: string) {
   const [content, setContent] = useState<string>(() => {
     // Intentar cargar desde localStorage al inicializar
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       return localStorage.getItem(`content_backup_${key}`) || defaultValue;
     }
     return defaultValue;
   });
 
-  const { data, isSuccess, isError } = trpc.content.getByKey.useQuery({ key }, {
-    // No reintentar infinitamente si falla la conexión
-    retry: 1,
-    staleTime: 1000 * 60 * 5, // 5 minutos
-  });
+  const { data, isSuccess } = trpc.content.getByKey.useQuery(
+    { key },
+    {
+      // No reintentar infinitamente si falla la conexión
+      retry: 1,
+      staleTime: 1000 * 60 * 5, // 5 minutos
+    }
+  );
 
   useEffect(() => {
     if (isSuccess && data) {
@@ -30,7 +33,7 @@ export function useContent(key: string, defaultValue: string) {
     }
   }, [isSuccess, data, key]);
 
-  // Si hay un error de conexión, el estado 'content' mantendrá el último valor exitoso 
+  // Si hay un error de conexión, el estado 'content' mantendrá el último valor exitoso
   // o el valor inicial cargado desde localStorage.
 
   return content;

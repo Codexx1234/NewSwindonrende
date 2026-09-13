@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 
@@ -8,17 +8,20 @@ vi.mock("./db", () => ({
   updateContact: vi.fn().mockResolvedValue(undefined),
   setSetting: vi.fn().mockResolvedValue(undefined),
   setSettingsBulk: vi.fn().mockResolvedValue(undefined),
-  getSetting: vi.fn().mockImplementation(async (key: string) => ({
-    site_phone: "15 3070-7350",
-    site_email: "swindoncollege2@gmail.com",
-    site_address: "Carapachay, Buenos Aires, Argentina",
-    site_hours: "Lunes a Viernes: 9:00 - 21:00",
-    site_latitude: "-34.5247",
-    site_longitude: "-58.5256",
-    feature_chatbot: "true",
-    admin_email: "admin@newswindon.com",
-    google_admin_email: "gabinicogomez@gmail.com",
-  }[key] ?? "")),
+  getSetting: vi.fn().mockImplementation(
+    async (key: string) =>
+      ({
+        site_phone: "15 3070-7350",
+        site_email: "swindoncollege2@gmail.com",
+        site_address: "Carapachay, Buenos Aires, Argentina",
+        site_hours: "Lunes a Viernes: 9:00 - 21:00",
+        site_latitude: "-34.5247",
+        site_longitude: "-58.5256",
+        feature_chatbot: "true",
+        admin_email: "admin@newswindon.com",
+        google_admin_email: "gabinicogomez@gmail.com",
+      })[key] ?? ""
+  ),
   getAllSettings: vi.fn().mockResolvedValue([
     { key: "site_phone", value: "15 3070-7350" },
     { key: "site_email", value: "swindoncollege2@gmail.com" },
@@ -338,7 +341,9 @@ describe("settings access control", () => {
   it("rejects private keys from the public settings endpoint", async () => {
     const caller = appRouter.createCaller(createPublicContext());
 
-    await expect(caller.settings.get({ key: "admin_email" as never })).rejects.toThrow();
+    await expect(
+      caller.settings.get({ key: "admin_email" as never })
+    ).rejects.toThrow();
   });
 
   it("allows admins to read the full settings set", async () => {
@@ -346,22 +351,29 @@ describe("settings access control", () => {
     const result = await caller.settings.getAllAdmin();
 
     expect(result).toHaveProperty("admin_email", "admin@newswindon.com");
-    expect(result).toHaveProperty("google_admin_email", "gabinicogomez@gmail.com");
+    expect(result).toHaveProperty(
+      "google_admin_email",
+      "gabinicogomez@gmail.com"
+    );
   });
 
   it("rejects full settings access for regular users", async () => {
     const caller = appRouter.createCaller(createUserContext());
 
-    await expect(caller.settings.getAllAdmin()).rejects.toThrow("Acceso denegado");
+    await expect(caller.settings.getAllAdmin()).rejects.toThrow(
+      "Acceso denegado"
+    );
   });
 
   it("rejects coordinates outside geographic ranges", async () => {
     const caller = appRouter.createCaller(createAdminContext());
 
-    await expect(caller.settings.setBulk([
-      { key: "site_latitude", value: "91" },
-      { key: "site_longitude", value: "-58.5256" },
-    ])).rejects.toThrow("latitud");
+    await expect(
+      caller.settings.setBulk([
+        { key: "site_latitude", value: "91" },
+        { key: "site_longitude", value: "-58.5256" },
+      ])
+    ).rejects.toThrow("latitud");
   });
 });
 
@@ -369,10 +381,18 @@ describe("metrics", () => {
   it("allows anonymous conversion events without exposing visitor data", async () => {
     const caller = appRouter.createCaller(createPublicContext());
 
-    await expect(caller.metrics.trackWhatsAppClick()).resolves.toEqual({ success: true });
-    await expect(caller.metrics.trackPhoneClick()).resolves.toEqual({ success: true });
-    await expect(caller.metrics.trackEmailClick()).resolves.toEqual({ success: true });
-    await expect(caller.metrics.trackMapClick()).resolves.toEqual({ success: true });
+    await expect(caller.metrics.trackWhatsAppClick()).resolves.toEqual({
+      success: true,
+    });
+    await expect(caller.metrics.trackPhoneClick()).resolves.toEqual({
+      success: true,
+    });
+    await expect(caller.metrics.trackEmailClick()).resolves.toEqual({
+      success: true,
+    });
+    await expect(caller.metrics.trackMapClick()).resolves.toEqual({
+      success: true,
+    });
   });
 
   it("bounds the dashboard metrics range", async () => {

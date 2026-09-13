@@ -1,4 +1,3 @@
-import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { cn } from "@/lib/utils";

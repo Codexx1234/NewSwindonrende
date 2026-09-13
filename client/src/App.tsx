@@ -97,7 +97,7 @@ function Router() {
 
   useEffect(() => {
     trackPageView.mutate();
-  }, []);
+  }, [trackPageView]);
 
   return (
     <AnimatePresence mode="wait">

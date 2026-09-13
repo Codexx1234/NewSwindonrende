@@ -6,13 +6,8 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import * as db from "./db";
 import { ENV } from "./_core/env";
-import { notifyOwner } from "./_core/notification";
 import { invokeLLM } from "./_core/llm";
-import {
-  sendEmail,
-  sendContactConfirmation,
-  sendAdminNotification,
-} from "./_core/email";
+import { sendContactConfirmation, sendAdminNotification } from "./_core/email";
 import { getSessionCookie, sdk } from "./_core/sdk";
 import { SESSION_EXPIRATION_MS } from "@shared/const";
 import {
@@ -437,7 +432,7 @@ export const appRouter = router({
             message: SPAM_DETECTED_ERR_MSG,
           });
         }
-        const { honeypot, ...cleanInput } = input;
+        const { honeypot: _honeypot, ...cleanInput } = input;
 
         const contact = await db.createContact({
           ...cleanInput,
@@ -1012,7 +1007,7 @@ export const appRouter = router({
             response:
               "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
           };
-        } catch (error) {
+        } catch {
           return {
             response:
               "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",

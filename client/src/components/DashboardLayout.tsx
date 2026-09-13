@@ -36,7 +36,11 @@ const menuItems = [
   { icon: SettingsIcon, label: "Ajustes", path: "/admin/settings" },
 ];
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const { loading, user, logout } = useAuth();
 
   if (loading) {
@@ -51,12 +55,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] shadow-lg">
               <GraduationCap className="h-7 w-7" />
             </div>
-            <h1 className="text-2xl font-semibold tracking-tight">Iniciá sesión para continuar</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Iniciá sesión para continuar
+            </h1>
             <p className="max-w-sm text-sm text-muted-foreground">
-              El panel de administración requiere autenticación para proteger la información del sitio.
+              El panel de administración requiere autenticación para proteger la
+              información del sitio.
             </p>
           </div>
-          <Button onClick={() => { window.location.href = getLoginUrl(); }} size="lg" className="w-full shadow-lg transition-all hover:shadow-xl">
+          <Button
+            onClick={() => {
+              window.location.href = getLoginUrl();
+            }}
+            size="lg"
+            className="w-full shadow-lg transition-all hover:shadow-xl"
+          >
             Iniciar sesión
           </Button>
         </div>
@@ -64,7 +77,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     );
   }
 
-  return <DashboardLayoutContent user={user} logout={logout}>{children}</DashboardLayoutContent>;
+  return (
+    <DashboardLayoutContent user={user} logout={logout}>
+      {children}
+    </DashboardLayoutContent>
+  );
 }
 
 function DashboardLayoutContent({
@@ -78,7 +95,6 @@ function DashboardLayoutContent({
 }) {
   const [location, setLocation] = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const activeMenuItem = menuItems.find((item) => item.path === location);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -103,13 +119,20 @@ function DashboardLayoutContent({
               <GraduationCap className="h-5 w-5" />
             </span>
             <span className="hidden min-[460px]:block">
-              <span className="block truncate text-sm font-extrabold tracking-tight text-[var(--foreground)]">NewSwindon</span>
-              <span className="block text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">Administración</span>
+              <span className="block truncate text-sm font-extrabold tracking-tight text-[var(--foreground)]">
+                NewSwindon
+              </span>
+              <span className="block text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+                Administración
+              </span>
             </span>
           </button>
 
-          <nav aria-label="Navegación principal del panel" className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
-            {menuItems.map((item) => {
+          <nav
+            aria-label="Navegación principal del panel"
+            className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex"
+          >
+            {menuItems.map(item => {
               const isActive = location === item.path;
               return (
                 <button
@@ -129,19 +152,38 @@ function DashboardLayoutContent({
           <div className="ml-auto flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button type="button" className="group flex max-w-[220px] items-center gap-2 rounded-xl border border-transparent px-1.5 py-1.5 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                <button
+                  type="button"
+                  className="group flex max-w-[220px] items-center gap-2 rounded-xl border border-transparent px-1.5 py-1.5 text-left transition-colors hover:border-[var(--border)] hover:bg-[var(--card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                >
                   <Avatar className="h-9 w-9 border-2 border-[var(--primary)]/20 bg-white shadow-sm">
-                    <AvatarFallback className="text-xs font-medium">{user?.name?.charAt(0).toUpperCase()}</AvatarFallback>
+                    <AvatarFallback className="text-xs font-medium">
+                      {user?.name?.charAt(0).toUpperCase()}
+                    </AvatarFallback>
                   </Avatar>
                   <span className="hidden min-w-0 md:block">
-                    <span className="block truncate text-sm font-bold leading-none text-[var(--foreground)]">{user?.name || "Administrador"}</span>
-                    <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]">{user?.email || "-"}</span>
+                    <span className="block truncate text-sm font-bold leading-none text-[var(--foreground)]">
+                      {user?.name || "Administrador"}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-[var(--muted-foreground)]">
+                      {user?.email || "-"}
+                    </span>
                   </span>
-                  <ChevronDown className="hidden h-4 w-4 shrink-0 text-[var(--muted-foreground)] md:block" aria-hidden="true" />
+                  <ChevronDown
+                    className="hidden h-4 w-4 shrink-0 text-[var(--muted-foreground)] md:block"
+                    aria-hidden="true"
+                  />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" sideOffset={8} className="w-56 rounded-xl border-[var(--border)] bg-[var(--popover)] shadow-xl">
-                <DropdownMenuItem onClick={logout} className="cursor-pointer text-destructive focus:text-destructive">
+              <DropdownMenuContent
+                align="end"
+                sideOffset={8}
+                className="w-56 rounded-xl border-[var(--border)] bg-[var(--popover)] shadow-xl"
+              >
+                <DropdownMenuItem
+                  onClick={logout}
+                  className="cursor-pointer text-destructive focus:text-destructive"
+                >
                   <LogOut className="mr-2 h-4 w-4" />
                   <span>Cerrar sesión</span>
                 </DropdownMenuItem>
@@ -150,22 +192,34 @@ function DashboardLayoutContent({
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((open) => !open)}
+              onClick={() => setMobileMenuOpen(open => !open)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--primary)] shadow-sm transition-colors hover:bg-[var(--accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] lg:hidden"
               aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
               aria-expanded={mobileMenuOpen}
               aria-controls="admin-mobile-navigation"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? (
+                <X className="h-5 w-5" />
+              ) : (
+                <Menu className="h-5 w-5" />
+              )}
             </button>
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <div id="admin-mobile-navigation" className="border-t border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-lg lg:hidden">
-            <p className="mb-2 px-2 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">Gestión del sitio</p>
-            <nav aria-label="Navegación móvil del panel" className="grid gap-1 sm:grid-cols-2">
-              {menuItems.map((item) => {
+          <div
+            id="admin-mobile-navigation"
+            className="border-t border-[var(--border)] bg-[var(--card)] px-4 py-3 shadow-lg lg:hidden"
+          >
+            <p className="mb-2 px-2 text-[0.68rem] font-extrabold uppercase tracking-[0.16em] text-[var(--muted-foreground)]">
+              Gestión del sitio
+            </p>
+            <nav
+              aria-label="Navegación móvil del panel"
+              className="grid gap-1 sm:grid-cols-2"
+            >
+              {menuItems.map(item => {
                 const isActive = location === item.path;
                 return (
                   <button
@@ -185,7 +239,9 @@ function DashboardLayoutContent({
         )}
       </header>
 
-      <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1600px] bg-[var(--background)]/60 p-4 md:p-6 lg:p-8">{children}</main>
+      <main className="mx-auto min-h-[calc(100vh-4rem)] w-full max-w-[1600px] bg-[var(--background)]/60 p-4 md:p-6 lg:p-8">
+        {children}
+      </main>
     </div>
   );
 }

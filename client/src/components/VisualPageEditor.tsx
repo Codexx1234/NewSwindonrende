@@ -122,10 +122,6 @@ function asNumber(value: unknown, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-function asBoolean(value: unknown, fallback = false) {
-  return typeof value === "boolean" ? value : fallback;
-}
-
 function asHexColor(value: unknown, fallback: string) {
   const color = asText(value).trim();
   return /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
@@ -632,7 +628,10 @@ export default function VisualPageEditor({
   const propertiesPanelRef = useRef<HTMLDivElement>(null);
   const utils = trpc.useUtils();
   const contentQuery = trpc.pages.getContent.useQuery({ pageSlug });
-  const rows = (contentQuery.data ?? []) as unknown as EditorRow[];
+  const rows = useMemo(
+    () => (contentQuery.data ?? []) as unknown as EditorRow[],
+    [contentQuery.data]
+  );
   const selected = rows.find(row => row.componentId === selectedId) ?? null;
   const historyQuery = trpc.pages.getVersionHistory.useQuery(
     { pageSlug, componentId: selectedId ?? undefined },
@@ -854,6 +853,7 @@ export default function VisualPageEditor({
     setDirty(true);
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const undoDraft = () => {
     const previous = undoStack[undoStack.length - 1];
     if (!previous) return;
@@ -867,6 +867,7 @@ export default function VisualPageEditor({
     setDirty(true);
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const redoDraft = () => {
     const next = redoStack[redoStack.length - 1];
     if (!next) return;
@@ -888,13 +889,7 @@ export default function VisualPageEditor({
       properties: draftProperties,
       isVisible: draftVisible,
     });
-  }, [
-    draftProperties,
-    draftVisible,
-    pageSlug,
-    selected,
-    updateMutation.mutate,
-  ]);
+  }, [draftProperties, draftVisible, pageSlug, selected, updateMutation]);
 
   useEffect(() => {
     const handleEditorShortcut = (event: globalThis.KeyboardEvent) => {

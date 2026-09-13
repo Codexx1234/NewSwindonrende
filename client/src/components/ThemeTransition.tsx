@@ -1,8 +1,6 @@
-import { useEffect, useState } from 'react';
-import { useTheme } from '@/contexts/ThemeContext';
+import { useEffect, useState } from "react";
 
 export function ThemeTransition() {
-  const { theme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -13,7 +11,7 @@ export function ThemeTransition() {
     if (!mounted) return;
 
     // Add smooth transition class to all elements
-    const style = document.createElement('style');
+    const style = document.createElement("style");
     style.textContent = `
       * {
         transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;

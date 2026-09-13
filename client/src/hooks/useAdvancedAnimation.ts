@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
-export type AnimationType = 'fadeIn' | 'slideUp' | 'slideDown' | 'slideLeft' | 'slideRight' | 'scaleIn' | 'rotateIn';
+export type AnimationType =
+  | "fadeIn"
+  | "slideUp"
+  | "slideDown"
+  | "slideLeft"
+  | "slideRight"
+  | "scaleIn"
+  | "rotateIn";
 
 interface UseAdvancedAnimationOptions {
   threshold?: number;
@@ -16,10 +23,10 @@ export function useAdvancedAnimation<T extends HTMLElement = HTMLDivElement>(
 ) {
   const {
     threshold = 0.1,
-    rootMargin = '0px',
+    rootMargin = "0px",
     triggerOnce = true,
     delay = 0,
-    animationType = 'fadeIn',
+    animationType = "fadeIn",
     duration = 0.6,
   } = options;
 
@@ -58,9 +65,8 @@ export function useAdvancedAnimation<T extends HTMLElement = HTMLDivElement>(
     if (!ref.current) return;
 
     if (isVisible) {
-      const animationClass = `animate-${animationType}`;
       ref.current.style.animation = `${animationType} ${duration}s ease-out ${delay}s forwards`;
-      ref.current.classList.add('animated');
+      ref.current.classList.add("animated");
     }
   }, [isVisible, animationType, duration, delay]);
 
@@ -86,7 +92,7 @@ export function useStaggeredAnimation<T extends HTMLElement = HTMLDivElement>(
           observer.unobserve(element);
         }
       },
-      { threshold: rest.threshold || 0.1, rootMargin: rest.rootMargin || '0px' }
+      { threshold: rest.threshold || 0.1, rootMargin: rest.rootMargin || "0px" }
     );
 
     observer.observe(element);
@@ -100,12 +106,12 @@ export function useStaggeredAnimation<T extends HTMLElement = HTMLDivElement>(
   useEffect(() => {
     if (!isVisible || !ref.current) return;
 
-    const children = ref.current.querySelectorAll('[data-stagger]');
+    const children = ref.current.querySelectorAll("[data-stagger]");
     children.forEach((child, index) => {
       const element = child as HTMLElement;
       const staggerDelay = index * delay;
       element.style.animation = `slideUp 0.6s ease-out ${staggerDelay}s forwards`;
-      element.style.opacity = '0';
+      element.style.opacity = "0";
     });
   }, [isVisible, delay]);
 

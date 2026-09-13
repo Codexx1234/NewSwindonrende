@@ -1,6 +1,6 @@
 import { getDb } from "./db";
 import { appointments } from "../drizzle/schema";
-import { eq, and, lte, gte, isNull, or } from "drizzle-orm";
+import { eq, and, lte, gte } from "drizzle-orm";
 import { sendEmail } from "./_core/email";
 
 export async function sendAppointmentReminders() {
@@ -13,16 +13,21 @@ export async function sendAppointmentReminders() {
   const tomorrowEnd = new Date(now.getTime() + 25 * 60 * 60 * 1000);
 
   try {
-    const upcomingAppointments = await db.select().from(appointments).where(
-      and(
-        eq(appointments.status, "confirmada"),
-        eq(appointments.reminderSent, false),
-        gte(appointments.appointmentDate, tomorrowStart),
-        lte(appointments.appointmentDate, tomorrowEnd)
-      )
-    );
+    const upcomingAppointments = await db
+      .select()
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.status, "confirmada"),
+          eq(appointments.reminderSent, false),
+          gte(appointments.appointmentDate, tomorrowStart),
+          lte(appointments.appointmentDate, tomorrowEnd)
+        )
+      );
 
-    console.log(`[Reminders] Found ${upcomingAppointments.length} appointments to remind.`);
+    console.log(
+      `[Reminders] Found ${upcomingAppointments.length} appointments to remind.`
+    );
 
     for (const apt of upcomingAppointments) {
       try {
@@ -32,19 +37,25 @@ export async function sendAppointmentReminders() {
           template: "appointment-confirmation", // Reusing confirmation template for now or create a new one
           context: {
             fullName: apt.fullName,
-            appointmentDate: apt.appointmentDate.toLocaleString('es-AR'),
+            appointmentDate: apt.appointmentDate.toLocaleString("es-AR"),
             appointmentType: apt.appointmentType,
-            isReminder: true
+            isReminder: true,
           },
         });
 
-        await db.update(appointments)
+        await db
+          .update(appointments)
           .set({ reminderSent: true })
           .where(eq(appointments.id, apt.id));
-          
-        console.log(`[Reminders] Sent reminder to ${apt.email} for appointment ${apt.id}`);
+
+        console.log(
+          `[Reminders] Sent reminder to ${apt.email} for appointment ${apt.id}`
+        );
       } catch (error) {
-        console.error(`[Reminders] Failed to send reminder for appointment ${apt.id}:`, error);
+        console.error(
+          `[Reminders] Failed to send reminder for appointment ${apt.id}:`,
+          error
+        );
       }
     }
   } catch (error) {

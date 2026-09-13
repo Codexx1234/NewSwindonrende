@@ -1,6 +1,5 @@
 import { useCallback, useState, useEffect } from "react";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
 import ContentManagement from "@/components/ContentManagement";
 import VisualPageEditor from "@/components/VisualPageEditor";
 import UserManagement from "@/components/UserManagement";
@@ -57,7 +56,6 @@ import {
   Pencil,
   Trash2,
   Loader2,
-  LogIn,
   Image as ImageIcon,
   Settings as SettingsIcon,
   Phone,
@@ -65,7 +63,6 @@ import {
   Copy,
   X,
   Download,
-  ChevronDown,
   Menu,
   LogOut,
   ChevronLeft,
@@ -184,38 +181,6 @@ const navItems = [
   },
   { href: "/admin/ai-doctor", icon: TrendingUp, label: "AI Doctor" },
 ];
-
-function SiteInfoDisplay() {
-  const settingsQueryOptions = {
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-  };
-  const { data: phone } = trpc.settings.get.useQuery(
-    { key: "site_phone" },
-    settingsQueryOptions
-  );
-  const { data: email } = trpc.settings.get.useQuery(
-    { key: "site_email" },
-    settingsQueryOptions
-  );
-
-  return (
-    <>
-      <div className="flex justify-between">
-        <p className="text-sm font-medium">Teléfono</p>
-        <p className="text-sm text-muted-foreground">
-          {phone || "15 3070-7350"}
-        </p>
-      </div>
-      <div className="flex justify-between">
-        <p className="text-sm font-medium">Email</p>
-        <p className="text-sm text-muted-foreground">
-          {email || "swindoncollege2@gmail.com"}
-        </p>
-      </div>
-    </>
-  );
-}
 
 function formatVitalValue(metricName: string, value: number) {
   return metricName === "CLS" ? value.toFixed(3) : `${Math.round(value)} ms`;
@@ -740,7 +705,7 @@ function ContactsManagement() {
   const [page, setPage] = useState(1);
   const pageSize = 25;
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingContact, setEditingContact] = useState<any>(null);
+  const [_editingContact, setEditingContact] = useState<any>(null);
   const [editFormData, setEditFormData] = useState<any>({});
   const [contactToDelete, setContactToDelete] = useState<number | null>(null);
 
@@ -790,7 +755,7 @@ function ContactsManagement() {
       utils.contacts.list.invalidate();
       utils.contacts.listPage.invalidate();
     },
-    onError: error => {
+    onError: () => {
       toast.error("Error al actualizar contacto");
     },
   });
@@ -823,13 +788,6 @@ function ContactsManagement() {
 
   const handleSaveContact = () => {
     updateContactMutation.mutate(editFormData);
-  };
-
-  const statusColors: Record<string, string> = {
-    nuevo: "bg-yellow-100 text-yellow-800",
-    contactado: "bg-blue-100 text-blue-800",
-    en_proceso: "bg-purple-100 text-purple-800",
-    cerrado: "bg-green-100 text-green-800",
   };
 
   if (isLoading) {
@@ -2484,6 +2442,7 @@ function SettingsManagement({
     setLatitude(nextSiteInfo.latitude);
     setLongitude(nextSiteInfo.longitude);
     setSavedSiteInfo(nextSiteInfo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allSettings]);
 
   const isSiteInfoDirty =
@@ -2546,7 +2505,7 @@ function SettingsManagement({
       });
       setSavedEmail(email);
       toast.success("Email de notificaciones guardado");
-    } catch (error) {
+    } catch {
       toast.error("Error al guardar el email");
     }
   };
@@ -2605,7 +2564,7 @@ function SettingsManagement({
         longitude,
       });
       toast.success("Información del sitio guardada correctamente");
-    } catch (error) {
+    } catch {
       toast.error("Error al guardar la información del sitio");
     }
   };
@@ -2616,7 +2575,7 @@ function SettingsManagement({
       await setSettingMutation.mutateAsync({ key, value: newValue });
       toast.success("Estado de funcionalidad actualizado");
       refetchSettings();
-    } catch (error) {
+    } catch {
       toast.error("Error al actualizar funcionalidad");
     }
   };

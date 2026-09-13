@@ -1,15 +1,14 @@
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -17,7 +16,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from "@/components/ui/table";
 import {
   Dialog,
   DialogContent,
@@ -26,10 +25,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Pencil, RotateCcw, Loader2 } from 'lucide-react';
-import { trpc } from '@/lib/trpc';
-import { toast } from 'sonner';
+} from "@/components/ui/dialog";
+import { Pencil, RotateCcw, Loader2 } from "lucide-react";
+import { trpc } from "@/lib/trpc";
+import { toast } from "sonner";
 
 interface ContentBlock {
   id: number;
@@ -45,27 +44,27 @@ interface ContentBlock {
 export default function ContentManagement() {
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [editingKey, setEditingKey] = useState<string | null>(null);
-  const [editValue, setEditValue] = useState('');
+  const [editValue, setEditValue] = useState("");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const { data: allBlocks, isLoading } = trpc.content.getAll.useQuery();
   const updateMutation = trpc.content.update.useMutation({
     onSuccess: () => {
-      toast.success('Contenido actualizado');
+      toast.success("Contenido actualizado");
       setIsDialogOpen(false);
       setEditingKey(null);
     },
-    onError: (err) => {
-      toast.error(err.message || 'Error al actualizar');
+    onError: err => {
+      toast.error(err.message || "Error al actualizar");
     },
   });
 
   const resetMutation = trpc.content.reset.useMutation({
     onSuccess: () => {
-      toast.success('Contenido reseteado al valor por defecto');
+      toast.success("Contenido reseteado al valor por defecto");
     },
-    onError: (err) => {
-      toast.error(err.message || 'Error al resetear');
+    onError: err => {
+      toast.error(err.message || "Error al resetear");
     },
   });
 
@@ -87,7 +86,11 @@ export default function ContentManagement() {
   };
 
   const handleReset = (key: string) => {
-    if (confirm('¿Estás seguro de que querés resetear este contenido al valor por defecto?')) {
+    if (
+      confirm(
+        "¿Estás seguro de que querés resetear este contenido al valor por defecto?"
+      )
+    ) {
       resetMutation.mutate({ key });
     }
   };
@@ -100,18 +103,22 @@ export default function ContentManagement() {
     );
   }
 
-  const groupedByPage = blocks.reduce((acc, block) => {
-    if (!acc[block.page]) acc[block.page] = [];
-    acc[block.page].push(block);
-    return acc;
-  }, {} as Record<string, ContentBlock[]>);
+  const groupedByPage = blocks.reduce(
+    (acc, block) => {
+      if (!acc[block.page]) acc[block.page] = [];
+      acc[block.page].push(block);
+      return acc;
+    },
+    {} as Record<string, ContentBlock[]>
+  );
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Edición de Contenidos</h1>
         <p className="text-muted-foreground mt-2">
-          Edita los textos de tu sitio web. Los cambios se mostrarán inmediatamente.
+          Edita los textos de tu sitio web. Los cambios se mostrarán
+          inmediatamente.
         </p>
       </div>
 
@@ -134,9 +141,11 @@ export default function ContentManagement() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pageBlocks.map((block) => (
+                  {pageBlocks.map(block => (
                     <TableRow key={block.key}>
-                      <TableCell className="capitalize">{block.section}</TableCell>
+                      <TableCell className="capitalize">
+                        {block.section}
+                      </TableCell>
                       <TableCell>{block.label}</TableCell>
                       <TableCell className="max-w-xs truncate">
                         {block.value || block.defaultValue}
@@ -153,7 +162,10 @@ export default function ContentManagement() {
                         )}
                       </TableCell>
                       <TableCell className="text-right space-x-2">
-                        <Dialog open={isDialogOpen && editingKey === block.key} onOpenChange={setIsDialogOpen}>
+                        <Dialog
+                          open={isDialogOpen && editingKey === block.key}
+                          onOpenChange={setIsDialogOpen}
+                        >
                           <DialogTrigger asChild>
                             <Button
                               variant="outline"
@@ -168,7 +180,14 @@ export default function ContentManagement() {
                             <DialogHeader>
                               <DialogTitle>Editar: {block.label}</DialogTitle>
                               <DialogDescription>
-                                Página: <strong className="capitalize">{block.page}</strong> | Sección: <strong className="capitalize">{block.section}</strong>
+                                Página:{" "}
+                                <strong className="capitalize">
+                                  {block.page}
+                                </strong>{" "}
+                                | Sección:{" "}
+                                <strong className="capitalize">
+                                  {block.section}
+                                </strong>
                               </DialogDescription>
                             </DialogHeader>
                             <div className="space-y-4">
@@ -183,7 +202,7 @@ export default function ContentManagement() {
                                 <Textarea
                                   id="edit-value"
                                   value={editValue}
-                                  onChange={(e) => setEditValue(e.target.value)}
+                                  onChange={e => setEditValue(e.target.value)}
                                   rows={6}
                                   placeholder="Ingresa el nuevo valor..."
                                 />
@@ -210,7 +229,7 @@ export default function ContentManagement() {
                                     Guardando...
                                   </>
                                 ) : (
-                                  'Guardar'
+                                  "Guardar"
                                 )}
                               </Button>
                             </DialogFooter>

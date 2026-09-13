@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import { AlertTriangle, RotateCcw, MessageCircle } from "lucide-react";
 import { Component, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -31,16 +30,18 @@ class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle size={40} className="text-primary" />
             </div>
 
-            <h2 className="text-3xl font-bold mb-4">Algo no salió como esperábamos</h2>
-            
+            <h2 className="text-3xl font-bold mb-4">
+              Algo no salió como esperábamos
+            </h2>
+
             <p className="text-muted-foreground mb-8 leading-relaxed">
-              Estamos teniendo un inconveniente técnico momentáneo. 
-              No te preocupes, tu información está segura. Podés intentar recargar la página 
-              o contactarnos directamente por WhatsApp.
+              Estamos teniendo un inconveniente técnico momentáneo. No te
+              preocupes, tu información está segura. Podés intentar recargar la
+              página o contactarnos directamente por WhatsApp.
             </p>
 
             <div className="flex flex-col w-full gap-3">
-              <Button 
+              <Button
                 onClick={() => window.location.reload()}
                 size="lg"
                 className="rounded-xl shadow-lg"
@@ -48,16 +49,16 @@ class ErrorBoundary extends Component<Props, State> {
                 <RotateCcw size={18} className="mr-2" />
                 Recargar Página
               </Button>
-              
-              <Button 
+
+              <Button
                 variant="outline"
                 size="lg"
                 className="rounded-xl border-primary/20"
                 asChild
               >
-                <a 
-                  href="https://wa.me/5491130707350?text=Hola!%20Tengo%20un%20problema%20con%20la%20web%20de%20NewSwindon." 
-                  target="_blank" 
+                <a
+                  href="https://wa.me/5491130707350?text=Hola!%20Tengo%20un%20problema%20con%20la%20web%20de%20NewSwindon."
+                  target="_blank"
                   rel="noopener noreferrer"
                 >
                   <MessageCircle size={18} className="mr-2 text-[#25D366]" />
@@ -66,9 +67,11 @@ class ErrorBoundary extends Component<Props, State> {
               </Button>
             </div>
 
-            {process.env.NODE_ENV === 'development' && (
+            {process.env.NODE_ENV === "development" && (
               <div className="mt-12 p-4 w-full rounded-xl bg-muted/50 text-left overflow-auto border border-dashed">
-                <p className="text-xs font-mono text-muted-foreground uppercase mb-2 tracking-widest">Debug Info:</p>
+                <p className="text-xs font-mono text-muted-foreground uppercase mb-2 tracking-widest">
+                  Debug Info:
+                </p>
                 <pre className="text-[10px] text-muted-foreground whitespace-break-spaces font-mono">
                   {this.state.error?.message}
                 </pre>
