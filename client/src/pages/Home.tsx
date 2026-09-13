@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
-import { useCounterAnimation, useScrollAnimation } from "@/hooks/useScrollAnimation";
+import {
+  useCounterAnimation,
+  useScrollAnimation,
+} from "@/hooks/useScrollAnimation";
 import { TestimonialsCarousel } from "@/components/TestimonialsCarousel";
 import { ContactForm } from "@/components/ContactForm";
 import { GallerySection } from "@/components/GallerySection";
@@ -110,7 +113,8 @@ const educationalBenefits = [
   {
     icon: GraduationCap,
     title: "Docentes especializados",
-    description: "Profesores con criterio didáctico y foco en comunicación real.",
+    description:
+      "Profesores con criterio didáctico y foco en comunicación real.",
   },
   {
     icon: HeartHandshake,
@@ -128,15 +132,18 @@ const heroHighlights = [
 const teachingPillars = [
   {
     title: "Seguimiento que ordena el avance",
-    description: "Cada etapa tiene objetivos visibles, práctica sostenida y devoluciones útiles.",
+    description:
+      "Cada etapa tiene objetivos visibles, práctica sostenida y devoluciones útiles.",
   },
   {
     title: "Metodología comunicativa",
-    description: "El idioma se trabaja para usarlo con contexto, no para repetir estructuras.",
+    description:
+      "El idioma se trabaja para usarlo con contexto, no para repetir estructuras.",
   },
   {
     title: "Trayectos con metas concretas",
-    description: "Exámenes, carreras o inglés laboral con el mismo criterio académico.",
+    description:
+      "Exámenes, carreras o inglés laboral con el mismo criterio académico.",
   },
 ];
 
@@ -144,7 +151,8 @@ const whyChooseUsCards = [
   {
     icon: Plane,
     title: "Viajes de estudio",
-    description: "Experiencias que conectan el idioma con situaciones reales y memorables.",
+    description:
+      "Experiencias que conectan el idioma con situaciones reales y memorables.",
     cardClass: "bg-[#fff6ec] text-slate-900",
     iconClass: "bg-[#f6d9b8] text-[#8d4d23]",
     angle: "md:-rotate-[1.4deg]",
@@ -152,7 +160,8 @@ const whyChooseUsCards = [
   {
     icon: GraduationCap,
     title: "Aulas modernas",
-    description: "Espacios preparados para trabajar con foco, ritmo y participación real.",
+    description:
+      "Espacios preparados para trabajar con foco, ritmo y participación real.",
     cardClass: "bg-[#eef6fb] text-slate-900",
     iconClass: "bg-[#cfe4f2] text-[#184669]",
     angle: "md:rotate-[1.1deg]",
@@ -160,7 +169,8 @@ const whyChooseUsCards = [
   {
     icon: MonitorPlay,
     title: "Campus virtual",
-    description: "Recursos digitales para seguir practicando entre clases sin perder continuidad.",
+    description:
+      "Recursos digitales para seguir practicando entre clases sin perder continuidad.",
     cardClass: "bg-[#f5efe6] text-slate-900",
     iconClass: "bg-[#e6d3bb] text-[#684021]",
     angle: "md:-rotate-[0.9deg]",
@@ -168,7 +178,8 @@ const whyChooseUsCards = [
   {
     icon: CheckCircle2,
     title: "Seguimiento real",
-    description: "Devoluciones claras para saber cómo avanzar y qué reforzar en cada etapa.",
+    description:
+      "Devoluciones claras para saber cómo avanzar y qué reforzar en cada etapa.",
     cardClass: "bg-[#edf8f2] text-slate-900",
     iconClass: "bg-[#cfead9] text-[#246247]",
     angle: "md:rotate-[1.6deg]",
@@ -176,7 +187,8 @@ const whyChooseUsCards = [
   {
     icon: Users,
     title: "Grupos reducidos",
-    description: "Cada alumno tiene espacio para participar, consultar y sostener el proceso.",
+    description:
+      "Cada alumno tiene espacio para participar, consultar y sostener el proceso.",
     cardClass: "bg-[#f7f1fb] text-slate-900",
     iconClass: "bg-[#eadcf7] text-[#64458d]",
     angle: "md:-rotate-[1deg]",
@@ -184,7 +196,8 @@ const whyChooseUsCards = [
   {
     icon: Sparkles,
     title: "Enfoque comunicativo",
-    description: "El idioma se trabaja para usarlo con soltura, contexto y objetivos concretos.",
+    description:
+      "El idioma se trabaja para usarlo con soltura, contexto y objetivos concretos.",
     cardClass: "bg-[#fff9e8] text-slate-900",
     iconClass: "bg-[#f6ebad] text-[#7a6210]",
     angle: "md:rotate-[0.8deg]",
@@ -193,40 +206,71 @@ const whyChooseUsCards = [
 
 function HeroSection() {
   return (
-    <section id="inicio" className="organic-hero-surface relative overflow-hidden text-white">
-      <div aria-hidden="true" className="absolute -right-28 -top-32 h-80 w-80 rounded-full border-[32px] border-[#f6c85f]/20" />
-      <div aria-hidden="true" className="absolute bottom-[-9rem] left-[-5rem] h-72 w-72 rounded-full bg-[#246bce]/30 blur-2xl" />
+    <section
+      id="inicio"
+      className="organic-hero-surface relative overflow-hidden text-white"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute -right-28 -top-32 h-80 w-80 rounded-full border-[32px] border-[#f6c85f]/20"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute bottom-[-9rem] left-[-5rem] h-72 w-72 rounded-full bg-[#246bce]/30 blur-2xl"
+      />
       <div className="container relative z-10 grid gap-10 py-14 md:py-20 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-16 lg:py-24">
         <div className="reveal-on-load max-w-2xl">
           <span className="section-kicker inline-flex rotate-[-2deg] border-white/20 !bg-white/10 font-handwriting text-lg !text-white backdrop-blur-md">
-            <BookOpen className="h-4 w-4 text-[#f6c85f]" /> Instituto de inglés en Carapachay
+            <BookOpen className="h-4 w-4 text-[#f6c85f]" /> Instituto de inglés
+            en Carapachay
           </span>
           <h1 className="gradient-heading mt-6 max-w-xl text-4xl font-bold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl">
             Inglés que acompaña cada etapa con una propuesta más clara.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-blue-50 md:text-xl">
-            Desde los primeros pasos hasta exámenes internacionales o programas para empresas, ordenamos el aprendizaje para que avanzar sea concreto y sostenible.
+            Desde los primeros pasos hasta exámenes internacionales o programas
+            para empresas, ordenamos el aprendizaje para que avanzar sea
+            concreto y sostenible.
           </p>
           <p className="mt-4 max-w-xl text-base leading-7 text-blue-100">
-            <span className="font-semibold text-[#f6c85f]">Orientación inicial:</span> te ayudamos a elegir el programa según tu etapa, nivel y objetivo.
+            <span className="font-semibold text-[#f6c85f]">
+              Orientación inicial:
+            </span>{" "}
+            te ayudamos a elegir el programa según tu etapa, nivel y objetivo.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Button asChild size="lg" className="btn-shine min-h-12 rounded-full bg-[#f26b5b] px-7 text-base font-bold text-white shadow-xl shadow-[#071a38]/30 hover:bg-[#ff806d]">
-              <a href="#contacto" className="cta-animate">Quiero asesoramiento <ArrowRight className="cta-arrow ml-2 h-5 w-5" /></a>
+            <Button
+              asChild
+              size="lg"
+              className="btn-shine min-h-12 rounded-full bg-[#f26b5b] px-7 text-base font-bold text-white shadow-xl shadow-[#071a38]/30 hover:bg-[#ff806d]"
+            >
+              <a href="#contacto" className="cta-animate">
+                Quiero asesoramiento{" "}
+                <ArrowRight className="cta-arrow ml-2 h-5 w-5" />
+              </a>
             </Button>
-            <a href="#cursos" className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c85f]">
+            <a
+              href="#cursos"
+              className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 px-6 font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f6c85f]"
+            >
               Ver programas
             </a>
           </div>
           <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-blue-50">
-            {heroHighlights.map((item) => (
-              <span key={item} className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-[#f6c85f]" />{item}</span>
+            {heroHighlights.map(item => (
+              <span key={item} className="inline-flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-[#f6c85f]" />
+                {item}
+              </span>
             ))}
           </div>
         </div>
 
         <div className="reveal-on-load reveal-from-right relative min-w-0 min-h-[360px] lg:min-h-[470px]">
-          <div aria-hidden="true" className="absolute -inset-4 rotate-3 rounded-[42%_58%_56%_44%/46%_42%_58%_54%] bg-[#f6c85f]" />
+          <div
+            aria-hidden="true"
+            className="absolute -inset-4 rotate-3 rounded-[42%_58%_56%_44%/46%_42%_58%_54%] bg-[#f6c85f]"
+          />
           <div className="relative h-[360px] overflow-hidden rounded-[48%_52%_42%_58%/38%_45%_55%_62%] border-[10px] border-white/90 shadow-2xl shadow-[#071a38]/40 lg:h-[470px]">
             <ResponsiveImage
               src={heroImage}
@@ -239,16 +283,27 @@ function HeroSection() {
               decoding="async"
               className="h-full w-full object-cover object-center"
             />
-            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#071a38]/75 via-transparent to-transparent" />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-gradient-to-t from-[#071a38]/75 via-transparent to-transparent"
+            />
           </div>
           <div className="absolute -bottom-5 left-4 max-w-[270px] rotate-[-3deg] rounded-2xl bg-white p-4 text-[#102a5c] shadow-xl lg:-left-8 lg:bottom-10">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f26b5b]">Nuestra experiencia</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f26b5b]">
+              Nuestra experiencia
+            </p>
             <p className="mt-1 text-2xl font-extrabold">35+ años</p>
-            <p className="text-sm leading-5 text-slate-600">acompañando trayectorias con grupos reducidos y objetivos concretos.</p>
+            <p className="text-sm leading-5 text-slate-600">
+              acompañando trayectorias con grupos reducidos y objetivos
+              concretos.
+            </p>
           </div>
         </div>
       </div>
-      <div aria-hidden="true" className="absolute bottom-[-1px] left-0 h-10 w-full bg-[#fff9f2] [clip-path:polygon(0_100%,100%_0,100%_100%)] md:h-16" />
+      <div
+        aria-hidden="true"
+        className="absolute bottom-[-1px] left-0 h-10 w-full bg-[#fff9f2] [clip-path:polygon(0_100%,100%_0,100%_100%)] md:h-16"
+      />
     </section>
   );
 }
@@ -272,7 +327,10 @@ function StatItem({
         <Icon className="h-5 w-5" />
       </div>
       <div>
-        <div ref={ref} className="organic-stat-number text-3xl font-extrabold text-slate-900">
+        <div
+          ref={ref}
+          className="organic-stat-number text-3xl font-extrabold text-slate-900"
+        >
           {count}
           {suffix}
         </div>
@@ -288,14 +346,31 @@ function StatsBand() {
   return (
     <section className="page-band bg-[#fff9f2] py-8 md:py-10">
       <div className="container">
-        <div ref={ref} className={cn(
+        <div
+          ref={ref}
+          className={cn(
             "organic-stats-band grid gap-3 rounded-[32px] p-6 shadow-xl shadow-[#102a5c]/10 md:grid-cols-3 md:p-8 fade-in-up",
             isVisible && "visible"
           )}
         >
-          <StatItem icon={Clock3} target={35} suffix="+" label="años acompañando trayectorias" />
-          <StatItem icon={Users} target={1000} suffix="+" label="estudiantes formados" />
-          <StatItem icon={Building2} target={50} suffix="+" label="organizaciones capacitadas" />
+          <StatItem
+            icon={Clock3}
+            target={35}
+            suffix="+"
+            label="años acompañando trayectorias"
+          />
+          <StatItem
+            icon={Users}
+            target={1000}
+            suffix="+"
+            label="estudiantes formados"
+          />
+          <StatItem
+            icon={Building2}
+            target={50}
+            suffix="+"
+            label="organizaciones capacitadas"
+          />
         </div>
       </div>
     </section>
@@ -303,16 +378,27 @@ function StatsBand() {
 }
 
 function LearningPathways() {
-  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.12 });
+  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({
+    threshold: 0.12,
+  });
 
   return (
-    <section id="cursos" className="relative overflow-hidden bg-[#fff9f2] py-16 md:py-24">
+    <section
+      id="cursos"
+      className="landing-soft-surface relative overflow-hidden py-16 md:py-24"
+    >
       <WaveDivider position="top" color="#fff9f2" />
       <div className="blob-bg w-[400px] h-[400px] organic-shape top-[-100px] left-[-100px]" />
       <div className="blob-bg w-[300px] h-[300px] organic-shape bottom-[-50px] right-[-50px] bg-[var(--decorative-light)]" />
 
       <div className="container relative z-10 mt-8">
-        <div ref={ref} className={cn("mx-auto max-w-3xl text-center fade-in-up", isVisible && "visible")}>
+        <div
+          ref={ref}
+          className={cn(
+            "mx-auto max-w-3xl text-center fade-in-up",
+            isVisible && "visible"
+          )}
+        >
           <span className="section-kicker inline-flex rotate-[-2deg] !bg-[#f6c85f] !text-[#102a5c] font-handwriting text-lg shadow-md">
             <BookOpen className="h-4 w-4 mr-2" />
             Programas
@@ -321,8 +407,9 @@ function LearningPathways() {
             Elegí el programa según el objetivo que querés resolver
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-slate-600 md:text-xl">
-            Reordenamos la propuesta para que sea más simple identificar por dónde empezar,
-            qué curso te conviene y qué recorrido tiene más sentido para vos.
+            Reordenamos la propuesta para que sea más simple identificar por
+            dónde empezar, qué curso te conviene y qué recorrido tiene más
+            sentido para vos.
           </p>
         </div>
 
@@ -331,16 +418,23 @@ function LearningPathways() {
             <article
               key={path.title}
               style={{ animationDelay: `${index * 60}ms` }}
-              className={cn("organic-card reveal-on-scroll rounded-[26px] p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1", index === 1 ? "!bg-[#102a5c] !text-white" : "!bg-white !text-[#102a5c]")}
+              className={cn(
+                "organic-card reveal-on-scroll rounded-[26px] border border-[#102a5c]/10 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1",
+                index === 1
+                  ? "!bg-white !text-[#102a5c] ring-2 ring-[#f6c85f]/70"
+                  : "!bg-white !text-[#102a5c]"
+              )}
             >
-              <p className={cn("text-sm font-bold uppercase tracking-[0.16em]", index === 1 ? "text-[#f6c85f]" : "text-[#f26b5b]")}>
+              <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#f26b5b]">
                 {path.eyebrow}
               </p>
-              <h3 className={cn("mt-4 text-2xl font-bold", index === 1 ? "text-white" : "text-[#102a5c]")}>{path.title}</h3>
-              <p className={cn("mt-3 text-sm leading-7 md:text-[0.97rem]", index === 1 ? "text-blue-50" : "text-slate-600")}>
+              <h3 className="mt-4 text-2xl font-bold text-[#102a5c]">
+                {path.title}
+              </h3>
+              <p className="mt-3 text-sm leading-7 text-slate-600 md:text-[0.97rem]">
                 {path.description}
               </p>
-              <div className={cn("mt-5 inline-flex rounded-full px-3 py-1 text-xs font-semibold", index === 1 ? "bg-white/10 text-[#f6c85f]" : "bg-[#e7f0ff] text-[#102a5c]")}>
+              <div className="mt-5 inline-flex rounded-full bg-[#e7f0ff] px-3 py-1 text-xs font-semibold text-[#102a5c]">
                 {path.highlight}
               </div>
             </article>
@@ -352,10 +446,15 @@ function LearningPathways() {
 }
 
 function AcademicStorySection() {
-  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.2 });
+  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({
+    threshold: 0.2,
+  });
 
   return (
-    <section id="nosotros" className="page-band relative overflow-hidden py-10 md:py-16">
+    <section
+      id="nosotros"
+      className="page-band relative overflow-hidden py-10 md:py-16"
+    >
       <WaveDivider position="top" color="#faf8f5" />
       <div className="absolute right-0 top-10 h-64 w-64 organic-shape bg-[var(--decorative-light)]/20 blur-2xl" />
       <div className="container mt-8">
@@ -372,17 +471,24 @@ function AcademicStorySection() {
                 loading="lazy"
                 decoding="async"
               />
-              <p className="font-handwriting text-center mt-4 text-gray-700 text-xl font-bold">Aprender compartiendo</p>
+              <p className="font-handwriting text-center mt-4 text-gray-700 text-xl font-bold">
+                Aprender compartiendo
+              </p>
 
-              <div className="absolute -right-6 -bottom-6 note-card p-3 rotate-[10deg] shadow-lg max-w-[200px]">
-                <p className="font-handwriting text-lg text-center leading-tight">¡Más de 35 años enseñando!</p>
+              <div className="absolute -right-6 -bottom-10 z-20 max-w-[200px] rotate-[10deg] note-card p-3 shadow-lg">
+                <p className="font-handwriting text-lg text-center leading-tight">
+                  ¡Más de 35 años enseñando!
+                </p>
               </div>
             </div>
           </div>
 
           <div
             ref={ref}
-            className={cn("relative p-4 md:p-5 slide-in-right", isVisible && "visible")}
+            className={cn(
+              "relative p-4 md:p-5 slide-in-right",
+              isVisible && "visible"
+            )}
           >
             <div className="absolute -left-12 -top-12 h-40 w-40 organic-shape bg-[var(--accent-light)]/20 blur-2xl z-[-1]" />
             <div className="relative">
@@ -394,19 +500,27 @@ function AcademicStorySection() {
                 Aprender con continuidad cambia el resultado
               </h2>
               <p className="mt-4 text-base leading-7 text-[var(--muted-foreground)] md:text-lg">
-                En NewSwindon el inglés se trabaja con criterio académico y cercanía docente.
-                El objetivo es sostener un proceso claro para usar el idioma con más seguridad.
+                En NewSwindon el inglés se trabaja con criterio académico y
+                cercanía docente. El objetivo es sostener un proceso claro para
+                usar el idioma con más seguridad.
               </p>
 
               <div className="mt-6 grid gap-4">
-                {teachingPillars.map((pillar) => (
-                  <div key={pillar.title} className="flex items-start gap-4 p-4 rounded-xl bg-white shadow-sm border border-[var(--border)] hover:border-[var(--accent)] transition-colors">
+                {teachingPillars.map(pillar => (
+                  <div
+                    key={pillar.title}
+                    className="flex items-start gap-4 p-4 rounded-xl bg-white shadow-sm border border-[var(--border)] hover:border-[var(--accent)] transition-colors"
+                  >
                     <div className="mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-[var(--secondary)] text-[var(--primary)]">
                       <CheckCircle2 className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold font-serif text-[var(--foreground)]">{pillar.title}</h3>
-                      <p className="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">{pillar.description}</p>
+                      <h3 className="text-lg font-bold font-serif text-[var(--foreground)]">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-6 text-[var(--muted-foreground)]">
+                        {pillar.description}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -416,7 +530,7 @@ function AcademicStorySection() {
                 {[
                   "Evaluación inicial para ubicarte mejor desde el comienzo.",
                   "Preparación para Cambridge, carreras y contextos laborales.",
-                ].map((item) => (
+                ].map(item => (
                   <div
                     key={item}
                     className="flex items-center gap-2 rounded-xl bg-[var(--primary)]/5 px-4 py-3 text-sm font-medium text-[var(--primary-dark)]"
@@ -438,11 +552,17 @@ function BenefitsSection() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="beneficios" className="relative overflow-hidden bg-[#102a5c] py-16 text-white md:py-24">
+    <section
+      id="beneficios"
+      className="landing-soft-dark relative overflow-hidden py-16 text-white md:py-24"
+    >
       <WaveDivider position="top" color="#fff9f2" />
       <div className="absolute left-10 top-12 h-64 w-64 organic-shape bg-white/5 blur-3xl" />
       <div className="container mt-8">
-        <div ref={ref} className={cn("mb-10 text-center fade-in-up", isVisible && "visible")}>
+        <div
+          ref={ref}
+          className={cn("mb-10 text-center fade-in-up", isVisible && "visible")}
+        >
           <span className="section-kicker inline-flex rotate-[2deg] !bg-[#f6c85f] !text-[#102a5c] font-handwriting text-lg shadow-md">
             <HeartHandshake className="h-4 w-4 mr-2" />
             Elegir bien
@@ -451,8 +571,8 @@ function BenefitsSection() {
             Condiciones claras para sostener la cursada
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-white/80 md:text-lg">
-            La experiencia mejora cuando inscribirte, organizar horarios y seguir el ritmo
-            es simple desde el inicio.
+            La experiencia mejora cuando inscribirte, organizar horarios y
+            seguir el ritmo es simple desde el inicio.
           </p>
         </div>
 
@@ -461,13 +581,39 @@ function BenefitsSection() {
             <div
               key={benefit.title}
               style={{ animationDelay: `${index * 60}ms` }}
-              className={cn("organic-card reveal-on-scroll rounded-[26px] p-6 shadow-xl shadow-[#071a38]/20", index % 2 === 1 ? "bg-[#246bce] text-white" : "bg-white text-[#102a5c]")}
+              className={cn(
+                "organic-card reveal-on-scroll rounded-[26px] p-6 shadow-xl shadow-[#071a38]/20",
+                index % 2 === 1
+                  ? "bg-[#246bce] text-white"
+                  : "bg-white text-[#102a5c]"
+              )}
             >
-              <div className={cn("flex h-12 w-12 items-center justify-center rounded-2xl mb-4", index % 2 === 1 ? "bg-white/15 text-white" : "bg-[#f6c85f] text-[#102a5c]")}>
+              <div
+                className={cn(
+                  "flex h-12 w-12 items-center justify-center rounded-2xl mb-4",
+                  index % 2 === 1
+                    ? "bg-white/15 text-white"
+                    : "bg-[#f6c85f] text-[#102a5c]"
+                )}
+              >
                 <benefit.icon className="h-6 w-6" />
               </div>
-              <h3 className={cn("text-xl font-bold", index % 2 === 1 ? "text-white" : "text-[#102a5c]")}>{benefit.title}</h3>
-              <p className={cn("mt-2 text-sm leading-relaxed md:text-base", index % 2 === 1 ? "text-blue-50" : "text-slate-600")}>{benefit.description}</p>
+              <h3
+                className={cn(
+                  "text-xl font-bold",
+                  index % 2 === 1 ? "text-white" : "text-[#102a5c]"
+                )}
+              >
+                {benefit.title}
+              </h3>
+              <p
+                className={cn(
+                  "mt-2 text-sm leading-relaxed md:text-base",
+                  index % 2 === 1 ? "text-blue-50" : "text-slate-600"
+                )}
+              >
+                {benefit.description}
+              </p>
             </div>
           ))}
         </div>
@@ -477,12 +623,17 @@ function BenefitsSection() {
 }
 
 function WhyChooseUsSection() {
-  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({ threshold: 0.14 });
+  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({
+    threshold: 0.14,
+  });
 
   return (
-    <section className="relative overflow-hidden bg-white py-16 md:py-20">
+    <section className="landing-soft-light relative overflow-hidden py-16 md:py-20">
       <div className="container">
-        <div ref={ref} className={cn("mb-7 max-w-3xl fade-in-up", isVisible && "visible")}>
+        <div
+          ref={ref}
+          className={cn("mb-7 max-w-3xl fade-in-up", isVisible && "visible")}
+        >
           <span className="section-kicker !bg-[#102a5c] !text-white">
             <Sparkles className="h-4 w-4 text-[#f6c85f]" />
             ¿Por qué elegirnos?
@@ -491,8 +642,8 @@ function WhyChooseUsSection() {
             Razones concretas para elegir una cursada bien acompañada
           </h2>
           <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-            Combinamos experiencia docente, seguimiento real y recursos útiles para que el
-            aprendizaje tenga continuidad.
+            Combinamos experiencia docente, seguimiento real y recursos útiles
+            para que el aprendizaje tenga continuidad.
           </p>
         </div>
 
@@ -501,7 +652,11 @@ function WhyChooseUsSection() {
             <article
               key={item.title}
               style={{ animationDelay: `${index * 50}ms` }}
-              className={cn("organic-card creative-note-card reveal-on-scroll", item.cardClass, item.angle)}
+              className={cn(
+                "organic-card creative-note-card reveal-on-scroll",
+                item.cardClass,
+                item.angle
+              )}
             >
               <div
                 className={cn(
@@ -512,8 +667,12 @@ function WhyChooseUsSection() {
                 <item.icon className="h-7 w-7" />
               </div>
               <div>
-                <h3 className="text-2xl font-bold text-[#102a5c]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">{item.description}</p>
+                <h3 className="text-2xl font-bold text-[#102a5c]">
+                  {item.title}
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">
+                  {item.description}
+                </p>
               </div>
             </article>
           ))}
@@ -527,7 +686,10 @@ function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
   return (
-    <section id="empresas" className="page-band relative overflow-hidden bg-[#9f5427] py-12 md:py-20">
+    <section
+      id="empresas"
+      className="landing-soft-accent page-band relative overflow-hidden py-12 md:py-20"
+    >
       <WaveDivider position="top" color="#fff9f2" />
       <div className="absolute inset-0 opacity-20 mix-blend-overlay pointer-events-none">
         <ResponsiveImage
@@ -560,8 +722,9 @@ function EmpresasCTA() {
                 Formación en inglés para equipos que necesitan resolver mejor
               </h2>
               <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
-                Diseñamos programas corporativos con diagnóstico inicial, contenidos a
-                medida y seguimiento claro para RR. HH. y coordinación.
+                Diseñamos programas corporativos con diagnóstico inicial,
+                contenidos a medida y seguimiento claro para RR. HH. y
+                coordinación.
               </p>
 
               <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -569,7 +732,7 @@ function EmpresasCTA() {
                   "Clases in-company, virtuales o mixtas",
                   "Contenidos alineados al sector y al rol",
                   "Seguimiento simple para altas, cambios y avances",
-                ].map((item) => (
+                ].map(item => (
                   <div
                     key={item}
                     className="rounded-2xl border border-white/20 bg-slate-950/55 px-4 py-3 text-sm font-medium leading-6 text-slate-50 shadow-inner shadow-white/5"
@@ -591,14 +754,14 @@ function EmpresasCTA() {
               </Button>
             </div>
 
-            <div className="overflow-hidden rounded-[22px] border border-white/12">
+            <div className="landing-image-frame h-[230px] rounded-[22px] border border-white/12 lg:h-full lg:min-h-[250px]">
               <ResponsiveImage
                 src={companyImage}
                 alt="Capacitación de inglés para equipos profesionales"
                 width={1200}
                 height={800}
                 sizes="(min-width: 1024px) 300px, 100vw"
-                className="h-full min-h-[210px] w-full object-cover object-center"
+                className="h-full w-full object-cover object-center"
                 loading="lazy"
                 decoding="async"
               />
@@ -616,8 +779,12 @@ function ContactSection() {
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const { data: address } = trpc.settings.get.useQuery({ key: "site_address" });
   const { data: hours } = trpc.settings.get.useQuery({ key: "site_hours" });
-  const { data: latitude } = trpc.settings.get.useQuery({ key: "site_latitude" });
-  const { data: longitude } = trpc.settings.get.useQuery({ key: "site_longitude" });
+  const { data: latitude } = trpc.settings.get.useQuery({
+    key: "site_latitude",
+  });
+  const { data: longitude } = trpc.settings.get.useQuery({
+    key: "site_longitude",
+  });
   const displayPhone = phone || "15 3070-7350";
   const displayEmail = email || "swindoncollege2@gmail.com";
   const displayAddress = address || "Carapachay, Buenos Aires, Argentina";
@@ -626,13 +793,19 @@ function ContactSection() {
   const mapLongitude = longitude ? Number(longitude) : undefined;
 
   return (
-    <section id="contacto" className="relative overflow-hidden bg-[#fff9f2] py-16 md:py-24">
+    <section
+      id="contacto"
+      className="landing-soft-contact relative overflow-hidden py-16 md:py-24"
+    >
       <WaveDivider position="top" color="#fff9f2" />
       <div className="absolute left-[-100px] top-[100px] z-[-1] h-[300px] w-[300px] organic-shape bg-[#246bce]/10 blur-3xl" />
 
       <div className="container relative mt-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:items-start lg:gap-12">
-          <div ref={ref} className={cn("slide-in-left", isVisible && "visible")}>
+          <div
+            ref={ref}
+            className={cn("slide-in-left", isVisible && "visible")}
+          >
             <div className="relative p-2 md:p-4">
               <span className="section-kicker mb-2 inline-flex rotate-[-2deg] font-handwriting text-xl !bg-[var(--accent)] !text-white shadow-md">
                 <Phone className="mr-2 h-4 w-4" />
@@ -642,35 +815,74 @@ function ContactSection() {
                 Contanos qué necesitás y te orientamos
               </h2>
               <p className="mt-5 text-lg leading-8 text-slate-600">
-                Completando el formulario podemos sugerirte el programa más adecuado según edad, nivel actual y objetivo.
+                Completando el formulario podemos sugerirte el programa más
+                adecuado según edad, nivel actual y objetivo.
               </p>
 
               <div className="mt-8 space-y-3">
-                <a href={`tel:${displayPhone.replace(/\s/g, "")}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]">
-                  <Phone className="h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
-                  <span className="font-semibold text-[#102a5c]">{displayPhone}</span>
+                <a
+                  href={`tel:${displayPhone.replace(/\s/g, "")}`}
+                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]"
+                >
+                  <Phone
+                    className="h-5 w-5 shrink-0 text-[#246bce]"
+                    aria-hidden="true"
+                  />
+                  <span className="font-semibold text-[#102a5c]">
+                    {displayPhone}
+                  </span>
                 </a>
-                <a href={`mailto:${displayEmail}`} className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]">
-                  <Mail className="h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
-                  <span className="break-all font-semibold text-[#102a5c]">{displayEmail}</span>
+                <a
+                  href={`mailto:${displayEmail}`}
+                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]"
+                >
+                  <Mail
+                    className="h-5 w-5 shrink-0 text-[#246bce]"
+                    aria-hidden="true"
+                  />
+                  <span className="break-all font-semibold text-[#102a5c]">
+                    {displayEmail}
+                  </span>
                 </a>
                 <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
-                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
-                  <span className="break-words font-semibold text-[#102a5c]">{displayAddress}</span>
+                  <MapPin
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]"
+                    aria-hidden="true"
+                  />
+                  <span className="break-words font-semibold text-[#102a5c]">
+                    {displayAddress}
+                  </span>
                 </div>
                 <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
-                  <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]" aria-hidden="true" />
-                  <span className="font-semibold text-[#102a5c]">{displayHours}</span>
+                  <Clock3
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]"
+                    aria-hidden="true"
+                  />
+                  <span className="font-semibold text-[#102a5c]">
+                    {displayHours}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className={cn("slide-in-right relative space-y-5", isVisible && "visible")}>
+          <div
+            className={cn(
+              "slide-in-right relative space-y-5",
+              isVisible && "visible"
+            )}
+          >
             <div className="absolute -right-10 -top-10 z-[-1] h-[220px] w-[220px] organic-shape bg-[#f6c85f]/35 blur-2xl" />
-            <MapView address={displayAddress} lat={mapLatitude} lng={mapLongitude} className="border-white shadow-2xl shadow-[#102a5c]/15" />
+            <MapView
+              address={displayAddress}
+              lat={mapLatitude}
+              lng={mapLongitude}
+              className="border-white shadow-2xl shadow-[#102a5c]/15"
+            />
             <div className="rounded-[30px] bg-white p-3 shadow-2xl shadow-[#102a5c]/10 md:p-4">
-              <p className="mb-4 rotate-[-1deg] text-center font-handwriting text-xl text-[var(--primary)]">¡Dejanos tus datos!</p>
+              <p className="mb-4 rotate-[-1deg] text-center font-handwriting text-xl text-[var(--primary)]">
+                ¡Dejanos tus datos!
+              </p>
               <ContactForm />
             </div>
           </div>
@@ -687,20 +899,21 @@ export default function Home() {
         title="Academia de Inglés en Carapachay"
         description="Aprendé inglés en NewSwindon, academia de Carapachay con grupos reducidos, clases para todas las edades y preparación para exámenes Cambridge."
         structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'LanguageSchool',
-          name: 'NewSwindon English Academy',
-          url: 'https://newswindon.com',
-          description: 'Academia de inglés en Carapachay con programas para todas las edades, exámenes internacionales y empresas.',
-          email: 'swindoncollege2@gmail.com',
-          telephone: '+54 9 11 3070-7350',
+          "@context": "https://schema.org",
+          "@type": "LanguageSchool",
+          name: "NewSwindon English Academy",
+          url: "https://newswindon.com",
+          description:
+            "Academia de inglés en Carapachay con programas para todas las edades, exámenes internacionales y empresas.",
+          email: "swindoncollege2@gmail.com",
+          telephone: "+54 9 11 3070-7350",
           address: {
-            '@type': 'PostalAddress',
-            addressLocality: 'Carapachay',
-            addressRegion: 'Buenos Aires',
-            addressCountry: 'AR',
+            "@type": "PostalAddress",
+            addressLocality: "Carapachay",
+            addressRegion: "Buenos Aires",
+            addressCountry: "AR",
           },
-          areaServed: 'Carapachay, Buenos Aires, Argentina',
+          areaServed: "Carapachay, Buenos Aires, Argentina",
         }}
       />
       <HeroSection />
