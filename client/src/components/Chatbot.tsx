@@ -24,16 +24,16 @@ interface Message {
 const INITIAL_MESSAGE: Message = {
   id: "welcome",
   content:
-    "¡Hola! Soy el asistente virtual de NewSwindon. Puedo ayudarte con cursos, edades, exámenes Cambridge, propuestas para empresas y formas de contacto.",
+    "¡Hola! Soy el asistente virtual de NewSwindon. Puedo ayudarte con edades de inicio, exámenes Cambridge, propuestas para empresas y formas de contacto.",
   role: "assistant",
   timestamp: new Date(),
 };
 
 const QUICK_QUESTIONS = [
-  "¿Qué cursos ofrecen?",
   "¿Desde qué edad se puede empezar?",
   "¿Preparan para Cambridge?",
-  "¿Tienen capacitación para empresas?",
+  "¿Hay opciones para empresas?",
+  "¿Cómo me contacto?",
 ];
 
 export function Chatbot() {
@@ -175,6 +175,8 @@ export function Chatbot() {
         .join("\n")
         .slice(0, 1_000),
       source: "chatbot",
+      tags: "chatbot",
+      priority: "high",
     });
   };
 
@@ -229,10 +231,7 @@ export function Chatbot() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3
-                  id="chatbot-title"
-                  className="text-base font-semibold tracking-tight"
-                >
+                <h3 id="chatbot-title" className="text-base font-semibold tracking-tight">
                   Asistente NewSwindon
                 </h3>
                 <span className="dark-glass-chip px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em]">
@@ -243,7 +242,7 @@ export function Chatbot() {
                 id="chatbot-description"
                 className="mb-0 mt-0.5 hidden text-xs leading-4 text-white/82 sm:block"
               >
-                Cursos, edades, exámenes y opciones para empresas.
+                Edades, Cambridge, empresas y contacto directo.
               </p>
             </div>
           </div>
@@ -251,10 +250,7 @@ export function Chatbot() {
 
         {leadOpen ? (
           <div className="chatbot-contact-panel min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(247,243,235,0.78))] p-4">
-            <form
-              onSubmit={handleLeadSubmit}
-              className="mx-auto flex min-h-full max-w-sm flex-col justify-center py-2"
-            >
+            <form onSubmit={handleLeadSubmit} className="mx-auto flex min-h-full max-w-sm flex-col justify-center py-2">
               <button
                 type="button"
                 onClick={() => setLeadOpen(false)}
@@ -304,11 +300,7 @@ export function Chatbot() {
                 />
                 <Button
                   type="submit"
-                  disabled={
-                    leadMutation.isPending ||
-                    !leadName.trim() ||
-                    !leadEmail.trim()
-                  }
+                  disabled={leadMutation.isPending || !leadName.trim() || !leadEmail.trim()}
                   className="h-11 w-full rounded-xl"
                 >
                   {leadMutation.isPending ? (
@@ -323,12 +315,8 @@ export function Chatbot() {
               </div>
 
               {leadMutation.isError && (
-                <p
-                  className="mb-0 mt-2 text-xs leading-4 text-destructive"
-                  role="alert"
-                >
-                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por
-                  WhatsApp.
+                <p className="mb-0 mt-2 text-xs leading-4 text-destructive" role="alert">
+                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por WhatsApp.
                 </p>
               )}
             </form>
@@ -365,9 +353,7 @@ export function Chatbot() {
                           : "max-w-[88%] rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[15px] font-medium leading-6 text-[var(--foreground)] sm:text-base"
                       )}
                     >
-                      <p className="m-0 whitespace-pre-wrap">
-                        {message.content}
-                      </p>
+                      <p className="m-0 whitespace-pre-wrap">{message.content}</p>
                     </div>
 
                     {message.role === "user" && (
@@ -410,7 +396,7 @@ export function Chatbot() {
             >
               <div className="flex items-center gap-2">
                 <span className="shrink-0 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
-                  Preguntas
+                  Atajos
                 </span>
                 <div className="chatbot-suggestions-scroll min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
                   <div className="flex w-max flex-nowrap gap-1.5 pr-1">
