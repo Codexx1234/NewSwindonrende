@@ -1274,7 +1274,7 @@ export const appRouter = router({
     }),
 
     getByKey: publicProcedure
-      .input(z.object({ key: z.string() }))
+      .input(z.object({ key: z.string().trim().min(1).max(100) }))
       .query(async ({ input }) => {
         const block = await db.getContentBlockByKey(input.key);
         return block ? block.value || (block as any).defaultValue : undefined;
@@ -1292,8 +1292,8 @@ export const appRouter = router({
       })
       .input(
         z.object({
-          key: z.string(),
-          value: z.string(),
+          key: z.string().trim().min(1).max(100),
+          value: z.string().max(5000),
         })
       )
       .mutation(async ({ input, ctx }) => {

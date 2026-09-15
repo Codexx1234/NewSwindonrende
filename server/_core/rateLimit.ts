@@ -93,6 +93,16 @@ export const contactRateLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+export const vitalsRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: {
+    error: "Demasiadas métricas. Por favor, espera un momento.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 export const globalRateLimiter = rateLimit({
   windowMs: 1 * 60 * 1000,
   max: 100,

@@ -17,6 +17,8 @@ services:
         generateValue: true
       - key: VITE_APP_ID
         value: newswindon-prod
+      - key: PUBLIC_SITE_URL
+        value: https://newswindon.com
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM

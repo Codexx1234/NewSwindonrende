@@ -14,6 +14,7 @@ import {
   authRateLimiter,
   contactRateLimiter,
   globalRateLimiter,
+  vitalsRateLimiter,
 } from "./rateLimit";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -170,6 +171,82 @@ async function startServer() {
   // Compresión negociada: Node/Express prioriza Brotli (`br`) y usa gzip como fallback.
   app.use(compression({ threshold: 1024 }));
 
+  // File Upload Endpoint: solo admins autenticados y con validación de contenido real.
+  // Se monta antes del parser JSON global para permitir imágenes de hasta 5 MB
+  // sin ampliar innecesariamente el límite de todas las APIs.
+  app.post(
+    "/api/upload",
+    authRateLimiter,
+    express.json({ limit: "7mb" }),
+    async (req, res) => {
+      try {
+        if (!isAllowedMutationOrigin(req, ENV.publicSiteUrl)) {
+          return res.status(403).json({ error: "Origen no permitido" });
+        }
+        const user = await sdk.authenticateRequest(req);
+        if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
+          return res
+            .status(401)
+            .json({ error: "Se requiere una sesión de administrador" });
+        }
+
+        const { image } = req.body as { image?: unknown };
+        if (typeof image !== "string") {
+          return res.status(400).json({ error: "Faltan datos de la imagen" });
+        }
+
+        const matches = image.match(
+          /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i
+        );
+        if (!matches) {
+          return res.status(400).json({ error: "Formato de imagen inválido" });
+        }
+
+        const buffer = Buffer.from(matches[2], "base64");
+        const maxSize = 5 * 1024 * 1024;
+        if (buffer.length === 0 || buffer.length > maxSize) {
+          return res
+            .status(400)
+            .json({ error: "La imagen debe pesar entre 1 byte y 5 MB" });
+        }
+
+        const metadata = await sharp(buffer).metadata();
+        if (
+          !metadata.format ||
+          !["jpeg", "png", "webp", "gif"].includes(metadata.format) ||
+          !metadata.width ||
+          !metadata.height ||
+          metadata.width > 5_000 ||
+          metadata.height > 5_000
+        ) {
+          return res.status(400).json({
+            error: "La imagen no es válida o supera las dimensiones permitidas",
+          });
+        }
+
+        const fileName = `${crypto.randomUUID()}.webp`;
+        const uploadDir = path.join(
+          process.cwd(),
+          "client",
+          "public",
+          "uploads"
+        );
+        const uploadPath = path.join(uploadDir, fileName);
+        fs.mkdirSync(uploadDir, { recursive: true });
+
+        await sharp(buffer)
+          .resize(1200, null, { withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toFile(uploadPath);
+
+        return res.json({ url: `/uploads/${fileName}` });
+      } catch (error) {
+        logger.error({ err: serializeError(error) }, "Image upload failed");
+        return res.status(500).json({ error: "Error al subir la imagen" });
+      }
+    }
+  );
+
   // Parsear el body antes de los endpoints JSON públicos y privados.
   app.use(express.json({ limit: "512kb" }));
   app.use(express.urlencoded({ limit: "128kb", extended: true }));
@@ -206,8 +283,9 @@ async function startServer() {
     }
   });
 
-  // Endpoint anónimo para Web Vitals; solo acepta métricas conocidas y valores acotados.
-  app.post("/api/performance/vitals", async (req, res) => {
+  // Endpoint anónimo para Web Vitals; protegido para evitar que una petición pública
+  // pueda llenar la base de datos con métricas falsas.
+  app.post("/api/performance/vitals", vitalsRateLimiter, async (req, res) => {
     const body = req.body as Record<string, unknown>;
     const metricName =
       typeof body?.metricName === "string" ? body.metricName.toUpperCase() : "";
@@ -291,63 +369,6 @@ async function startServer() {
       },
     })
   );
-
-  // File Upload Endpoint: solo admins autenticados y con validación de contenido real.
-  app.post("/api/upload", authRateLimiter, async (req, res) => {
-    try {
-      const user = await sdk.authenticateRequest(req);
-      if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
-        return res
-          .status(401)
-          .json({ error: "Se requiere una sesión de administrador" });
-      }
-
-      const { image } = req.body as { image?: unknown };
-      if (typeof image !== "string") {
-        return res.status(400).json({ error: "Faltan datos de la imagen" });
-      }
-
-      const matches = image.match(
-        /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i
-      );
-      if (!matches) {
-        return res.status(400).json({ error: "Formato de imagen inválido" });
-      }
-
-      const buffer = Buffer.from(matches[2], "base64");
-      const maxSize = 10 * 1024 * 1024;
-      if (buffer.length === 0 || buffer.length > maxSize) {
-        return res
-          .status(400)
-          .json({ error: "La imagen debe pesar entre 1 byte y 10 MB" });
-      }
-
-      const metadata = await sharp(buffer).metadata();
-      if (
-        !metadata.format ||
-        !["jpeg", "png", "webp", "gif"].includes(metadata.format)
-      ) {
-        return res
-          .status(400)
-          .json({ error: "El contenido no es una imagen válida" });
-      }
-
-      const fileName = `${crypto.randomUUID()}.webp`;
-      const uploadDir = path.join(process.cwd(), "client", "public", "uploads");
-      const uploadPath = path.join(uploadDir, fileName);
-      fs.mkdirSync(uploadDir, { recursive: true });
-
-      await sharp(buffer)
-        .resize(1200, null, { withoutEnlargement: true })
-        .webp({ quality: 80 })
-        .toFile(uploadPath);
-
-      return res.json({ url: `/uploads/${fileName}` });
-    } catch (error) {
-      logger.error({ err: serializeError(error) }, "Image upload failed");
-      return res.status(500).json({ error: "Error al subir la imagen" });
-    }
-  });
 
   // Login local: limitar intentos antes del middleware tRPC.
   app.use("/api/trpc/auth.login", authRateLimiter);
