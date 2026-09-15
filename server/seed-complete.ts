@@ -122,6 +122,38 @@ export async function seedComplete() {
       logger.info("Users already exist; skipping admin creation");
     }
 
+    if (ENV.adminPasswordReset) {
+      const adminUser = await db
+        .select()
+        .from(users)
+        .where(sql`LOWER(email) = ${adminEmail.toLowerCase()}`)
+        .limit(1);
+
+      if (adminUser[0]) {
+        await db
+          .update(users)
+          .set({
+            password: hashPassword(ENV.adminPasswordReset),
+            role:
+              adminUser[0].role === "super_admin"
+                ? adminUser[0].role
+                : "super_admin",
+            loginMethod: "local",
+            updatedAt: new Date(),
+          })
+          .where(sql`id = ${adminUser[0].id}`);
+        logger.warn(
+          { adminEmail },
+          "Admin password reset from ADMIN_PASSWORD_RESET; remove this environment variable after successful login"
+        );
+      } else {
+        logger.warn(
+          { adminEmail },
+          "ADMIN_PASSWORD_RESET was set but the configured admin email was not found"
+        );
+      }
+    }
+
     // 2. Seed FAQs
     const existingFaqs = await db.select().from(chatbotFaqs).limit(1);
     if (existingFaqs.length === 0) {

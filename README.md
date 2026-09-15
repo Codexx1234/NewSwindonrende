@@ -28,10 +28,12 @@ La aplicación queda disponible en `http://localhost:3000`.
 
 | Variable                 | Descripción                                                                                      | Requerida                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------- |
-| `DATABASE_URL`           | URL de PostgreSQL                                                                                | Sí                                    |
-| `JWT_SECRET`             | Secreto de sesiones de al menos 16 caracteres                                                    | Sí                                    |
+| `DATABASE_URL`           | URL pooled de PostgreSQL para la aplicación                                                      | Sí                                    |
+| `DATABASE_URL_UNPOOLED`  | URL directa de PostgreSQL para migraciones                                                       | Recomendado en Neon                   |
+| `JWT_SECRET`             | Secreto estable de sesiones de al menos 32 caracteres                                            | Sí                                    |
 | `INITIAL_ADMIN_EMAIL`    | Correo del administrador inicial                                                                 | Sí                                    |
-| `INITIAL_ADMIN_PASSWORD` | Contraseña inicial del administrador local                                                       | Recomendado como respaldo             |
+| `INITIAL_ADMIN_PASSWORD` | Contraseña inicial del administrador local; sólo se usa si la base no tiene usuarios             | Recomendado como respaldo             |
+| `ADMIN_PASSWORD_RESET`   | Reset temporal de contraseña para `INITIAL_ADMIN_EMAIL`; borrar después de entrar                | Sólo recuperación                     |
 | `GOOGLE_CLIENT_ID`       | Client ID de Google Cloud OAuth                                                                  | Para Google OAuth                     |
 | `GOOGLE_CLIENT_SECRET`   | Client secret de Google Cloud OAuth                                                              | Para Google OAuth                     |
 | `GOOGLE_REDIRECT_URI`    | Callback, por ejemplo `https://newswindon.com/api/oauth/google/callback`                         | Recomendado en producción             |
@@ -48,6 +50,8 @@ https://newswindon.com/api/oauth/google/callback
 ```
 
 El acceso de Google valida el estado anti-CSRF, verifica el correo recibido por Google, comprueba la lista permitida y crea la misma sesión administrativa httpOnly usada por el login local. Un correo no autorizado no puede entrar aunque tenga una cuenta válida de Google.
+
+Si el login local rechaza una contraseña que está cargada en secretos, revisar si el usuario ya existía: `INITIAL_ADMIN_PASSWORD` no actualiza contraseñas existentes. Para recuperar acceso, configurar temporalmente `ADMIN_PASSWORD_RESET` en Render con una contraseña nueva, desplegar/reiniciar, entrar con `INITIAL_ADMIN_EMAIL` y esa contraseña, y luego borrar `ADMIN_PASSWORD_RESET`. `JWT_SECRET` debe mantenerse estable entre deploys; cambiarlo invalida las sesiones existentes.
 
 ## Panel de administración
 
@@ -75,7 +79,9 @@ Sin `RESEND_API_KEY`, el formulario sigue guardando la consulta y devuelve un me
 
 ## Despliegue en Render
 
-El archivo `render.yaml` define el servicio Node, PostgreSQL, `JWT_SECRET` generado, el correo autorizado, las variables públicas y los secretos OAuth/Resend. Después de conectar el repositorio, hay que completar en Render los valores marcados como `sync: false`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `RESEND_API_KEY` y `EMAIL_FROM`. En Resend, el dominio del remitente debe estar verificado y su DNS debe conservar los registros SPF/DKIM indicados por el panel; después conviene comenzar con DMARC `p=none`, revisar los reportes y endurecer gradualmente la política.
+El archivo `render.yaml` define el servicio Node, ejecuta migraciones antes de publicar una nueva versión y deja los secretos fuera del repositorio. La base se configura mediante `DATABASE_URL` como secreto de Render; para producción gratuita o de bajo costo conviene usar Neon Postgres o una base Render paga. No usar Render Postgres free para datos reales: vence a los 30 días y no incluye backups.
+
+Después de conectar el repositorio, hay que completar en Render los valores marcados como `sync: false`: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET`, `INITIAL_ADMIN_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `RESEND_API_KEY` y `EMAIL_FROM`. En Neon, usar la URL pooled para `DATABASE_URL` y la URL directa, sin `-pooler`, para `DATABASE_URL_UNPOOLED`. `ADMIN_PASSWORD_RESET` queda reservado para recuperación temporal de acceso. En Resend, el dominio del remitente debe estar verificado y su DNS debe conservar los registros SPF/DKIM indicados por el panel; después conviene comenzar con DMARC `p=none`, revisar los reportes y endurecer gradualmente la política.
 
 ## Observabilidad, rendimiento y seguridad
 

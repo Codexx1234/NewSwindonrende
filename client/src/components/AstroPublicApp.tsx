@@ -8,6 +8,7 @@ import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { MobileContactBar } from "@/components/MobileContactBar";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { fetchWithClientTimeout } from "@/lib/apiFetch";
 import { trpc } from "@/lib/trpc";
 import { httpBatchLink } from "@trpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -96,10 +97,7 @@ export function PublicRuntime({
           url: "/api/trpc",
           transformer: superjson,
           fetch(input, init) {
-            return globalThis.fetch(input, {
-              ...(init ?? {}),
-              credentials: "include",
-            });
+            return fetchWithClientTimeout(input, init);
           },
         }),
       ],

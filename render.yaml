@@ -1,20 +1,23 @@
 services:
   - type: web
     name: newswindon-web
-    env: node
+    runtime: node
     plan: free
-    buildCommand: pnpm install && pnpm build
+    buildCommand: pnpm install --frozen-lockfile && pnpm build
+    preDeployCommand: pnpm db:migrate
     startCommand: pnpm start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "24.19.0"
       - key: DATABASE_URL
-        fromDatabase:
-          name: newswindon-db
-          property: connectionString
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
       - key: JWT_SECRET
-        generateValue: true
+        sync: false
       - key: VITE_APP_ID
         value: newswindon-prod
       - key: PUBLIC_SITE_URL
@@ -32,6 +35,8 @@ services:
       - key: INITIAL_ADMIN_EMAIL
         value: gabinicogomez@gmail.com
       - key: INITIAL_ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_PASSWORD_RESET
         sync: false
       - key: GOOGLE_ALLOWED_EMAILS
         value: gabinicogomez@gmail.com
@@ -59,7 +64,3 @@ services:
         value: "10"
       - key: DB_MAX_LIFETIME_SECONDS
         value: "1800"
-
-databases:
-  - name: newswindon-db
-    plan: free
