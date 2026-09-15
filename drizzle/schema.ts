@@ -81,6 +81,9 @@ export const contacts = pgTable(
     utmCampaign: text("utmCampaign"),
     referrer: text("referrer"),
     status: contactStatusEnum("status").notNull().default("nuevo"),
+    priority: text("priority").notNull().default("normal"),
+    tags: text("tags"),
+    nextFollowUpAt: timestamp("nextFollowUpAt"),
     notes: text("notes"),
     /** AES-256-GCM envelope for selected sensitive fields; null means legacy/plaintext row. */
     encryptedData: text("encryptedData"),
@@ -99,6 +102,9 @@ export const contacts = pgTable(
       table.createdAt
     ),
     emailIdx: index("contacts_email_idx").on(table.email),
+    nextFollowUpIdx: index("contacts_next_follow_up_idx").on(
+      table.nextFollowUpAt
+    ),
   })
 );
 

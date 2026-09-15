@@ -34,6 +34,8 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   ADMIN_EMAIL: z.string().email().optional(),
+  CLOUDINARY_CLOUD_NAME: z.string().optional(),
+  CLOUDINARY_UPLOAD_PRESET: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   GOOGLE_REDIRECT_URI: z.string().url().optional(),
@@ -108,6 +110,8 @@ export const ENV = {
   resendApiKey: _env.data.RESEND_API_KEY ?? "",
   emailFrom: _env.data.EMAIL_FROM ?? "",
   adminEmail: _env.data.ADMIN_EMAIL ?? "",
+  cloudinaryCloudName: _env.data.CLOUDINARY_CLOUD_NAME ?? "",
+  cloudinaryUploadPreset: _env.data.CLOUDINARY_UPLOAD_PRESET ?? "",
   googleClientId: _env.data.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: _env.data.GOOGLE_CLIENT_SECRET ?? "",
   googleRedirectUri: _env.data.GOOGLE_REDIRECT_URI ?? "",
@@ -126,4 +130,5 @@ export const ENV = {
   dbConnectTimeoutSeconds: _env.data.DB_CONNECT_TIMEOUT_SECONDS ?? 10,
   dbMaxLifetimeSeconds: _env.data.DB_MAX_LIFETIME_SECONDS ?? 1800,
   isProduction: _env.data.NODE_ENV === "production",
+  isTest: _env.data.NODE_ENV === "test",
 };

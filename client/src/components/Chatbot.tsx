@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, MessageCircle, Send, User, X } from "lucide-react";
+import { Bot, CheckCircle, MessageCircle, Send, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -33,12 +33,34 @@ export function Chatbot() {
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [leadOpen, setLeadOpen] = useState(false);
+  const [leadName, setLeadName] = useState("");
+  const [leadEmail, setLeadEmail] = useState("");
+  const [leadPhone, setLeadPhone] = useState("");
+  const hasConversation = messages.some(message => message.role === "user");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
 
   const chatMutation = trpc.chatbot.ask.useMutation();
+  const leadMutation = trpc.contacts.submit.useMutation({
+    onSuccess: result => {
+      const assistantMessage: Message = {
+        id: (Date.now() + 2).toString(),
+        content:
+          result.message ||
+          "Gracias, recibimos tus datos. Te vamos a contactar a la brevedad.",
+        role: "assistant",
+        timestamp: new Date(),
+      };
+      setMessages(prev => [...prev, assistantMessage]);
+      setLeadName("");
+      setLeadEmail("");
+      setLeadPhone("");
+      setLeadOpen(false);
+    },
+  });
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
@@ -121,6 +143,26 @@ export function Chatbot() {
     }
   };
 
+  const handleLeadSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!leadName.trim() || !leadEmail.trim()) return;
+
+    leadMutation.mutate({
+      fullName: leadName.trim(),
+      email: leadEmail.trim(),
+      phone: leadPhone.trim() || undefined,
+      contactType: "individual",
+      message: messages
+        .filter(message => message.role === "user")
+        .slice(-3)
+        .map(message => message.content)
+        .join("\n"),
+      source: "chatbot",
+      tags: "chatbot",
+      priority: "high",
+    });
+  };
+
   return (
     <>
       <button
@@ -128,9 +170,9 @@ export function Chatbot() {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-4 right-auto z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300 md:bottom-20 md:left-auto md:right-6",
+          "fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-auto z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300 md:bottom-6 md:left-auto md:right-6",
           "bg-[linear-gradient(135deg,var(--primary),#21476d)] hover:scale-110 hover:shadow-[0_24px_44px_rgba(11,26,40,0.34)]",
-          isOpen && "rotate-90"
+          isOpen && "rotate-90 max-sm:hidden"
         )}
         aria-label={isOpen ? "Cerrar chat" : "Abrir chat"}
         aria-expanded={isOpen}
@@ -155,7 +197,7 @@ export function Chatbot() {
         className={cn("chatbot-container", isOpen ? "open" : "closed")}
         style={{ zIndex: 90 }}
       >
-        <div className="gradient-primary relative border-b border-white/10 px-5 py-4 text-white">
+        <div className="gradient-primary relative shrink-0 border-b border-white/10 px-5 py-3 text-white sm:py-4">
           <button
             type="button"
             onClick={() => setIsOpen(false)}
@@ -199,7 +241,7 @@ export function Chatbot() {
           role="log"
           aria-live="polite"
           aria-relevant="additions"
-          className="min-h-0 flex-1 overscroll-contain bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4"
+          className="chatbot-messages min-h-0 flex-1 overscroll-contain bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4"
         >
           <div className="space-y-4 pb-1">
             {messages.map(message => (
@@ -269,30 +311,110 @@ export function Chatbot() {
         </ScrollArea>
 
         <div
-          className="shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-3 backdrop-blur-sm"
+          className={cn(
+            "chatbot-quick-actions shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-3 backdrop-blur-sm",
+            hasConversation && !leadOpen && "max-sm:px-3 max-sm:py-2"
+          )}
           role="group"
           aria-label="Preguntas frecuentes"
         >
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
+          <p
+            className={cn(
+              "mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]",
+              hasConversation && !leadOpen && "max-sm:mb-1 max-sm:text-[10px]"
+            )}
+          >
             Preguntas frecuentes
           </p>
 
-          <div className="flex flex-wrap gap-2">
+          <div
+            className={cn(
+              "flex flex-wrap gap-2",
+              hasConversation &&
+                !leadOpen &&
+                "max-sm:max-h-[48px] max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:flex-nowrap max-sm:pb-1"
+            )}
+          >
             {QUICK_QUESTIONS.map(question => (
               <button
                 key={question}
                 type="button"
                 disabled={isTyping}
                 onClick={() => handleSend(question)}
-                className="min-h-11 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)]"
+                className="min-h-11 shrink-0 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)] max-sm:min-h-10"
               >
                 {question}
               </button>
             ))}
+            <button
+              type="button"
+              disabled={isTyping}
+              onClick={() => setLeadOpen(open => !open)}
+              className="min-h-11 shrink-0 rounded-full border border-[rgba(23,50,77,0.12)] bg-[rgba(199,118,62,0.08)] px-3 py-1.5 text-left text-[12px] font-semibold leading-4 text-[var(--primary)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.14)] max-sm:min-h-10"
+            >
+              Quiero que me contacten
+            </button>
           </div>
+
+          {leadOpen && (
+            <form
+              onSubmit={handleLeadSubmit}
+              className="mt-3 space-y-2 rounded-2xl border border-[rgba(23,50,77,0.08)] bg-white p-3"
+            >
+              <Input
+                value={leadName}
+                onChange={event => setLeadName(event.target.value)}
+                placeholder="Nombre y apellido"
+                autoComplete="name"
+                className="h-10 rounded-xl"
+                required
+              />
+              <Input
+                value={leadEmail}
+                onChange={event => setLeadEmail(event.target.value)}
+                placeholder="Email"
+                type="email"
+                autoComplete="email"
+                className="h-10 rounded-xl"
+                required
+              />
+              <Input
+                value={leadPhone}
+                onChange={event => setLeadPhone(event.target.value)}
+                placeholder="Teléfono opcional"
+                type="tel"
+                autoComplete="tel"
+                className="h-10 rounded-xl"
+              />
+              <Button
+                type="submit"
+                disabled={
+                  leadMutation.isPending ||
+                  !leadName.trim() ||
+                  !leadEmail.trim()
+                }
+                className="h-10 w-full rounded-xl"
+              >
+                {leadMutation.isPending ? (
+                  "Enviando..."
+                ) : (
+                  <>
+                    <CheckCircle className="mr-2 h-4 w-4" />
+                    Enviar datos
+                  </>
+                )}
+              </Button>
+              {leadMutation.isError && (
+                <p className="text-xs text-destructive" role="alert">
+                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por
+                  WhatsApp.
+                </p>
+              )}
+            </form>
+          )}
         </div>
 
-        <div className="shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/90 p-4 backdrop-blur-sm">
+        <div className="chatbot-composer shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/90 p-4 backdrop-blur-sm">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
             Escribí tu consulta
           </p>

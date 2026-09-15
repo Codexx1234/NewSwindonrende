@@ -177,6 +177,9 @@ export async function runMigrations(): Promise<void> {
     "utmCampaign" TEXT,
     referrer TEXT,
     status contact_status NOT NULL DEFAULT 'nuevo',
+    priority TEXT NOT NULL DEFAULT 'normal',
+    tags TEXT,
+    "nextFollowUpAt" TIMESTAMP,
     notes TEXT,
     "encryptedData" TEXT,
     "emailSent" BOOLEAN NOT NULL DEFAULT false,
@@ -187,6 +190,13 @@ export async function runMigrations(): Promise<void> {
 
   await run(
     `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "encryptedData" TEXT`
+  );
+  await run(
+    `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal'`
+  );
+  await run(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS tags TEXT`);
+  await run(
+    `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "nextFollowUpAt" TIMESTAMP`
   );
 
   await run(`CREATE TABLE IF NOT EXISTS testimonials (
@@ -349,6 +359,9 @@ export async function runMigrations(): Promise<void> {
     `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`
   );
   await run(`CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`);
+  await run(
+    `CREATE INDEX IF NOT EXISTS contacts_next_follow_up_idx ON contacts("nextFollowUpAt") WHERE "nextFollowUpAt" IS NOT NULL`
+  );
   await run(
     `CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`
   );
@@ -518,7 +531,7 @@ export async function getAllContacts(
     if (filters?.search?.trim()) {
       const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
       conditions.push(
-        sql`LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm}`
+        sql`(LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.phone}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.companyName}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.tags}, '')) LIKE ${searchTerm})`
       );
     }
 
@@ -561,6 +574,12 @@ export async function getContactsCount(filters?: {
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
     if (filters?.contactType)
       conditions.push(eq(contacts.contactType, filters.contactType));
+    if (filters?.search?.trim()) {
+      const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
+      conditions.push(
+        sql`(LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.phone}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.companyName}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.tags}, '')) LIKE ${searchTerm})`
+      );
+    }
 
     const result = await db
       .select({ count: sql<number>`count(*)` })
@@ -606,9 +625,18 @@ export async function updateContactStatus(
   notes?: string
 ) {
   return runQuery(async db => {
+    const contactedAt =
+      status === "contactado" || status === "en_proceso"
+        ? new Date()
+        : undefined;
     const results = await db
       .update(contacts)
-      .set({ status, notes, updatedAt: new Date() })
+      .set({
+        status,
+        notes,
+        ...(contactedAt ? { lastContactedAt: contactedAt } : {}),
+        updatedAt: new Date(),
+      })
       .where(eq(contacts.id, id))
       .returning();
     return results[0];
@@ -1117,6 +1145,14 @@ export async function getSetting(key: string) {
   const cacheKey = redisKey("setting", key);
   const cached = await redisGet(cacheKey);
   if (cached !== null) return cached;
+
+  if (
+    ENV.isTest &&
+    usesLocalPostgres(ENV.databaseUrl) &&
+    DEFAULT_SETTINGS[key] !== undefined
+  ) {
+    return DEFAULT_SETTINGS[key];
+  }
 
   try {
     const value = await runQuery(async db => {

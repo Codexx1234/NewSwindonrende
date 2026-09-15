@@ -224,6 +224,42 @@ async function startServer() {
           });
         }
 
+        const optimizedBuffer = await sharp(buffer)
+          .resize(1200, null, { withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer();
+
+        if (ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset) {
+          const formData = new FormData();
+          formData.set(
+            "file",
+            new Blob([optimizedBuffer], { type: "image/webp" }),
+            "newswindon.webp"
+          );
+          formData.set("upload_preset", ENV.cloudinaryUploadPreset);
+          formData.set("folder", "newswindon");
+
+          const cloudinaryResponse = await fetch(
+            `https://api.cloudinary.com/v1_1/${ENV.cloudinaryCloudName}/image/upload`,
+            { method: "POST", body: formData }
+          );
+          const cloudinaryBody = (await cloudinaryResponse
+            .json()
+            .catch(() => ({}))) as {
+            secure_url?: string;
+            error?: { message?: string };
+          };
+
+          if (!cloudinaryResponse.ok || !cloudinaryBody.secure_url) {
+            logger.warn(
+              { providerError: cloudinaryBody.error?.message },
+              "Cloudinary upload failed; falling back to local upload"
+            );
+          } else {
+            return res.json({ url: cloudinaryBody.secure_url });
+          }
+        }
+
         const fileName = `${crypto.randomUUID()}.webp`;
         const uploadDir = path.join(
           process.cwd(),
@@ -234,10 +270,7 @@ async function startServer() {
         const uploadPath = path.join(uploadDir, fileName);
         fs.mkdirSync(uploadDir, { recursive: true });
 
-        await sharp(buffer)
-          .resize(1200, null, { withoutEnlargement: true })
-          .webp({ quality: 80 })
-          .toFile(uploadPath);
+        await fs.promises.writeFile(uploadPath, optimizedBuffer);
 
         return res.json({ url: `/uploads/${fileName}` });
       } catch (error) {

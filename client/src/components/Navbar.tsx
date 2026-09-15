@@ -2,9 +2,18 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { BookOpen, GraduationCap, Mail, Menu, Phone } from "lucide-react";
+import {
+  BookOpen,
+  GraduationCap,
+  Mail,
+  Menu,
+  Moon,
+  Phone,
+  Sun,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const navLinks = [
   { href: "/", label: "Inicio" },
@@ -16,6 +25,7 @@ const navLinks = [
 ];
 
 export function Navbar() {
+  const { theme, toggleTheme } = useTheme();
   const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
   const trackPhoneClick = trpc.metrics.trackPhoneClick.useMutation();
@@ -70,6 +80,7 @@ export function Navbar() {
 
     return href === location;
   };
+  const ThemeIcon = theme === "dark" ? Sun : Moon;
 
   return (
     <>
@@ -168,6 +179,18 @@ export function Navbar() {
                   Hablemos
                 </a>
               </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={toggleTheme}
+                className="rounded-xl border border-slate-900/8 bg-white/70 text-[var(--primary)] shadow-sm hover:bg-white"
+                aria-label={
+                  theme === "dark" ? "Usar tema claro" : "Usar tema oscuro"
+                }
+              >
+                <ThemeIcon className="h-4 w-4" />
+              </Button>
             </div>
 
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
@@ -226,6 +249,15 @@ export function Navbar() {
                   </nav>
 
                   <div className="mt-auto rounded-[24px] border border-[rgba(23,50,77,0.08)] bg-[rgba(231,239,244,0.45)] p-5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={toggleTheme}
+                      className="mb-4 w-full justify-start gap-3 rounded-xl"
+                    >
+                      <ThemeIcon className="h-4 w-4" />
+                      {theme === "dark" ? "Tema claro" : "Tema oscuro"}
+                    </Button>
                     <div className="mb-4 space-y-3 text-sm">
                       <a
                         href={`tel:${displayPhone.replace(/\s/g, "")}`}

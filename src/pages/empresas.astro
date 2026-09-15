@@ -93,12 +93,12 @@ const process = [
     <section data-editor-id="empresas.hero.section" style={contentSectionStyle("empresas.hero.section")} hidden={!contentVisible("empresas.hero.section")} class="organic-company-hero relative overflow-hidden text-white">
       <div class="organic-company-grid" aria-hidden="true"></div>
       <div class="container relative z-10">
-        <div class="grid gap-12 py-10 md:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-8">
+        <div class="grid gap-12 py-12 pb-24 md:py-20 md:pb-28 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-24 lg:pb-28">
         <div class="max-w-3xl reveal-on-load">
           {contentVisible("empresas.hero.eyebrow") && <p data-editor-id="empresas.hero.eyebrow" style={contentTextStyle("empresas.hero.eyebrow")} class="organic-eyebrow organic-eyebrow-dark">{contentText("empresas.hero.eyebrow", "NewSwindon para empresas")}</p>}
           {contentVisible("empresas.hero.title") && <h1 data-editor-id="empresas.hero.title" style={contentTextStyle("empresas.hero.title")} class="mt-6 text-5xl font-black leading-[0.98] tracking-[-0.06em] md:text-7xl">{contentText("empresas.hero.title", "Equipos que se comunican mejor, trabajan mejor.")}</h1>}
           {contentVisible("empresas.hero.description") && <p data-editor-id="empresas.hero.description" style={contentTextStyle("empresas.hero.description")} class="mt-7 max-w-2xl text-lg leading-8 text-violet-50 md:text-xl">{contentText("empresas.hero.description", "Programas de inglés diseñados alrededor de los desafíos reales de tu organización: reuniones, clientes, presentaciones y colaboración internacional.")}</p>}
-          <div class="relative z-20 mt-9 flex flex-col gap-3 sm:flex-row">
+          <div class="relative z-20 mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             {contentVisible("empresas.hero.primaryCta") && <a data-editor-id="empresas.hero.primaryCta" href={primaryCtaHref} class:list={["organic-button", primaryCtaClass]}>{contentProperty("empresas.hero.primaryCta", "label", "Hablar con un asesor")} <span aria-hidden="true">→</span></a>}
             {contentVisible("empresas.hero.secondaryCta") && <a data-editor-id="empresas.hero.secondaryCta" href={secondaryCtaHref} class:list={["organic-button", secondaryCtaClass]}>{contentProperty("empresas.hero.secondaryCta", "label", "Conocer la propuesta")}</a>}
           </div>
