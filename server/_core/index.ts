@@ -471,3 +471,4 @@ startServer().catch(error => {
   captureException(error, { phase: "startup", error: serializeError(error) });
   process.exitCode = 1;
 });
+
