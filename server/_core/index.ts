@@ -275,7 +275,9 @@ async function startServer() {
     }
   });
 
-  // Endpoint anónimo para Web Vitals; protegido para evitar que una petición pública\n  // pueda llenar la base de datos con métricas falsas.\n  app.post("/api/performance/vitals", vitalsRateLimiter, async (req, res) => {
+  // Endpoint anónimo para Web Vitals; protegido para evitar que una petición pública
+  // pueda llenar la base de datos con métricas falsas.
+  app.post("/api/performance/vitals", vitalsRateLimiter, async (req, res) => {
     const body = req.body as Record<string, unknown>;
     const metricName =
       typeof body?.metricName === "string" ? body.metricName.toUpperCase() : "";
