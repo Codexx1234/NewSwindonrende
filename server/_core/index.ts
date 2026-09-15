@@ -180,6 +180,9 @@ async function startServer() {
     express.json({ limit: "7mb" }),
     async (req, res) => {
       try {
+        if (!isAllowedMutationOrigin(req, ENV.publicSiteUrl)) {
+          return res.status(403).json({ error: "Origen no permitido" });
+        }
         const user = await sdk.authenticateRequest(req);
         if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
           return res
