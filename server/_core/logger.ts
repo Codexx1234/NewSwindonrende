@@ -51,10 +51,12 @@ function sanitizeErrorMessage(message: string) {
 
 export function serializeError(error: unknown) {
   if (error instanceof Error) {
+    const cause = (error as Error & { cause?: unknown }).cause;
     return {
       name: error.name,
       message: sanitizeErrorMessage(error.message),
       stack: error.stack,
+      ...(cause !== undefined ? { cause: serializeError(cause) } : {}),
     };
   }
   return { message: sanitizeErrorMessage(String(error)) };
