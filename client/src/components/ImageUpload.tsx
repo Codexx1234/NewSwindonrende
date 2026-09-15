@@ -15,7 +15,8 @@ export function ImageUpload({ onUploadSuccess, currentUrl }: ImageUploadProps) {
 
   const handleUpload = useCallback(
     async (file: File) => {
-      const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);\n      if (!allowedTypes.has(file.type)) {
+      const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+      if (!allowedTypes.has(file.type)) {
         toast.error("Por favor, selecciona un archivo de imagen válido.");
         return;
       }
