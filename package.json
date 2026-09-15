@@ -104,6 +104,9 @@
     "zod": "^4.1.12",
     "zod-validation-error": "^5.0.0"
   },
+  "optionalDependencies": {
+    "@astrojs/compiler-binding-linux-x64-gnu": "0.3.2"
+  },
   "devDependencies": {
     "@astrojs/node": "^11.1.4",
     "@astrojs/react": "^6.0.4",
