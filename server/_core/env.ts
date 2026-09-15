@@ -24,12 +24,15 @@ const envSchema = z.object({
   PUBLIC_SITE_URL: z.string().url().optional(),
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
   DATABASE_URL: z.string().min(1),
+  DATABASE_URL_UNPOOLED: z.string().optional(),
+  DATABASE_MIGRATION_URL: z.string().optional(),
   INITIAL_ADMIN_EMAIL: z
     .string()
     .email()
     .optional()
     .default("admin@newswindon.com"),
   INITIAL_ADMIN_PASSWORD: z.string().optional(),
+  ADMIN_PASSWORD_RESET: z.string().min(8).optional(),
   GEMINI_API_KEY: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
@@ -104,8 +107,13 @@ export const ENV = {
   publicSiteUrl: _env.data.PUBLIC_SITE_URL ?? "",
   cookieSecret: _env.data.JWT_SECRET,
   databaseUrl: _env.data.DATABASE_URL,
+  databaseMigrationUrl:
+    _env.data.DATABASE_MIGRATION_URL ??
+    _env.data.DATABASE_URL_UNPOOLED ??
+    _env.data.DATABASE_URL,
   initialAdminEmail: _env.data.INITIAL_ADMIN_EMAIL,
   initialAdminPassword: _env.data.INITIAL_ADMIN_PASSWORD,
+  adminPasswordReset: _env.data.ADMIN_PASSWORD_RESET ?? "",
   geminiApiKey: _env.data.GEMINI_API_KEY ?? "",
   resendApiKey: _env.data.RESEND_API_KEY ?? "",
   emailFrom: _env.data.EMAIL_FROM ?? "",

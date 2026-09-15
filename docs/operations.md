@@ -18,9 +18,13 @@ Los valores secretos se configuran en Render como variables de entorno `sync:fal
 
 `DATA_ENCRYPTION_KEY` debe ser una clave aleatoria de exactamente 32 bytes codificada como 64 caracteres hexadecimales o 43 caracteres base64url. No debe reutilizarse `JWT_SECRET`. La rotación de esta clave requiere un job de re-encriptado versionado, con copia de seguridad y ventana de recuperación; cambiarla sin ese procedimiento hará ilegibles los envelopes antiguos.
 
+`INITIAL_ADMIN_PASSWORD` sólo se aplica cuando la tabla `users` está vacía. Si la contraseña local del administrador se pierde o no coincide con los secretos, usar `ADMIN_PASSWORD_RESET` temporalmente: configurarlo en Render, desplegar o reiniciar, confirmar login con `INITIAL_ADMIN_EMAIL`, y eliminarlo de inmediato para evitar que futuros reinicios vuelvan a cambiar la contraseña.
+
+En Neon, `DATABASE_URL` debe usar la conexión pooled para el tráfico normal de la aplicación y `DATABASE_URL_UNPOOLED` la conexión directa para migraciones. `JWT_SECRET` debe ser un secreto estable; rotarlo invalida sesiones y obliga a volver a iniciar sesión.
+
 ## Health y observabilidad
 
-Render utiliza `GET /health`. Una respuesta `200` confirma una consulta `SELECT 1` exitosa y expone sólo `status`, `database`, `cache.configured`, `cache.ready` y uptime. Redis es opcional y no hace fallar readiness. Una respuesta `503` indica que la base no está disponible. Los logs Pino son JSON, incluyen request ID y duración, y redaccionan cookies, tokens, secretos, contraseñas y parámetros SQL potencialmente sensibles.
+Render utiliza `GET /health`. Una respuesta `200` confirma una consulta `SELECT 1` exitosa y expone sólo `status`, `database`, `cache.configured`, `cache.ready` y uptime. Redis es opcional y no hace fallar readiness. Una respuesta `503` indica que la base no está disponible. Para una operación gratuita razonable, el servicio web puede seguir en Render free, pero la base debe vivir fuera de Render Postgres free, preferentemente en Neon Postgres o en una base Render paga. Render Postgres free vence a los 30 días y no tiene backups, por lo que no sirve para datos reales. Los logs Pino son JSON, incluyen request ID y duración, y redaccionan cookies, tokens, secretos, contraseñas y parámetros SQL potencialmente sensibles.
 
 El navegador envía de forma anónima CLS, FCP, INP, LCP y TTFB a `/api/performance/vitals`; no se envían cookies, email, nombre ni contenido de formularios. El panel administrativo muestra p75/p95, rating y tendencia. Para Sentry, usar una tasa de trazas conservadora y revisar retención antes de habilitarlo.
 
@@ -38,7 +42,7 @@ El comando canónico es:
 pnpm db:migrate
 ```
 
-Es idempotente y se ejecuta antes de levantar el servidor en producción. CI ejecuta `pnpm db:migrate:check` contra el PostgreSQL de servicio antes de typecheck, tests y build. No se debe ejecutar una migración destructiva desde CI ni contra Render sin una copia de seguridad y revisión previa. El journal histórico de Drizzle conserva dialecto MySQL, por lo que la aplicación utiliza su migración PostgreSQL explícita hasta completar una migración formal de herramienta y dialecto.
+Es idempotente y Render lo ejecuta como `preDeployCommand` antes de mover tráfico a una nueva versión. CI ejecuta `pnpm db:migrate:check` contra el PostgreSQL de servicio antes de typecheck, tests y build. No se debe ejecutar una migración destructiva desde CI ni contra producción sin una copia de seguridad y revisión previa. El journal histórico de Drizzle conserva dialecto MySQL, por lo que la aplicación utiliza su migración PostgreSQL explícita hasta completar una migración formal de herramienta y dialecto.
 
 ## Smoke y carga
 
@@ -73,7 +77,7 @@ La restauración de producción requiere aprobación explícita, bloqueo tempora
 
 ## Despliegue y rollback
 
-El despliegue real actual es autodeploy de Render al hacer push a `main`; GitHub Actions valida y no debe presentarse como un despliegue directo a Render. El workflow opcional post-deploy puede usar un deploy hook o API configurado por el operador, pero esas credenciales no se incluyen en el repositorio. Tras desplegar, comprobar `/health`, `/`, `/empresas`, headers de seguridad, robots, sitemap, login de Google y envío del formulario. Ante una regresión, usar el rollback del proveedor al commit conocido y conservar los logs/request IDs de la ventana afectada.
+El despliegue real actual es autodeploy de Render al hacer push a `main`; GitHub Actions valida y no debe presentarse como un despliegue directo a Render. El blueprint no crea una base de datos: `DATABASE_URL` se carga como secreto para apuntar a Neon Postgres, Render Postgres pago u otro PostgreSQL administrado. El workflow opcional post-deploy puede usar un deploy hook o API configurado por el operador, pero esas credenciales no se incluyen en el repositorio. Tras desplegar, comprobar `/health`, `/`, `/empresas`, headers de seguridad, robots, sitemap, login de Google y envío del formulario. Ante una regresión, usar el rollback del proveedor al commit conocido y conservar los logs/request IDs de la ventana afectada.
 
 ## Respuesta a incidentes
 

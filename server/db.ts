@@ -67,20 +67,22 @@ function usesLocalPostgres(databaseUrl: string): boolean {
 
 export function getDb() {
   if (!_db) {
-    const client = postgres(ENV.databaseUrl, {
-      ssl: usesLocalPostgres(ENV.databaseUrl)
-        ? false
-        : { rejectUnauthorized: false },
-      max: ENV.dbPoolMax,
-      idle_timeout: ENV.dbIdleTimeoutSeconds,
-      connect_timeout: ENV.dbConnectTimeoutSeconds,
-      max_lifetime: ENV.dbMaxLifetimeSeconds,
-      prepare: !usesLocalPostgres(ENV.databaseUrl),
-    });
+    const client = createPostgresClient(ENV.databaseUrl, ENV.dbPoolMax);
     _client = client;
     _db = drizzle(client);
   }
   return _db;
+}
+
+function createPostgresClient(databaseUrl: string, max: number) {
+  return postgres(databaseUrl, {
+    ssl: usesLocalPostgres(databaseUrl) ? false : { rejectUnauthorized: false },
+    max,
+    idle_timeout: ENV.dbIdleTimeoutSeconds,
+    connect_timeout: ENV.dbConnectTimeoutSeconds,
+    max_lifetime: ENV.dbMaxLifetimeSeconds,
+    prepare: !usesLocalPostgres(databaseUrl),
+  });
 }
 
 export async function checkDatabaseHealth(): Promise<void> {
@@ -110,7 +112,11 @@ async function runQuery<T>(
 // ==================== MIGRATIONS ====================
 
 export async function runMigrations(): Promise<void> {
-  const db = getDb();
+  const migrationClient =
+    ENV.databaseMigrationUrl === ENV.databaseUrl
+      ? null
+      : createPostgresClient(ENV.databaseMigrationUrl, 1);
+  const db = migrationClient ? drizzle(migrationClient) : getDb();
   logger.info("Running PostgreSQL migrations");
 
   const strict = process.env.NODE_ENV === "production";
@@ -416,6 +422,7 @@ export async function runMigrations(): Promise<void> {
   await run(`CREATE INDEX IF NOT EXISTS users_email_idx ON users(email)`);
 
   await seedDefaultPageContent();
+  if (migrationClient) await migrationClient.end({ timeout: 5 });
   logger.info("PostgreSQL migrations completed");
 }
 

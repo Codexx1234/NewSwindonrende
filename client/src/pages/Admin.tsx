@@ -3323,7 +3323,13 @@ function AIDoctorManagement() {
 
 // Main Admin Page
 export default function Admin() {
-  const { user, loading, isAuthenticated } = useAuth();
+  const {
+    user,
+    loading,
+    error: authError,
+    isAuthenticated,
+    refresh,
+  } = useAuth();
   const path =
     typeof window !== "undefined" ? window.location.pathname : "/admin";
   const [settingsDirty, setSettingsDirty] = useState(false);
@@ -3349,8 +3355,41 @@ export default function Admin() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="flex flex-col items-center gap-4 py-10 text-center">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <div>
+              <p className="font-semibold">Conectando con el panel...</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Si el servicio estaba inactivo en Render, puede tardar unos
+                segundos en despertar.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (authError && !isAuthenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <CardTitle>No pudimos cargar el acceso</CardTitle>
+            <CardDescription>
+              El servidor o la base tardaron demasiado en responder. Probá de
+              nuevo en unos segundos.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <Button onClick={() => void refresh()}>Reintentar</Button>
+            <Button asChild variant="outline">
+              <a href="/admin/login">Volver al login</a>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
