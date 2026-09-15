@@ -47,16 +47,31 @@ export default function LoginPage() {
       window.location.assign("/admin");
     },
     onError: error => {
-      const message =
-        error.data?.code === "UNAUTHORIZED"
-          ? "Email o contraseña incorrectos."
-          : "No se pudo ingresar. Si el servicio estaba inactivo, esperá unos segundos y volvé a intentar.";
-      setError(message);
+      const code = error.data?.code;
+      const invalidCredentials =
+        code === "UNAUTHORIZED" ||
+        error.message.toLowerCase().includes("credenciales inválidas");
+
+      if (invalidCredentials) {
+        setError("Email o contraseña incorrectos.");
+        return;
+      }
+
+      if (code === "TOO_MANY_REQUESTS") {
+        setError(
+          "Hubo demasiados intentos fallidos. Esperá unos minutos y volvé a intentar."
+        );
+        return;
+      }
+
+      setError(
+        "No se pudo ingresar porque el servidor no completó la solicitud. Esperá unos segundos y volvé a intentar."
+      );
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     setError("");
     loginMutation.mutate({ email, password });
   };
@@ -143,7 +158,7 @@ export default function LoginPage() {
                 type="email"
                 placeholder="tu@email.com"
                 value={email}
-                onChange={e => setEmail(e.target.value)}
+                onChange={event => setEmail(event.target.value)}
                 required
                 autoComplete="email"
                 className="h-11 text-base"
@@ -162,7 +177,7 @@ export default function LoginPage() {
                 type="password"
                 placeholder="Tu contraseña"
                 value={password}
-                onChange={e => setPassword(e.target.value)}
+                onChange={event => setPassword(event.target.value)}
                 required
                 autoComplete="current-password"
                 className="h-11 text-base"
