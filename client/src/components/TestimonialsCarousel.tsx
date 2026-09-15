@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { trpc } from "@/lib/trpc";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
-import { Skeleton } from "./ui/skeleton";
 
 interface Testimonial {
   id: number;
@@ -62,17 +61,32 @@ export function TestimonialsCarousel() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
-  const { data: dbTestimonials, isLoading } = trpc.testimonials.list.useQuery();
+  // Keep the public page useful while a sleeping Render/Neon instance wakes up.
+  // Real database testimonials replace the local fallback as soon as they arrive.
+  const { data: dbTestimonials } = trpc.testimonials.list.useQuery(undefined, {
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
 
-  const testimonials = dbTestimonials && dbTestimonials.length > 0 ? dbTestimonials : DEFAULT_TESTIMONIALS;
+  const testimonials =
+    dbTestimonials && dbTestimonials.length > 0
+      ? dbTestimonials
+      : DEFAULT_TESTIMONIALS;
 
   const nextSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % testimonials.length);
+    setCurrentIndex(prev => (prev + 1) % testimonials.length);
   }, [testimonials.length]);
 
   const prevSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev - 1 + testimonials.length) % testimonials.length);
+    setCurrentIndex(
+      prev => (prev - 1 + testimonials.length) % testimonials.length
+    );
   }, [testimonials.length]);
+
+  useEffect(() => {
+    if (currentIndex < testimonials.length) return;
+    setCurrentIndex(0);
+  }, [currentIndex, testimonials.length]);
 
   useEffect(() => {
     if (!isAutoPlaying || !isVisible) return;
@@ -105,98 +119,89 @@ export function TestimonialsCarousel() {
         </div>
 
         <div className="relative mx-auto max-w-4xl">
-          {isLoading ? (
-            <div className="space-y-6 rounded-2xl border bg-card p-10 text-center shadow-sm">
-              <Skeleton className="mx-auto h-12 w-12 rounded-full" />
-              <Skeleton className="mx-auto h-6 w-3/4" />
-              <Skeleton className="mx-auto h-6 w-1/2" />
-              <div className="flex justify-center gap-2">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <Skeleton key={i} className="h-5 w-5 rounded-full" />
-                ))}
-              </div>
-              <div className="space-y-2">
-                <Skeleton className="mx-auto h-4 w-32" />
-                <Skeleton className="mx-auto h-3 w-48" />
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="overflow-hidden">
+          <div className="overflow-hidden">
+            <div
+              className="flex transition-transform duration-500 ease-out"
+              style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+            >
+              {testimonials.map(testimonial => (
                 <div
-                  className="flex transition-transform duration-500 ease-out"
-                  style={{ transform: `translateX(-${currentIndex * 100}%)` }}
+                  key={testimonial.id}
+                  className="w-full flex-shrink-0 px-2 md:px-4"
                 >
-                  {testimonials.map((testimonial) => (
-                    <div key={testimonial.id} className="w-full flex-shrink-0 px-2 md:px-4">
-                      <div className="testimonial-card text-center">
-                        <Quote className="mx-auto mb-4 h-12 w-12 text-primary/20" />
+                  <div className="testimonial-card text-center">
+                    <Quote className="mx-auto mb-4 h-12 w-12 text-primary/20" />
 
-                        <p className="mb-6 text-lg leading-relaxed text-foreground">
-                          "{testimonial.content}"
-                        </p>
+                    <p className="mb-6 text-lg leading-relaxed text-foreground">
+                      "{testimonial.content}"
+                    </p>
 
-                        {typeof testimonial.rating === "number" && (() => {
-                          const rating = testimonial.rating;
-                          return (
-                            <div className="mb-4 flex justify-center gap-1">
-                              {[...Array(5)].map((_, i) => (
-                                <Star
-                                  key={i}
-                                  className={cn(
-                                    "h-5 w-5",
-                                    i < rating ? "fill-yellow-400 text-yellow-400" : "text-gray-300"
-                                  )}
-                                />
-                              ))}
-                            </div>
-                          );
-                        })()}
-
-                        <div>
-                          <p className="font-semibold text-foreground">{testimonial.authorName}</p>
-                          {testimonial.authorRole && (
-                            <p className="text-sm text-muted-foreground">{testimonial.authorRole}</p>
-                          )}
-                        </div>
+                    {typeof testimonial.rating === "number" && (
+                      <div className="mb-4 flex justify-center gap-1">
+                        {[...Array(5)].map((_, i) => (
+                          <Star
+                            key={i}
+                            className={cn(
+                              "h-5 w-5",
+                              i < testimonial.rating!
+                                ? "fill-yellow-400 text-yellow-400"
+                                : "text-gray-300"
+                            )}
+                          />
+                        ))}
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <Button
-                variant="outline"
-                size="icon"
-                className="absolute left-0 top-1/2 hidden -translate-x-4 -translate-y-1/2 bg-background shadow-lg md:flex"
-                onClick={() => handleManualNavigation(prevSlide)}
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                className="absolute right-0 top-1/2 hidden translate-x-4 -translate-y-1/2 bg-background shadow-lg md:flex"
-                onClick={() => handleManualNavigation(nextSlide)}
-              >
-                <ChevronRight className="h-5 w-5" />
-              </Button>
-
-              <div className="mt-6 flex justify-center gap-2">
-                {testimonials.map((_, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleManualNavigation(() => setCurrentIndex(index))}
-                    className={cn(
-                      "relative min-h-11 min-w-11 rounded-full transition-all duration-300 after:absolute after:left-1/2 after:top-1/2 after:h-2 after:w-2 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full",
-                      index === currentIndex ? "w-11 bg-primary/10 after:w-8 after:bg-primary" : "bg-transparent after:bg-primary/30 hover:bg-primary/10 after:hover:bg-primary/50"
                     )}
-                    aria-label={`Ir al testimonio ${index + 1}`}
-                  />
-                ))}
-              </div>
-            </>
-          )}
+
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        {testimonial.authorName}
+                      </p>
+                      {testimonial.authorRole && (
+                        <p className="text-sm text-muted-foreground">
+                          {testimonial.authorRole}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Button
+            variant="outline"
+            size="icon"
+            className="absolute left-0 top-1/2 hidden -translate-x-4 -translate-y-1/2 bg-background shadow-lg md:flex"
+            onClick={() => handleManualNavigation(prevSlide)}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="absolute right-0 top-1/2 hidden translate-x-4 -translate-y-1/2 bg-background shadow-lg md:flex"
+            onClick={() => handleManualNavigation(nextSlide)}
+          >
+            <ChevronRight className="h-5 w-5" />
+          </Button>
+
+          <div className="mt-6 flex justify-center gap-2">
+            {testimonials.map((_, index) => (
+              <button
+                key={index}
+                onClick={() =>
+                  handleManualNavigation(() => setCurrentIndex(index))
+                }
+                className={cn(
+                  "relative min-h-11 min-w-11 rounded-full transition-all duration-300 after:absolute after:left-1/2 after:top-1/2 after:h-2 after:w-2 after:-translate-x-1/2 after:-translate-y-1/2 after:rounded-full",
+                  index === currentIndex
+                    ? "w-11 bg-primary/10 after:w-8 after:bg-primary"
+                    : "bg-transparent after:bg-primary/30 hover:bg-primary/10 after:hover:bg-primary/50"
+                )}
+                aria-label={`Ir al testimonio ${index + 1}`}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </section>
