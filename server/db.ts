@@ -65,6 +65,14 @@ function usesLocalPostgres(databaseUrl: string): boolean {
   }
 }
 
+function usesPooledPostgres(databaseUrl: string): boolean {
+  try {
+    return new URL(databaseUrl).hostname.toLowerCase().includes("-pooler");
+  } catch {
+    return false;
+  }
+}
+
 export function getDb() {
   if (!_db) {
     const client = createPostgresClient(ENV.databaseUrl, ENV.dbPoolMax);
@@ -81,7 +89,7 @@ function createPostgresClient(databaseUrl: string, max: number) {
     idle_timeout: ENV.dbIdleTimeoutSeconds,
     connect_timeout: ENV.dbConnectTimeoutSeconds,
     max_lifetime: ENV.dbMaxLifetimeSeconds,
-    prepare: !usesLocalPostgres(databaseUrl),
+    prepare: !usesLocalPostgres(databaseUrl) && !usesPooledPostgres(databaseUrl),
   });
 }
 
@@ -957,24 +965,21 @@ export async function trackMetric(
   return runQuery(async db => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const metricColumn = dailyMetrics[type];
 
-    const existing = await db
-      .select()
-      .from(dailyMetrics)
-      .where(eq(dailyMetrics.date, today))
-      .limit(1);
-
-    if (existing.length > 0) {
-      await db
-        .update(dailyMetrics)
-        .set({ [type]: existing[0][type] + 1, updatedAt: new Date() })
-        .where(eq(dailyMetrics.id, existing[0].id));
-    } else {
-      await db.insert(dailyMetrics).values({
+    await db
+      .insert(dailyMetrics)
+      .values({
         date: today,
         [type]: 1,
+      })
+      .onConflictDoUpdate({
+        target: dailyMetrics.date,
+        set: {
+          [type]: sql`${metricColumn} + 1`,
+          updatedAt: new Date(),
+        },
       });
-    }
   });
 }
 
