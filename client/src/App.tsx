@@ -91,13 +91,25 @@ function useScrollToTopOnRouteChange() {
 }
 
 function Router() {
+  const [location] = useLocation();
   const trackPageView = trpc.metrics.trackPageView.useMutation();
+  const lastTrackedLocationRef = useRef<string | null>(null);
 
   useScrollToTopOnRouteChange();
 
   useEffect(() => {
+    // `useMutation()` returns a result object whose identity changes as the
+    // mutation state changes. Depending on that object caused this effect to
+    // fire again after every mutation, creating a request loop that hammered
+    // daily_metrics and could starve normal database work such as admin login.
+    // Track each route once instead.
+    if (lastTrackedLocationRef.current === location) return;
+    lastTrackedLocationRef.current = location;
     trackPageView.mutate();
-  }, [trackPageView]);
+    // Intentionally keyed only by route. The mutation instance itself must not
+    // retrigger analytics when its pending/success state changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location]);
 
   return (
     <AnimatePresence mode="wait">
