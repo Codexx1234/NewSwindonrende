@@ -704,7 +704,8 @@
 }
 
 .course-card {
-  @apply rounded-2xl border p-6 shadow-sm transition-all duration-300;
+  @apply border p-6 shadow-sm transition-all duration-300;
+  border-radius: 30px 18px 34px 22px;
   background: rgba(255, 255, 255, 0.97);
   border-color: rgba(17, 31, 49, 0.1);
   position: relative;
@@ -744,10 +745,7 @@
 
 /* Decorative floating shapes */
 .deco-circle {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  animation: float 8s ease-in-out infinite;
+  display: none;
 }
 
 .deco-circle-1 {
@@ -814,11 +812,7 @@
 
 /* Gradient blob decorations */
 .gradient-blob {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  opacity: 0.3;
-  animation: blob-float 12s ease-in-out infinite;
+  display: none;
 }
 
 .gradient-blob-1 {
@@ -894,9 +888,11 @@ button:hover,
   align-items: flex-start;
   gap: 1rem;
   border: 1px solid rgba(17, 31, 49, 0.09);
-  border-radius: 24px 22px 26px 20px;
+  border-radius: 30px 18px 34px 22px;
   padding: 1.25rem;
-  box-shadow: 0 18px 34px -28px rgba(15, 34, 55, 0.22);
+  box-shadow:
+    0 18px 34px -28px rgba(15, 34, 55, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease;
@@ -985,6 +981,15 @@ button:hover,
   pointer-events: auto;
 }
 
+.chatbot-messages {
+  flex: 1 1 auto;
+  min-height: 10rem;
+}
+
+.chatbot-messages [data-slot="scroll-area-viewport"] {
+  min-height: 0;
+}
+
 @media (max-width: 640px) {
   .whatsapp-tooltip {
     display: none;
@@ -992,9 +997,20 @@ button:hover,
 
   .chatbot-container {
     width: calc(100vw - 32px);
-    height: min(580px, calc(100dvh - 100px));
+    height: min(720px, calc(100dvh - 2rem - env(safe-area-inset-bottom)));
     right: 16px;
-    bottom: calc(4rem + env(safe-area-inset-bottom));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-bottom));
+  }
+
+  .chatbot-messages {
+    min-height: 14rem;
+  }
+
+  .chatbot-quick-actions,
+  .chatbot-composer {
+    max-height: 34dvh;
+    overflow-y: auto;
   }
 }
 
@@ -1101,11 +1117,7 @@ button:hover,
 }
 
 .blob-bg {
-  position: absolute;
-  z-index: -1;
-  background: var(--secondary);
-  opacity: 0.5;
-  filter: blur(20px);
+  display: none;
 }
 
 .brush-stroke {
@@ -1122,10 +1134,10 @@ button:hover,
 /* Modern organic visual system: lightweight CSS-only motion and expressive surfaces. */
 :root {
   --modern-navy: #0f3460;
-  --modern-cyan: #00b8df;
-  --modern-purple: #7557d8;
-  --modern-pink: #dd3f8f;
-  --modern-green: #10b981;
+  --modern-cyan: #9fb7c7;
+  --modern-purple: #9f5427;
+  --modern-pink: #c76a4d;
+  --modern-green: #7d927a;
   --modern-light: #f8fafc;
   --modern-dark: #0f172a;
 }
@@ -1164,7 +1176,7 @@ button:hover,
 }
 
 .gradient-heading {
-  background: linear-gradient(110deg, #ffffff 8%, #bdefff 52%, #f6c85f 100%);
+  background: linear-gradient(110deg, #ffffff 8%, #d8e5ee 56%, #f6c85f 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1174,8 +1186,8 @@ button:hover,
   background: linear-gradient(
     110deg,
     var(--modern-navy),
-    var(--modern-purple) 55%,
-    var(--modern-pink)
+    #31556f 55%,
+    var(--modern-purple)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -1183,18 +1195,7 @@ button:hover,
 }
 
 .organic-hero-surface {
-  background:
-    radial-gradient(
-      circle at 84% 14%,
-      rgba(0, 212, 255, 0.28),
-      transparent 24%
-    ),
-    radial-gradient(
-      circle at 10% 88%,
-      rgba(117, 87, 216, 0.22),
-      transparent 26%
-    ),
-    linear-gradient(135deg, #0f3460 0%, #102a5c 52%, #0f172a 100%);
+  background: linear-gradient(135deg, #0f3460 0%, #102a5c 54%, #0f172a 100%);
 }
 
 .organic-hero-surface::after {
@@ -1214,7 +1215,10 @@ button:hover,
   isolation: isolate;
   overflow: hidden;
   border: 1px solid rgba(15, 52, 96, 0.1);
-  border-radius: 2rem 1.15rem 2rem 1.15rem;
+  border-radius: 2.15rem 1.25rem 2.4rem 1.45rem;
+  box-shadow:
+    0 14px 34px -28px rgba(15, 34, 55, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58);
   transition:
     transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
     box-shadow 260ms ease,
@@ -1232,8 +1236,8 @@ button:hover,
   border-radius: 47% 53% 35% 65% / 54% 38% 62% 46%;
   background: linear-gradient(
     135deg,
-    rgba(0, 212, 255, 0.16),
-    rgba(236, 72, 153, 0.16)
+    rgba(246, 200, 95, 0.2),
+    rgba(15, 52, 96, 0.08)
   );
   transform: rotate(-16deg);
   transition: transform 300ms ease;
@@ -1242,7 +1246,7 @@ button:hover,
 .organic-card:hover,
 .organic-card:focus-within {
   transform: translateY(-6px) rotate(-0.35deg);
-  border-color: rgba(117, 87, 216, 0.28);
+  border-color: rgba(159, 84, 39, 0.28);
   box-shadow: 0 24px 54px -32px rgba(15, 52, 96, 0.45);
 }
 
@@ -1267,13 +1271,9 @@ button:hover,
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(
-        circle at 12% 24%,
-        rgba(255, 255, 255, 0.22) 0 1px,
-        transparent 2px
-      )
-      0 0 / 24px 24px,
-    linear-gradient(115deg, #00b8df, #10b981 66%, #f6c85f);
+    linear-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px) 0 0 / 24px
+      24px,
+    linear-gradient(115deg, #0f3460, #31556f 70%, #d9b166);
 }
 
 .organic-stats-band::after {
@@ -1302,17 +1302,17 @@ button:hover,
   height: 0.24rem;
   margin-top: 0.55rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--modern-purple), var(--modern-pink));
+  background: linear-gradient(90deg, var(--modern-purple), #d9b166);
 }
 
 .organic-cta {
-  background: linear-gradient(135deg, var(--modern-purple), var(--modern-pink));
-  box-shadow: 0 18px 36px -20px rgba(117, 87, 216, 0.75);
+  background: linear-gradient(135deg, var(--modern-navy), var(--modern-purple));
+  box-shadow: 0 18px 36px -20px rgba(15, 52, 96, 0.62);
 }
 
 .organic-cta:hover,
 .organic-cta:focus-visible {
-  box-shadow: 0 22px 42px -18px rgba(221, 63, 143, 0.7);
+  box-shadow: 0 22px 42px -18px rgba(159, 84, 39, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,12 +1,12 @@
 :root {
   --organic-navy: #0f3460;
   --organic-navy-deep: #0a2343;
-  --organic-cyan: #00d4ff;
-  --organic-purple: #8b5cf6;
-  --organic-pink: #ec4899;
-  --organic-coral: #f97360;
+  --organic-cyan: #9fb7c7;
+  --organic-purple: #9f5427;
+  --organic-pink: #c76a4d;
+  --organic-coral: #c76f4f;
   --organic-yellow: #f6c85f;
-  --organic-green: #10b981;
+  --organic-green: #7d927a;
   --organic-paper: #fffaf4;
   --organic-cream: #f4eee7;
   --organic-lilac: #f1edff;
@@ -23,6 +23,6 @@ html {
 }
 
 ::selection {
-  background: rgba(0, 212, 255, 0.28);
+  background: rgba(199, 106, 77, 0.24);
   color: var(--organic-navy-deep);
 }

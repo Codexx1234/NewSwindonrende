@@ -86,6 +86,8 @@ const coursePaths = [
   },
 ] as const;
 
+const courseAccentClass = "bg-[#f6c85f]";
+
 const educationalBenefits = [
   {
     icon: CheckCircle2,
@@ -186,8 +188,8 @@ const whyChooseUsCards = [
     title: "Grupos reducidos",
     description:
       "Cada alumno tiene espacio para participar, consultar y sostener el proceso.",
-    cardClass: "bg-[#f7f1fb] text-slate-900",
-    iconClass: "bg-[#eadcf7] text-[#64458d]",
+    cardClass: "bg-[#f2f4ea] text-slate-900",
+    iconClass: "bg-[#dbe4cc] text-[#4f663f]",
     angle: "md:-rotate-[1deg]",
   },
   {
@@ -207,14 +209,6 @@ function HeroSection() {
       id="inicio"
       className="organic-hero-surface relative overflow-hidden text-white"
     >
-      <div
-        aria-hidden="true"
-        className="absolute -right-28 -top-32 h-80 w-80 rounded-full border-[32px] border-[#f6c85f]/20"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute bottom-[-9rem] left-[-5rem] h-72 w-72 rounded-full bg-[#246bce]/30 blur-2xl"
-      />
       <div className="container relative z-10 grid gap-10 py-14 md:py-20 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-16 lg:py-24">
         <div className="reveal-on-load max-w-2xl">
           <span className="section-kicker inline-flex rotate-[-2deg] border-white/20 !bg-white/10 font-handwriting text-lg !text-white backdrop-blur-md">
@@ -239,7 +233,7 @@ function HeroSection() {
             <Button
               asChild
               size="lg"
-              className="btn-shine min-h-12 rounded-full bg-[#f26b5b] px-7 text-base font-bold text-white shadow-xl shadow-[#071a38]/30 hover:bg-[#ff806d]"
+              className="btn-shine min-h-12 rounded-full bg-[#c76f4f] px-7 text-base font-bold text-white shadow-xl shadow-[#071a38]/30 hover:bg-[#d48363]"
             >
               <a href="#contacto" className="cta-animate">
                 Quiero asesoramiento{" "}
@@ -286,7 +280,7 @@ function HeroSection() {
             />
           </div>
           <div className="absolute -bottom-5 left-4 max-w-[270px] rotate-[-3deg] rounded-2xl bg-white p-4 text-[#102a5c] shadow-xl lg:-left-8 lg:bottom-10">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f26b5b]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#c76f4f]">
               Nuestra experiencia
             </p>
             <p className="mt-1 text-2xl font-extrabold">35+ años</p>
@@ -385,8 +379,6 @@ function LearningPathways() {
       className="landing-soft-surface relative overflow-hidden py-16 md:py-24"
     >
       <WaveDivider position="top" color="#fff9f2" />
-      <div className="blob-bg w-[400px] h-[400px] organic-shape top-[-100px] left-[-100px]" />
-      <div className="blob-bg w-[300px] h-[300px] organic-shape bottom-[-50px] right-[-50px] bg-[var(--decorative-light)]" />
 
       <div className="container relative z-10 mt-8">
         <div
@@ -415,14 +407,16 @@ function LearningPathways() {
             <article
               key={path.title}
               style={{ animationDelay: `${index * 60}ms` }}
-              className={cn(
-                "organic-card reveal-on-scroll rounded-[26px] border border-[#102a5c]/10 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1",
-                index === 1
-                  ? "!bg-white !text-[#102a5c] ring-2 ring-[#f6c85f]/70"
-                  : "!bg-white !text-[#102a5c]"
-              )}
+              className="organic-card reveal-on-scroll rounded-[26px] border border-[#102a5c]/10 !bg-white p-6 !text-[#102a5c] shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1"
             >
-              <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#f26b5b]">
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "mb-5 h-1.5 w-14 rounded-full",
+                  courseAccentClass
+                )}
+              />
+              <p className="text-sm font-bold uppercase tracking-[0.16em] text-[#c76f4f]">
                 {path.eyebrow}
               </p>
               <h3 className="mt-4 text-2xl font-bold text-[#102a5c]">
@@ -453,7 +447,6 @@ function AcademicStorySection() {
       className="page-band relative overflow-hidden py-10 md:py-16"
     >
       <WaveDivider position="top" color="#faf8f5" />
-      <div className="absolute right-0 top-10 h-64 w-64 organic-shape bg-[var(--decorative-light)]/20 blur-2xl" />
       <div className="container mt-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)] lg:items-center">
           <div className={cn("slide-in-left", isVisible && "visible")}>
@@ -487,7 +480,6 @@ function AcademicStorySection() {
               isVisible && "visible"
             )}
           >
-            <div className="absolute -left-12 -top-12 h-40 w-40 organic-shape bg-[var(--accent-light)]/20 blur-2xl z-[-1]" />
             <div className="relative">
               <span className="section-kicker font-handwriting text-xl rotate-[-1deg] inline-block mb-2 !bg-[var(--accent)] !text-white shadow-md">
                 <GraduationCap className="h-4 w-4 mr-2" />
@@ -554,7 +546,6 @@ function BenefitsSection() {
       className="landing-soft-dark relative overflow-hidden py-16 text-white md:py-24"
     >
       <WaveDivider position="top" color="#fff9f2" />
-      <div className="absolute left-10 top-12 h-64 w-64 organic-shape bg-white/5 blur-3xl" />
       <div className="container mt-8">
         <div
           ref={ref}
@@ -581,7 +572,7 @@ function BenefitsSection() {
               className={cn(
                 "organic-card reveal-on-scroll rounded-[26px] p-6 shadow-xl shadow-[#071a38]/20",
                 index % 2 === 1
-                  ? "bg-[#246bce] text-white"
+                  ? "bg-[#31556f] text-white"
                   : "bg-white text-[#102a5c]"
               )}
             >
@@ -704,18 +695,17 @@ function EmpresasCTA() {
         <div
           ref={ref}
           className={cn(
-            "note-card border border-white/20 bg-[#0f2b46] text-slate-50 shadow-2xl shadow-slate-950/20 fade-in-up",
+            "relative overflow-visible rounded-[30px] border border-white/20 bg-[#0f2b46] p-5 text-slate-50 shadow-2xl shadow-slate-950/20 md:p-8 lg:p-10 fade-in-up",
             isVisible && "visible"
           )}
-          style={{ backgroundColor: "#0f2b46" }}
         >
-          <div className="grid gap-6 p-2 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-center">
-            <div>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-stretch xl:gap-10">
+            <div className="min-w-0">
               <span className="section-kicker border-white/18 !bg-white/10 !text-white font-handwriting text-lg rotate-[-1deg] inline-block mb-2">
                 <Building2 className="h-4 w-4 text-[var(--secondary)] mr-2" />
                 Empresas
               </span>
-              <h2 className="mt-2 text-3xl font-serif font-bold text-[#f8fbff] md:text-5xl">
+              <h2 className="mt-3 max-w-3xl text-3xl font-serif font-bold text-[#f8fbff] md:text-5xl">
                 Formación en inglés para equipos que necesitan resolver mejor
               </h2>
               <p className="mt-4 max-w-2xl text-base leading-7 text-slate-100 md:text-lg">
@@ -724,7 +714,7 @@ function EmpresasCTA() {
                 coordinación.
               </p>
 
-              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              <div className="mt-7 grid gap-3 md:grid-cols-3">
                 {[
                   "Clases in-company, virtuales o mixtas",
                   "Contenidos alineados al sector y al rol",
@@ -732,26 +722,31 @@ function EmpresasCTA() {
                 ].map(item => (
                   <div
                     key={item}
-                    className="rounded-2xl border border-white/20 bg-slate-950/55 px-4 py-3 text-sm font-medium leading-6 text-slate-50 shadow-inner shadow-white/5"
+                    className="min-h-[104px] rounded-2xl border border-white/18 bg-white/10 px-4 py-3 text-sm font-semibold leading-6 text-slate-50 shadow-inner shadow-white/5 backdrop-blur-sm"
                   >
                     {item}
                   </div>
                 ))}
               </div>
 
-              <Button
-                asChild
-                size="lg"
-                className="btn-shine mt-5 rounded-xl bg-[var(--accent)] font-bold text-[var(--accent-foreground)] hover:bg-[var(--accent-light)]"
-              >
-                <Link href="/empresas" className="cta-animate">
-                  Ver programa corporativo
-                  <ArrowRight className="cta-arrow h-5 w-5" />
-                </Link>
-              </Button>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Button
+                  asChild
+                  size="lg"
+                  className="btn-shine min-h-12 w-full rounded-full bg-[#f6c85f] px-6 font-bold text-[#102a5c] shadow-lg shadow-slate-950/20 hover:bg-[#ffd879] sm:w-auto"
+                >
+                  <Link href="/empresas" className="cta-animate">
+                    Ver programa corporativo
+                    <ArrowRight className="cta-arrow h-5 w-5" />
+                  </Link>
+                </Button>
+                <span className="text-sm font-medium leading-6 text-slate-200">
+                  Diagnóstico inicial y contenidos adaptados a cada equipo.
+                </span>
+              </div>
             </div>
 
-            <div className="landing-image-frame h-[230px] rounded-[22px] border border-white/12 lg:h-full lg:min-h-[250px]">
+            <div className="landing-image-frame min-h-[240px] rounded-[24px] border border-white/12 bg-white/10 lg:h-full lg:min-h-[360px]">
               <ResponsiveImage
                 src={companyImage}
                 alt="Capacitación de inglés para equipos profesionales"
@@ -795,7 +790,6 @@ function ContactSection() {
       className="landing-soft-contact relative overflow-hidden py-16 md:py-24"
     >
       <WaveDivider position="top" color="#fff9f2" />
-      <div className="absolute left-[-100px] top-[100px] z-[-1] h-[300px] w-[300px] organic-shape bg-[#246bce]/10 blur-3xl" />
 
       <div className="container relative mt-8">
         <div className="grid gap-8 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)] lg:items-start lg:gap-12">
@@ -819,10 +813,10 @@ function ContactSection() {
               <div className="mt-8 space-y-3">
                 <a
                   href={`tel:${displayPhone.replace(/\s/g, "")}`}
-                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]"
+                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c76f4f]"
                 >
                   <Phone
-                    className="h-5 w-5 shrink-0 text-[#246bce]"
+                    className="h-5 w-5 shrink-0 text-[#31556f]"
                     aria-hidden="true"
                   />
                   <span className="font-semibold text-[#102a5c]">
@@ -831,10 +825,10 @@ function ContactSection() {
                 </a>
                 <a
                   href={`mailto:${displayEmail}`}
-                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f26b5b]"
+                  className="flex min-h-14 items-center gap-3 rounded-2xl bg-white p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c76f4f]"
                 >
                   <Mail
-                    className="h-5 w-5 shrink-0 text-[#246bce]"
+                    className="h-5 w-5 shrink-0 text-[#31556f]"
                     aria-hidden="true"
                   />
                   <span className="break-all font-semibold text-[#102a5c]">
@@ -843,7 +837,7 @@ function ContactSection() {
                 </a>
                 <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
                   <MapPin
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#31556f]"
                     aria-hidden="true"
                   />
                   <span className="break-words font-semibold text-[#102a5c]">
@@ -852,7 +846,7 @@ function ContactSection() {
                 </div>
                 <div className="flex min-h-14 items-start gap-3 rounded-2xl bg-white p-4 shadow-sm">
                   <Clock3
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#246bce]"
+                    className="mt-0.5 h-5 w-5 shrink-0 text-[#31556f]"
                     aria-hidden="true"
                   />
                   <span className="font-semibold text-[#102a5c]">
@@ -869,7 +863,6 @@ function ContactSection() {
               isVisible && "visible"
             )}
           >
-            <div className="absolute -right-10 -top-10 z-[-1] h-[220px] w-[220px] organic-shape bg-[#f6c85f]/35 blur-2xl" />
             <MapView
               address={displayAddress}
               lat={mapLatitude}

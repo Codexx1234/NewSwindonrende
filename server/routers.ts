@@ -117,6 +117,12 @@ const contactListQuerySchema = z.object({
   sortDirection: z.enum(["asc", "desc"]).default("desc"),
 });
 
+const contactPrioritySchema = z.enum(["low", "normal", "high", "urgent"]);
+
+function redactConfigured(value: string) {
+  return Boolean(value && value.trim());
+}
+
 function normalizeSettingValue(key: string, value: string) {
   const normalized = value.trim();
   const range =
@@ -155,6 +161,34 @@ export const appRouter = router({
   // Rutas básicas de salud y estado del sistema
   system: systemRouter,
 
+  ops: router({
+    configStatus: adminProcedure.query(() => ({
+      resend: {
+        configured:
+          redactConfigured(ENV.resendApiKey) && redactConfigured(ENV.emailFrom),
+        hasApiKey: redactConfigured(ENV.resendApiKey),
+        hasFrom: redactConfigured(ENV.emailFrom),
+      },
+      googleOAuth: {
+        configured:
+          redactConfigured(ENV.googleClientId) &&
+          redactConfigured(ENV.googleClientSecret) &&
+          (redactConfigured(ENV.googleRedirectUri) || !ENV.isProduction) &&
+          ENV.googleAllowedEmails.length > 0,
+        hasClientId: redactConfigured(ENV.googleClientId),
+        hasClientSecret: redactConfigured(ENV.googleClientSecret),
+        hasRedirectUri: redactConfigured(ENV.googleRedirectUri),
+        allowedEmailCount: ENV.googleAllowedEmails.length,
+      },
+      uploads: {
+        cloudinaryConfigured:
+          redactConfigured(ENV.cloudinaryCloudName) &&
+          redactConfigured(ENV.cloudinaryUploadPreset),
+        fallback: "local",
+      },
+    })),
+  }),
+
   // ==================== AUTH ROUTES ====================
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -162,7 +196,7 @@ export const appRouter = router({
       Boolean(
         ENV.googleClientId &&
         ENV.googleClientSecret &&
-        ENV.googleRedirectUri &&
+        (ENV.googleRedirectUri || !ENV.isProduction) &&
         ENV.googleAllowedEmails.length > 0
       )
     ),
@@ -423,6 +457,9 @@ export const appRouter = router({
           utmMedium: z.string().optional(),
           utmCampaign: z.string().optional(),
           referrer: z.string().optional(),
+          priority: contactPrioritySchema.optional(),
+          tags: z.string().max(300).optional(),
+          nextFollowUpAt: z.date().optional(),
         })
       )
       .mutation(async ({ input }) => {
@@ -559,6 +596,9 @@ export const appRouter = router({
           message: z.string().optional(),
           companyName: z.string().optional(),
           employeeCount: z.string().optional(),
+          priority: contactPrioritySchema.optional(),
+          tags: z.string().max(300).optional(),
+          nextFollowUpAt: z.date().nullable().optional(),
           status: z
             .enum([
               "nuevo",
@@ -574,6 +614,12 @@ export const appRouter = router({
       )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
+        if (
+          (data.status === "contactado" || data.status === "en_proceso") &&
+          !data.lastContactedAt
+        ) {
+          data.lastContactedAt = new Date();
+        }
         await db.updateContact(id, data);
 
         await db.createAuditLog({

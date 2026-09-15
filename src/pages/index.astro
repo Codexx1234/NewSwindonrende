@@ -110,8 +110,6 @@ const benefits = [
 <PublicLayout title={title} description={description} canonicalPath="/" structuredData={structuredData} preloadImage={heroImageLoading === "eager" ? heroImage : undefined}>
   <PublicShell showChatbot={showChatbot}>
     <section id="inicio" data-editor-id="home.hero.section" style={contentSectionStyle("home.hero.section")} hidden={!contentVisible("home.hero.section")} class="organic-home-hero relative overflow-hidden text-white">
-      <div class="organic-hero-orb organic-hero-orb-cyan" aria-hidden="true"></div>
-      <div class="organic-hero-orb organic-hero-orb-purple" aria-hidden="true"></div>
       <div class="container relative z-10 grid gap-12 py-16 md:py-24 lg:grid-cols-[0.92fr_1.08fr] lg:items-center lg:gap-16 lg:py-28">
         <div class="max-w-2xl reveal-on-load">
           {contentVisible("home.hero.eyebrow") && <p data-editor-id="home.hero.eyebrow" style={contentTextStyle("home.hero.eyebrow")} class="organic-eyebrow organic-eyebrow-dark">{contentText("home.hero.eyebrow", "Instituto de inglés en Carapachay")}</p>}
@@ -157,8 +155,8 @@ const benefits = [
           {contentVisible("home.courses.description") && <p data-editor-id="home.courses.description" style={contentTextStyle("home.courses.description")}>{contentText("home.courses.description", "Reordenamos la propuesta para que sea más simple identificar por dónde empezar, qué curso te conviene y qué recorrido tiene más sentido para vos.")}</p>}
         </div>
         <div class="organic-course-grid mt-12">
-          {courses.map(([number, title, text], index) => (
-            <article class:list={["organic-course-card", index === 1 && "organic-course-card-featured"]}>
+          {courses.map(([number, title, text]) => (
+            <article class="organic-course-card">
               <span class="organic-card-number">{number}</span>
               {contentVisible(`home.courses.${number}.title`) && <h3 data-editor-id={`home.courses.${number}.title`} style={contentTextStyle(`home.courses.${number}.title`)}>{contentText(`home.courses.${number}.title`, title)}</h3>}
               {contentVisible(`home.courses.${number}.description`) && <p data-editor-id={`home.courses.${number}.description`} style={contentTextStyle(`home.courses.${number}.description`)}>{contentText(`home.courses.${number}.description`, text)}</p>}

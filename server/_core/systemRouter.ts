@@ -3,6 +3,7 @@ import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
 import { checkDatabaseHealth } from "../db";
 import { getRedisStatus } from "./redis";
+import { ENV } from "./env";
 
 export const systemRouter = router({
   health: publicProcedure
@@ -26,6 +27,30 @@ export const systemRouter = router({
     return {
       database,
       cache: getRedisStatus(),
+      integrations: {
+        resend: {
+          configured: Boolean(ENV.resendApiKey && ENV.emailFrom),
+          hasApiKey: Boolean(ENV.resendApiKey),
+          hasFrom: Boolean(ENV.emailFrom),
+        },
+        googleOAuth: {
+          configured: Boolean(
+            ENV.googleClientId &&
+            ENV.googleClientSecret &&
+            (ENV.googleRedirectUri || !ENV.isProduction) &&
+            ENV.googleAllowedEmails.length > 0
+          ),
+          hasClientId: Boolean(ENV.googleClientId),
+          hasClientSecret: Boolean(ENV.googleClientSecret),
+          hasRedirectUri: Boolean(ENV.googleRedirectUri),
+          allowedEmailCount: ENV.googleAllowedEmails.length,
+        },
+        uploads: {
+          cloudinaryConfigured: Boolean(
+            ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset
+          ),
+        },
+      },
       checkedAt: new Date().toISOString(),
     };
   }),

@@ -106,6 +106,9 @@ function downloadContactsCsv(contacts: Array<Record<string, any>>): void {
     "Interés",
     "Mensaje",
     "Estado",
+    "Prioridad",
+    "Etiquetas",
+    "Próximo seguimiento",
     "Notas",
     "Origen",
     "UTM Source",
@@ -128,6 +131,11 @@ function downloadContactsCsv(contacts: Array<Record<string, any>>): void {
     contact.courseInterest,
     contact.message,
     contact.status,
+    contact.priority,
+    contact.tags,
+    contact.nextFollowUpAt
+      ? new Date(contact.nextFollowUpAt).toLocaleDateString("es-AR")
+      : "",
     contact.notes,
     contact.source,
     contact.utmSource,
@@ -781,13 +789,23 @@ function ContactsManagement() {
       companyName: contact.companyName || "",
       employeeCount: contact.employeeCount || "",
       status: contact.status,
+      priority: contact.priority || "normal",
+      tags: contact.tags || "",
+      nextFollowUpAt: contact.nextFollowUpAt
+        ? new Date(contact.nextFollowUpAt).toISOString().slice(0, 10)
+        : "",
       notes: contact.notes || "",
     });
     setIsEditDialogOpen(true);
   };
 
   const handleSaveContact = () => {
-    updateContactMutation.mutate(editFormData);
+    updateContactMutation.mutate({
+      ...editFormData,
+      nextFollowUpAt: editFormData.nextFollowUpAt
+        ? new Date(`${editFormData.nextFollowUpAt}T12:00:00`)
+        : null,
+    });
   };
 
   if (isLoading) {
@@ -887,6 +905,7 @@ function ContactsManagement() {
                 <TableHead>Tipo</TableHead>
                 <TableHead>Origen</TableHead>
                 <TableHead>Estado</TableHead>
+                <TableHead>Seguimiento</TableHead>
                 <TableHead>Fecha</TableHead>
                 <TableHead className="text-right pr-6">Acciones</TableHead>
               </TableRow>
@@ -894,7 +913,7 @@ function ContactsManagement() {
             <TableBody>
               {contacts?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-20">
+                  <TableCell colSpan={7} className="text-center py-20">
                     <div className="flex flex-col items-center gap-3">
                       <MessageSquare className="w-12 h-12 text-muted-foreground/20" />
                       <p className="text-lg font-medium text-muted-foreground">
@@ -982,6 +1001,45 @@ function ContactsManagement() {
                           <SelectItem value="cerrado">Cerrado</SelectItem>
                         </SelectContent>
                       </Select>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex max-w-[180px] flex-col gap-1 text-xs">
+                        <span
+                          className={cn(
+                            "w-fit rounded-full px-2 py-0.5 font-semibold uppercase tracking-wide",
+                            contact.priority === "urgent" &&
+                              "bg-red-100 text-red-700",
+                            contact.priority === "high" &&
+                              "bg-amber-100 text-amber-700",
+                            contact.priority === "low" &&
+                              "bg-slate-100 text-slate-600",
+                            (!contact.priority ||
+                              contact.priority === "normal") &&
+                              "bg-blue-100 text-blue-700"
+                          )}
+                        >
+                          {contact.priority === "urgent"
+                            ? "Urgente"
+                            : contact.priority === "high"
+                              ? "Alta"
+                              : contact.priority === "low"
+                                ? "Baja"
+                                : "Normal"}
+                        </span>
+                        {contact.nextFollowUpAt && (
+                          <span className="text-muted-foreground">
+                            Próx:{" "}
+                            {new Date(
+                              contact.nextFollowUpAt
+                            ).toLocaleDateString("es-AR")}
+                          </span>
+                        )}
+                        {contact.tags && (
+                          <span className="truncate text-muted-foreground">
+                            {contact.tags}
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {new Date(contact.createdAt).toLocaleDateString("es-AR", {
@@ -1213,6 +1271,48 @@ function ContactsManagement() {
                   <SelectItem value="cerrado">Cerrado</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div>
+              <Label>Prioridad</Label>
+              <Select
+                value={editFormData.priority || "normal"}
+                onValueChange={v =>
+                  setEditFormData({ ...editFormData, priority: v })
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">Baja</SelectItem>
+                  <SelectItem value="normal">Normal</SelectItem>
+                  <SelectItem value="high">Alta</SelectItem>
+                  <SelectItem value="urgent">Urgente</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Próximo seguimiento</Label>
+              <Input
+                type="date"
+                value={editFormData.nextFollowUpAt || ""}
+                onChange={e =>
+                  setEditFormData({
+                    ...editFormData,
+                    nextFollowUpAt: e.target.value,
+                  })
+                }
+              />
+            </div>
+            <div>
+              <Label>Etiquetas</Label>
+              <Input
+                placeholder="empresa, instagram, urgente"
+                value={editFormData.tags || ""}
+                onChange={e =>
+                  setEditFormData({ ...editFormData, tags: e.target.value })
+                }
+              />
             </div>
             <div>
               <Label>Notas</Label>
@@ -2612,7 +2712,7 @@ function SettingsManagement({
             Actualizar
           </Button>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-3">
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div className="rounded-xl border bg-background p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Base de datos
@@ -2651,6 +2751,60 @@ function SettingsManagement({
                 : operationalStatus?.cache.configured
                   ? "Configurada, no conectada"
                   : "Opcional no configurada"}
+            </p>
+          </div>
+          <div className="rounded-xl border bg-background p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Resend
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full",
+                  operationalStatus?.integrations?.resend.configured
+                    ? "bg-emerald-500"
+                    : "bg-amber-500"
+                )}
+              />
+              {operationalStatus?.integrations?.resend.configured
+                ? "Listo"
+                : "Falta key o remitente"}
+            </p>
+          </div>
+          <div className="rounded-xl border bg-background p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Google OAuth
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full",
+                  operationalStatus?.integrations?.googleOAuth.configured
+                    ? "bg-emerald-500"
+                    : "bg-amber-500"
+                )}
+              />
+              {operationalStatus?.integrations?.googleOAuth.configured
+                ? "Listo"
+                : "Incompleto"}
+            </p>
+          </div>
+          <div className="rounded-xl border bg-background p-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Uploads
+            </p>
+            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+              <span
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full",
+                  operationalStatus?.integrations?.uploads.cloudinaryConfigured
+                    ? "bg-emerald-500"
+                    : "bg-slate-400"
+                )}
+              />
+              {operationalStatus?.integrations?.uploads.cloudinaryConfigured
+                ? "Cloudinary"
+                : "Local"}
             </p>
           </div>
           <div className="rounded-xl border bg-background p-3">
