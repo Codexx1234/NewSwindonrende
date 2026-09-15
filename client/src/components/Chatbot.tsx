@@ -37,7 +37,6 @@ export function Chatbot() {
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
-  const hasConversation = messages.some(message => message.role === "user");
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -72,7 +71,7 @@ export function Chatbot() {
   useEffect(() => {
     if (isOpen) {
       wasOpenRef.current = true;
-      inputRef.current?.focus();
+      if (!leadOpen) inputRef.current?.focus();
       return;
     }
 
@@ -80,18 +79,21 @@ export function Chatbot() {
       wasOpenRef.current = false;
       launcherRef.current?.focus();
     }
-  }, [isOpen]);
+  }, [isOpen, leadOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        if (leadOpen) setLeadOpen(false);
+        else setIsOpen(false);
+      }
     };
 
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen]);
+  }, [isOpen, leadOpen]);
 
   const handleSend = async (messageText?: string) => {
     const text = messageText?.trim() || input.trim();
@@ -110,7 +112,6 @@ export function Chatbot() {
 
     try {
       const response = await chatMutation.mutateAsync({ message: text });
-
       const responseText =
         typeof response.response === "string" ? response.response.trim() : "";
       const assistantMessage: Message = {
@@ -119,7 +120,6 @@ export function Chatbot() {
         role: "assistant",
         timestamp: new Date(),
       };
-
       setMessages(prev => [...prev, assistantMessage]);
     } catch {
       const errorMessage: Message = {
@@ -129,17 +129,16 @@ export function Chatbot() {
         role: "assistant",
         timestamp: new Date(),
       };
-
       setMessages(prev => [...prev, errorMessage]);
     } finally {
       setIsTyping(false);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      void handleSend();
     }
   };
 
@@ -168,7 +167,7 @@ export function Chatbot() {
       <button
         ref={launcherRef}
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => setIsOpen(open => !open)}
         className={cn(
           "fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-4 right-auto z-[100] flex h-14 w-14 items-center justify-center rounded-full border border-white/15 text-white shadow-[0_18px_40px_rgba(11,26,40,0.28)] transition-all duration-300 md:bottom-6 md:left-auto md:right-6",
           "bg-[linear-gradient(135deg,var(--primary),#21476d)] hover:scale-110 hover:shadow-[0_24px_44px_rgba(11,26,40,0.34)]",
@@ -179,11 +178,7 @@ export function Chatbot() {
         aria-controls="chatbot-panel"
         data-testid="chatbot-launcher"
       >
-        {isOpen ? (
-          <X className="h-6 w-6" />
-        ) : (
-          <MessageCircle className="h-6 w-6" />
-        )}
+        {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </button>
 
       <div
@@ -212,26 +207,17 @@ export function Chatbot() {
             <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-white/12 bg-white/12 shadow-inner shadow-black/10">
               <Bot className="h-5 w-5" />
             </div>
-
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3
-                  id="chatbot-title"
-                  className="text-base font-semibold tracking-tight"
-                >
+                <h3 id="chatbot-title" className="text-base font-semibold tracking-tight">
                   Asistente NewSwindon
                 </h3>
                 <span className="dark-glass-chip px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em]">
                   En línea
                 </span>
               </div>
-
-              <p
-                id="chatbot-description"
-                className="mb-0 mt-1 text-sm leading-5 text-white/88"
-              >
-                Responde rápido sobre cursos, edades, exámenes y opciones para
-                empresas.
+              <p id="chatbot-description" className="mb-0 mt-1 text-sm leading-5 text-white/88">
+                Responde rápido sobre cursos, edades, exámenes y opciones para empresas.
               </p>
             </div>
           </div>
@@ -260,10 +246,10 @@ export function Chatbot() {
 
                 <div
                   className={cn(
-                    "max-w-[82%] rounded-[20px] px-4 py-3 text-sm leading-6 shadow-sm",
+                    "rounded-[20px] px-4 py-3 shadow-sm",
                     message.role === "user"
-                      ? "rounded-br-md bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_14px_30px_-22px_rgba(15,41,66,0.9)]"
-                      : "rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[var(--foreground)]"
+                      ? "max-w-[82%] rounded-br-md bg-[linear-gradient(135deg,var(--primary),#21476d)] text-sm leading-6 text-white shadow-[0_14px_30px_-22px_rgba(15,41,66,0.9)]"
+                      : "max-w-[88%] rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[15px] font-medium leading-6 text-[var(--foreground)] sm:text-base"
                   )}
                 >
                   <p className="m-0 whitespace-pre-wrap">{message.content}</p>
@@ -278,89 +264,82 @@ export function Chatbot() {
             ))}
 
             {isTyping && (
-              <div
-                className="flex justify-start gap-2"
-                role="status"
-                aria-label="El asistente está escribiendo"
-              >
+              <div className="flex justify-start gap-2" role="status" aria-label="El asistente está escribiendo">
                 <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-[rgba(23,50,77,0.08)] bg-white shadow-sm">
                   <Bot className="h-4 w-4 text-primary" />
                 </div>
-
                 <div className="rounded-2xl rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white px-4 py-3 shadow-sm">
                   <div className="flex gap-1">
-                    <span
-                      className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
-                      style={{ animationDelay: "0ms" }}
-                    />
-                    <span
-                      className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
-                      style={{ animationDelay: "150ms" }}
-                    />
-                    <span
-                      className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
-                      style={{ animationDelay: "300ms" }}
-                    />
+                    {[0, 150, 300].map(delay => (
+                      <span
+                        key={delay}
+                        className="h-2 w-2 animate-bounce rounded-full bg-primary/60"
+                        style={{ animationDelay: `${delay}ms` }}
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
             )}
-
             <div ref={messagesEndRef} />
           </div>
         </ScrollArea>
 
         <div
           className={cn(
-            "chatbot-quick-actions shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/70 px-4 py-3 backdrop-blur-sm",
-            hasConversation && !leadOpen && "max-sm:px-3 max-sm:py-2"
+            "chatbot-quick-actions min-h-0 shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/75 px-4 py-3 backdrop-blur-sm",
+            leadOpen && "max-h-[52dvh] overflow-y-auto"
           )}
           role="group"
-          aria-label="Preguntas frecuentes"
+          aria-label={leadOpen ? "Formulario de contacto" : "Preguntas frecuentes"}
         >
-          <p
-            className={cn(
-              "mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]",
-              hasConversation && !leadOpen && "max-sm:mb-1 max-sm:text-[10px]"
-            )}
-          >
-            Preguntas frecuentes
-          </p>
-
-          <div
-            className={cn(
-              "flex flex-wrap gap-2",
-              hasConversation &&
-                !leadOpen &&
-                "max-sm:max-h-[48px] max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:flex-nowrap max-sm:pb-1"
-            )}
-          >
-            {QUICK_QUESTIONS.map(question => (
-              <button
-                key={question}
-                type="button"
-                disabled={isTyping}
-                onClick={() => handleSend(question)}
-                className="min-h-11 shrink-0 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-3 py-1.5 text-left text-[12px] font-medium leading-4 text-[var(--foreground)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)] max-sm:min-h-10"
-              >
-                {question}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={isTyping}
-              onClick={() => setLeadOpen(open => !open)}
-              className="min-h-11 shrink-0 rounded-full border border-[rgba(23,50,77,0.12)] bg-[rgba(199,118,62,0.08)] px-3 py-1.5 text-left text-[12px] font-semibold leading-4 text-[var(--primary)] shadow-[0_10px_24px_-22px_rgba(15,41,66,0.8)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.14)] max-sm:min-h-10"
-            >
-              Quiero que me contacten
-            </button>
-          </div>
-
-          {leadOpen && (
-            <form
-              onSubmit={handleLeadSubmit}
-              className="mt-3 space-y-2 rounded-2xl border border-[rgba(23,50,77,0.08)] bg-white p-3"
-            >
+          {!leadOpen ? (
+            <>
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
+                Preguntas frecuentes
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_QUESTIONS.map(question => (
+                  <button
+                    key={question}
+                    type="button"
+                    disabled={isTyping}
+                    onClick={() => void handleSend(question)}
+                    className="min-h-8 rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-2.5 py-1 text-left text-[11px] font-medium leading-4 text-[var(--foreground)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)] disabled:opacity-60"
+                  >
+                    {question}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={isTyping}
+                  onClick={() => setLeadOpen(true)}
+                  className="min-h-8 rounded-full border border-[rgba(159,84,39,0.22)] bg-[rgba(199,118,62,0.08)] px-2.5 py-1 text-left text-[11px] font-semibold leading-4 text-[var(--primary)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.14)]"
+                >
+                  Quiero que me contacten
+                </button>
+              </div>
+            </>
+          ) : (
+            <form onSubmit={handleLeadSubmit} className="space-y-2">
+              <div className="mb-2 flex items-start justify-between gap-3">
+                <div>
+                  <p className="mb-0 text-sm font-semibold text-[var(--foreground)]">
+                    Te contactamos
+                  </p>
+                  <p className="mb-0 mt-0.5 text-xs leading-4 text-[var(--muted-foreground)]">
+                    Dejanos tus datos y seguimos la consulta por contacto directo.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setLeadOpen(false)}
+                  className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border bg-white"
+                  aria-label="Volver al chat"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
               <Input
                 value={leadName}
                 onChange={event => setLeadName(event.target.value)}
@@ -388,11 +367,7 @@ export function Chatbot() {
               />
               <Button
                 type="submit"
-                disabled={
-                  leadMutation.isPending ||
-                  !leadName.trim() ||
-                  !leadEmail.trim()
-                }
+                disabled={leadMutation.isPending || !leadName.trim() || !leadEmail.trim()}
                 className="h-10 w-full rounded-xl"
               >
                 {leadMutation.isPending ? (
@@ -405,44 +380,43 @@ export function Chatbot() {
                 )}
               </Button>
               {leadMutation.isError && (
-                <p className="text-xs text-destructive" role="alert">
-                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por
-                  WhatsApp.
+                <p className="mb-0 text-xs leading-4 text-destructive" role="alert">
+                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por WhatsApp.
                 </p>
               )}
             </form>
           )}
         </div>
 
-        <div className="chatbot-composer shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/90 p-4 backdrop-blur-sm">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted-foreground)]">
-            Escribí tu consulta
-          </p>
-
-          <div className="flex gap-2">
-            <Input
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Escribí tu consulta..."
-              disabled={isTyping}
-              aria-label="Mensaje para el asistente"
-              className="input-focus h-11 flex-1 rounded-xl border-[rgba(23,50,77,0.12)] px-4 text-sm shadow-none"
-            />
-
-            <Button
-              type="button"
-              onClick={() => handleSend()}
-              disabled={!input.trim() || isTyping}
-              size="icon"
-              aria-label="Enviar mensaje"
-              className="h-11 w-11 flex-shrink-0 rounded-xl border border-[rgba(15,41,66,0.08)] bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_16px_32px_-22px_rgba(15,41,66,0.95)] hover:bg-[linear-gradient(135deg,var(--primary),#28527a)] hover:shadow-[0_20px_36px_-22px_rgba(15,41,66,0.95)] disabled:border-transparent disabled:bg-[var(--muted)] disabled:text-[var(--muted-foreground)] disabled:shadow-none"
-            >
-              <Send className="h-4 w-4" />
-            </Button>
+        {!leadOpen && (
+          <div className="chatbot-composer shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/90 p-4 backdrop-blur-sm">
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
+              Escribí tu consulta
+            </p>
+            <div className="flex gap-2">
+              <Input
+                ref={inputRef}
+                value={input}
+                onChange={event => setInput(event.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Escribí tu consulta..."
+                disabled={isTyping}
+                aria-label="Mensaje para el asistente"
+                className="input-focus h-11 flex-1 rounded-xl border-[rgba(23,50,77,0.12)] px-4 text-sm shadow-none"
+              />
+              <Button
+                type="button"
+                onClick={() => void handleSend()}
+                disabled={!input.trim() || isTyping}
+                size="icon"
+                aria-label="Enviar mensaje"
+                className="h-11 w-11 flex-shrink-0 rounded-xl border border-[rgba(15,41,66,0.08)] bg-[linear-gradient(135deg,var(--primary),#21476d)] text-white shadow-[0_16px_32px_-22px_rgba(15,41,66,0.95)] hover:bg-[linear-gradient(135deg,var(--primary),#28527a)] disabled:border-transparent disabled:bg-[var(--muted)] disabled:text-[var(--muted-foreground)] disabled:shadow-none"
+              >
+                <Send className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );
