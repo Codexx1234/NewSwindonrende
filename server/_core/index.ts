@@ -61,10 +61,16 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   initObservability();
 
-  // Migrations and seed are prerequisites for a healthy production process.
-  // Failing closed avoids serving a process against a partially migrated schema.
-  await runMigrations();
-  await seedComplete();
+  // Render prepares the schema and idempotent seed in preDeploy. Re-running the
+  // whole bootstrap on every production cold start can add a long delay before
+  // the HTTP server starts, especially while Neon is waking up. Production only
+  // verifies connectivity here; local/dev still self-initializes for convenience.
+  if (process.env.NODE_ENV === "production") {
+    await checkDatabaseHealth();
+  } else {
+    await runMigrations();
+    await seedComplete();
+  }
 
   const app = express();
   app.set("trust proxy", 1);
