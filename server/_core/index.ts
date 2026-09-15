@@ -40,7 +40,7 @@ import { ENV } from "./env";
 import { isAllowedMutationOrigin } from "./origin";
 
 async function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     const server = net.createServer();
     server.listen(port, () => {
       server.close(() => resolve(true));
@@ -88,7 +88,7 @@ async function startServer() {
           statusCode: res.statusCode,
           durationMs: Date.now() - requestStartedAt,
         },
-        "request completed",
+        "request completed"
       );
     });
     next();
@@ -144,7 +144,7 @@ async function startServer() {
         includeSubDomains: true,
         preload: true,
       },
-    }),
+    })
   );
 
   // El preview del editor necesita un iframe same-origin, pero solo en el modo
@@ -160,7 +160,7 @@ async function startServer() {
       if (typeof policy === "string") {
         res.setHeader(
           "Content-Security-Policy",
-          policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'"),
+          policy.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
         );
       }
       res.setHeader("X-Frame-Options", "SAMEORIGIN");
@@ -196,7 +196,7 @@ async function startServer() {
         }
 
         const matches = image.match(
-          /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i,
+          /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/=]+)$/i
         );
         if (!matches) {
           return res.status(400).json({ error: "Formato de imagen inválido" });
@@ -229,7 +229,7 @@ async function startServer() {
           process.cwd(),
           "client",
           "public",
-          "uploads",
+          "uploads"
         );
         const uploadPath = path.join(uploadDir, fileName);
         fs.mkdirSync(uploadDir, { recursive: true });
@@ -244,7 +244,7 @@ async function startServer() {
         logger.error({ err: serializeError(error) }, "Image upload failed");
         return res.status(500).json({ error: "Error al subir la imagen" });
       }
-    },
+    }
   );
 
   // Parsear el body antes de los endpoints JSON públicos y privados.
@@ -298,10 +298,10 @@ async function startServer() {
     const navigationType =
       typeof body?.navigationType === "string" ? body.navigationType : null;
     const validMetric = new Set(["CLS", "INP", "LCP", "FCP", "TTFB"]).has(
-      metricName,
+      metricName
     );
     const validRating = new Set(["good", "needs-improvement", "poor"]).has(
-      rating,
+      rating
     );
     const validPath = /^\/[A-Za-z0-9_./-]{0,180}$/.test(pagePath);
 
@@ -335,7 +335,7 @@ async function startServer() {
   app.use((_req, res, next) => {
     res.setHeader(
       "Permissions-Policy",
-      "camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), display-capture=()",
+      "camera=(), microphone=(), geolocation=(), usb=(), bluetooth=(), display-capture=()"
     );
     next();
   });
@@ -361,13 +361,13 @@ async function startServer() {
     express.static(uploadsDir, {
       etag: true,
       maxAge: "7d",
-      setHeaders: (res) => {
+      setHeaders: res => {
         res.setHeader(
           "Cache-Control",
-          "public, max-age=604800, stale-while-revalidate=86400",
+          "public, max-age=604800, stale-while-revalidate=86400"
         );
       },
-    }),
+    })
   );
 
   // Login local: limitar intentos antes del middleware tRPC.
@@ -379,7 +379,7 @@ async function startServer() {
     createExpressMiddleware({
       router: appRouter,
       createContext,
-    }),
+    })
   );
 
   // development mode uses Vite, production mode uses static files
@@ -396,7 +396,7 @@ async function startServer() {
       error: unknown,
       req: express.Request,
       res: express.Response,
-      next: express.NextFunction,
+      next: express.NextFunction
     ) => {
       if (res.headersSent) return next(error);
       const parserError = error as { type?: string };
@@ -419,7 +419,7 @@ async function startServer() {
         error: publicError.message,
         code: publicError.code,
       });
-    },
+    }
   );
 
   const preferredPort = parseInt(process.env.PORT || "3000");
@@ -428,7 +428,7 @@ async function startServer() {
   if (port !== preferredPort) {
     logger.warn(
       { preferredPort, port },
-      "Preferred port is busy; using fallback port",
+      "Preferred port is busy; using fallback port"
     );
   }
 
@@ -442,7 +442,7 @@ async function startServer() {
 
     try {
       await new Promise<void>((resolve, reject) => {
-        server.close((error) => (error ? reject(error) : resolve()));
+        server.close(error => (error ? reject(error) : resolve()));
       });
       await Promise.allSettled([
         closeRedis(),
@@ -472,7 +472,7 @@ async function startServer() {
   });
 }
 
-startServer().catch((error) => {
+startServer().catch(error => {
   captureException(error, { phase: "startup", error: serializeError(error) });
   process.exitCode = 1;
 });
