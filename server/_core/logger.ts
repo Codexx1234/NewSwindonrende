@@ -88,9 +88,12 @@ export function requestContext(req: {
   path?: string;
   headers: Record<string, unknown>;
 }) {
+  const rawPath = req.originalUrl ?? req.path ?? "";
+  const pathOnly = rawPath.split(/[?#]/, 1)[0]?.slice(0, 300) ?? "";
+
   return {
     method: req.method,
-    path: req.originalUrl ?? req.path ?? "",
+    path: pathOnly,
     requestId:
       typeof req.headers["x-request-id"] === "string"
         ? req.headers["x-request-id"]
