@@ -29,13 +29,6 @@ const INITIAL_MESSAGE: Message = {
   timestamp: new Date(),
 };
 
-const QUICK_QUESTIONS = [
-  "¿Desde qué edad se puede empezar?",
-  "¿Preparan para Cambridge?",
-  "¿Hay opciones para empresas?",
-  "¿Cómo me contacto?",
-];
-
 export function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
@@ -247,7 +240,7 @@ export function Chatbot() {
         </div>
 
         {leadOpen ? (
-          <div className="chatbot-contact-panel min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(247,243,235,0.78))] p-4">
+          <div className="chatbot-contact-panel min-h-0 flex-1 overflow-y-auto bg-[#fbf7ef] p-4">
             <form onSubmit={handleLeadSubmit} className="mx-auto flex min-h-full max-w-sm flex-col justify-center py-2">
               <button
                 type="button"
@@ -326,7 +319,7 @@ export function Chatbot() {
               role="log"
               aria-live="polite"
               aria-relevant="additions"
-              className="chatbot-messages min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[linear-gradient(180deg,rgba(255,255,255,0.78),rgba(247,243,235,0.64))] px-4 py-4"
+              className="chatbot-messages min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#fbf7ef] px-4 py-4"
             >
               <div className="space-y-4 pb-1">
                 {messages.map(message => (
@@ -387,42 +380,20 @@ export function Chatbot() {
               </div>
             </div>
 
-            <div
-              className="chatbot-suggestions shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/80 px-3 py-2 backdrop-blur-sm"
-              role="group"
-              aria-label="Preguntas frecuentes"
-            >
-              <div className="flex items-center gap-2">
-                <span className="shrink-0 text-[9px] font-bold uppercase tracking-[0.12em] text-[var(--muted-foreground)]">
-                  Atajos
+            <div className="chatbot-composer shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white p-3">
+              <div className="mb-2 flex items-center justify-between gap-2 text-[11px] leading-4 text-[var(--muted-foreground)]">
+                <span>
+                  Sugerencia: contá edad, nivel u objetivo para orientarte mejor.
                 </span>
-                <div className="chatbot-suggestions-scroll min-w-0 flex-1 overflow-x-auto overscroll-x-contain">
-                  <div className="flex w-max flex-nowrap gap-1.5 pr-1">
-                    {QUICK_QUESTIONS.map(question => (
-                      <button
-                        key={question}
-                        type="button"
-                        disabled={isTyping}
-                        onClick={() => void handleSend(question)}
-                        className="h-8 shrink-0 whitespace-nowrap rounded-full border border-[rgba(23,50,77,0.12)] bg-white px-2.5 text-[10px] font-medium text-[var(--foreground)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.08)] hover:text-[var(--primary)] disabled:opacity-60"
-                      >
-                        {question}
-                      </button>
-                    ))}
-                    <button
-                      type="button"
-                      disabled={isTyping}
-                      onClick={() => setLeadOpen(true)}
-                      className="h-8 shrink-0 whitespace-nowrap rounded-full border border-[rgba(159,84,39,0.24)] bg-[rgba(199,118,62,0.09)] px-2.5 text-[10px] font-semibold text-[var(--primary)] transition-colors hover:border-[var(--accent)] hover:bg-[rgba(199,118,62,0.16)]"
-                    >
-                      Que me contacten
-                    </button>
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  disabled={isTyping}
+                  onClick={() => setLeadOpen(true)}
+                  className="shrink-0 rounded-full border border-[rgba(159,84,39,0.22)] px-2 py-1 text-[10px] font-semibold text-[var(--primary)] transition-colors hover:bg-[rgba(199,118,62,0.08)] disabled:opacity-60"
+                >
+                  Contacto
+                </button>
               </div>
-            </div>
-
-            <div className="chatbot-composer shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white/92 p-3 backdrop-blur-sm">
               <div className="flex gap-2">
                 <Input
                   ref={inputRef}

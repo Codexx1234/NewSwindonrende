@@ -5,15 +5,6 @@
   overscroll-behavior: contain;
 }
 
-.chatbot-suggestions-scroll {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.chatbot-suggestions-scroll::-webkit-scrollbar {
-  display: none;
-}
-
 .chatbot-contact-panel {
   overscroll-behavior: contain;
 }
@@ -31,7 +22,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .chatbot-container {
     top: auto;
     right: 0.75rem;
@@ -57,10 +48,6 @@
     overflow: visible !important;
   }
 
-  .chatbot-suggestions {
-    max-height: none !important;
-    overflow: visible !important;
-  }
 }
 
 @media (max-width: 380px) {
@@ -68,9 +55,5 @@
     right: 0.5rem;
     left: 0.5rem;
     border-radius: 18px;
-  }
-
-  .chatbot-suggestions {
-    padding-inline: 0.625rem !important;
   }
 }
