@@ -59,7 +59,6 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     contents,
     generationConfig: {
       maxOutputTokens: safeMaxTokens,
-      temperature: 0.7,
     },
   };
 
@@ -98,8 +97,12 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     }>;
   };
 
+  const generatedText = data.candidates?.[0]?.content?.parts
+    ?.map(part => part.text ?? "")
+    .join("")
+    .trim();
   const text =
-    data.candidates?.[0]?.content?.parts?.[0]?.text?.slice(0, 8_000) ??
+    generatedText?.slice(0, 8_000) ||
     "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350.";
 
   return {
