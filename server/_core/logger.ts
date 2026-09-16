@@ -57,23 +57,21 @@ function sanitizeErrorText(value: string, maxLength: number): string {
       /(password|token|secret|authorization|cookie)\s*[:=]\s*[^,\s]+/gi,
       "$1=[REDACTED]"
     )
-    .replace(
-      /([a-z][a-z0-9+.-]*:\/\/[^:\s/]+:)[^@\s/]+@/gi,
-      "$1[REDACTED]@"
-    )
+    .replace(/([a-z][a-z0-9+.-]*:\/\/[^:\s/]+:)[^@\s/]+@/gi, "$1[REDACTED]@")
     .replace(/([?&](?:key|token|api_key)=)[^&\s]+/gi, "$1[REDACTED]")
     .slice(0, maxLength);
 }
 
-function serializeErrorInternal(error: unknown, depth: number): SerializedError {
+function serializeErrorInternal(
+  error: unknown,
+  depth: number
+): SerializedError {
   if (error instanceof Error) {
     const cause = (error as Error & { cause?: unknown }).cause;
     return {
       name: error.name,
       message: sanitizeErrorText(error.message, 500),
-      ...(error.stack
-        ? { stack: sanitizeErrorText(error.stack, 4_000) }
-        : {}),
+      ...(error.stack ? { stack: sanitizeErrorText(error.stack, 4_000) } : {}),
       ...(cause !== undefined && depth < 3
         ? { cause: serializeErrorInternal(cause, depth + 1) }
         : {}),
