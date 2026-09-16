@@ -22,6 +22,22 @@ const optionalEmail = z.preprocess(
   z.string().trim().email().optional()
 );
 
+const optionalRedisUrl = z.preprocess(
+  blankToUndefined,
+  z
+    .string()
+    .trim()
+    .refine(value => {
+      try {
+        const protocol = new URL(value).protocol;
+        return protocol === "redis:" || protocol === "rediss:";
+      } catch {
+        return false;
+      }
+    }, "REDIS_URL must use redis:// or rediss://")
+    .optional()
+);
+
 const postgresUrlSchema = z
   .string()
   .trim()
@@ -73,12 +89,15 @@ const envSchema = z.object({
     z.string().min(8).optional()
   ),
   GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9._-]{1,100}$/)
-    .optional()
-    .default("gemini-3.8-flash"),
+  GEMINI_MODEL: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]{1,100}$/)
+      .optional()
+      .default("gemini-3.8-flash")
+  ),
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: optionalString,
   ADMIN_EMAIL: optionalEmail,
@@ -88,8 +107,6 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: optionalString,
   GOOGLE_REDIRECT_URI: optionalUrl,
   GOOGLE_ALLOWED_EMAILS: optionalString,
-  BUILT_IN_FORGE_API_URL: optionalUrl,
-  BUILT_IN_FORGE_API_KEY: optionalString,
   SENTRY_DSN: optionalUrl,
   SENTRY_TRACES_SAMPLE_RATE: z.coerce
     .number()
@@ -97,7 +114,7 @@ const envSchema = z.object({
     .max(1)
     .optional()
     .default(0.1),
-  REDIS_URL: optionalUrl,
+  REDIS_URL: optionalRedisUrl,
   REDIS_CONNECT_TIMEOUT_MS: z.coerce
     .number()
     .int()
@@ -138,6 +155,13 @@ const _env = envSchema.safeParse({ ...testDefaults, ...process.env });
 if (!_env.success) {
   console.error("❌ Invalid environment variables:");
   console.error(fromError(_env.error).toString());
+  process.exit(1);
+}
+
+if (_env.data.NODE_ENV === "production" && _env.data.JWT_SECRET.length < 32) {
+  console.error(
+    "❌ Invalid environment variables: JWT_SECRET must be at least 32 characters in production"
+  );
   process.exit(1);
 }
 
@@ -187,8 +211,6 @@ export const ENV = {
   googleAllowedEmails: parseEmailList(
     _env.data.GOOGLE_ALLOWED_EMAILS ?? _env.data.ADMIN_EMAIL ?? ""
   ),
-  forgeApiUrl: _env.data.BUILT_IN_FORGE_API_URL ?? "",
-  forgeApiKey: _env.data.BUILT_IN_FORGE_API_KEY ?? "",
   sentryDsn: _env.data.SENTRY_DSN ?? "",
   sentryTracesSampleRate: _env.data.SENTRY_TRACES_SAMPLE_RATE ?? 0.1,
   redisUrl: _env.data.REDIS_URL ?? "",
