@@ -1,6 +1,5 @@
 /**
- * LLM helper - usa Google Gemini (gratis) en lugar de la API de Manus
- * API key gratis en: https://aistudio.google.com/app/apikey
+ * LLM helper backed by Google Gemini.
  */
 import { ENV } from "./env";
 import { fetchWithTimeout } from "./http";
@@ -30,7 +29,6 @@ export type InvokeResult = {
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const { messages, maxTokens = 1024 } = params;
 
-  // Si no hay API key, usar respuesta basada en FAQs solamente (fallback)
   if (!ENV.geminiApiKey) {
     logger.warn(
       "[LLM] GEMINI_API_KEY no configurada, usando respuesta de fallback"
@@ -48,34 +46,39 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     };
   }
 
-  // Construir prompt para Gemini (combina system + mensajes)
-  const systemMessage = messages.find(m => m.role === "system");
-  const userMessages = messages.filter(m => m.role !== "system");
+  const systemMessage = messages.find(message => message.role === "system");
+  const userMessages = messages.filter(message => message.role !== "system");
+  const safeMaxTokens = Math.min(2_048, Math.max(1, Math.floor(maxTokens)));
 
-  const contents = userMessages.map(m => ({
-    role: m.role === "assistant" ? "model" : "user",
-    parts: [{ text: m.content }],
+  const contents = userMessages.map(message => ({
+    role: message.role === "assistant" ? "model" : "user",
+    parts: [{ text: message.content.slice(0, 8_000) }],
   }));
 
   const body: Record<string, unknown> = {
     contents,
     generationConfig: {
-      maxOutputTokens: maxTokens,
+      maxOutputTokens: safeMaxTokens,
       temperature: 0.7,
     },
   };
 
   if (systemMessage) {
     body.systemInstruction = {
-      parts: [{ text: systemMessage.content }],
+      parts: [{ text: systemMessage.content.slice(0, 24_000) }],
     };
   }
 
+  // Send credentials in a header rather than the URL so they do not end up in
+  // access logs, tracing URLs or copied error messages.
   const response = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${ENV.geminiApiKey}`,
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent",
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": ENV.geminiApiKey,
+      },
       body: JSON.stringify(body),
     }
   );
@@ -93,7 +96,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   };
 
   const text =
-    data.candidates?.[0]?.content?.parts?.[0]?.text ??
+    data.candidates?.[0]?.content?.parts?.[0]?.text?.slice(0, 8_000) ??
     "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350.";
 
   return {
