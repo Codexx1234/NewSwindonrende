@@ -39,8 +39,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function UserManagement() {
-  const { user, loading: authLoading } = useAuth();
-  const isSuperAdmin = user?.role === "super_admin";
+  const { user: authUser, loading: authLoading } = useAuth();
+  const isSuperAdmin = authUser?.role === "super_admin";
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newUser, setNewUser] = useState({
     name: "",
@@ -251,35 +251,44 @@ export default function UserManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users?.map(user => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
+              {users?.map(managedUser => (
+                <TableRow key={managedUser.id}>
+                  <TableCell className="font-medium">
+                    {managedUser.name}
+                  </TableCell>
+                  <TableCell>{managedUser.email}</TableCell>
                   <TableCell>
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === "super_admin"
+                        managedUser.role === "super_admin"
                           ? "bg-purple-100 text-purple-800"
                           : "bg-blue-100 text-blue-800"
                       }`}
                     >
-                      {user.role === "super_admin" ? (
+                      {managedUser.role === "super_admin" ? (
                         <Shield className="h-3 w-3 mr-1" />
                       ) : null}
-                      {user.role === "super_admin" ? "Superadmin" : "Admin"}
+                      {managedUser.role === "super_admin"
+                        ? "Superadmin"
+                        : "Admin"}
                     </span>
                   </TableCell>
                   <TableCell className="capitalize">
-                    {user.loginMethod || "Local"}
+                    {managedUser.loginMethod || "Local"}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"
                       className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => handleDelete(user.id, user.email)}
-                      disabled={deleteMutation.isPending || user.id === user?.id}
-                      aria-label={`Eliminar usuario ${user.email ?? user.id}`}
+                      onClick={() =>
+                        handleDelete(managedUser.id, managedUser.email)
+                      }
+                      disabled={
+                        deleteMutation.isPending ||
+                        managedUser.id === authUser?.id
+                      }
+                      aria-label={`Eliminar usuario ${managedUser.email ?? managedUser.id}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
