@@ -1,84 +1,71 @@
 # Operación de NewSwindon
 
-## Principios de producción
+## Producción actual
 
-NewSwindon sirve las landings públicas con Astro SSR y mantiene React/tRPC/Express para el panel y la API. Las rutas públicas soportadas en esta fase son `/` y `/empresas`; no se añade ni se reactiva funcionalidad de blog o reservas. El proceso debe iniciar con migraciones y seed exitosos: si la base no está disponible o una migración falla en producción, el proceso termina para que Render lo reinicie en lugar de servir una aplicación parcialmente preparada.
+NewSwindon sirve las landings públicas con Astro SSR y mantiene React/tRPC/Express para el panel y la API. El servicio web corre en Render y la base de datos activa es PostgreSQL en Neon.
+
+La instancia de Render existente fue creada como servicio web normal, no desde el blueprint del repositorio. Por eso no se debe asumir que `preDeployCommand` de `render.yaml` se ejecuta. La preparación de base está integrada de forma idempotente al `pnpm build` mediante `scripts/render-db-prepare.mjs`.
 
 ## Variables y secretos
 
-Los valores secretos se configuran en Render como variables de entorno `sync:false`; no se escriben en el repositorio, en el bundle del navegador ni en logs. `GOOGLE_ALLOWED_EMAILS` debe conservar únicamente `gabinicogomez@gmail.com`. `GOOGLE_REDIRECT_URI` debe coincidir exactamente con la URI autorizada en Google Cloud.
+Los valores secretos se configuran en Render y nunca se escriben en logs ni en el bundle del navegador.
 
-| Variable              | Uso                                                   | Comportamiento si falta                                                    |
-| --------------------- | ----------------------------------------------------- | -------------------------------------------------------------------------- |
-| `SENTRY_DSN`          | Errores y trazas del servidor                         | Sentry desactivado                                                         |
-| `VITE_SENTRY_DSN`     | Errores del navegador; se inyecta durante build       | Sentry cliente desactivado                                                 |
-| `REDIS_URL`           | Cache de settings y blacklist distribuida de sesiones | Fallback seguro; logout queda revocado sólo en memoria del proceso         |
-| `DATA_ENCRYPTION_KEY` | AES-256-GCM para campos sensibles nuevos/editados     | Se conservan filas en claro legacy; no se fuerza una migración destructiva |
-| `RESEND_API_KEY`      | Entrega de emails del formulario                      | Se guarda el contacto y se omite la entrega                                |
+- `DATABASE_URL`: conexión PostgreSQL para runtime; en Neon se recomienda la URL pooled.
+- `DATABASE_URL_UNPOOLED`: conexión directa recomendada para preparación de esquema.
+- `DATABASE_MIGRATION_URL`: override opcional de la URL usada para migraciones.
+- `JWT_SECRET`: secreto estable para sesiones. Rotarlo invalida sesiones existentes.
+- `INITIAL_ADMIN_EMAIL` / `INITIAL_ADMIN_PASSWORD`: alta inicial cuando no existe ningún usuario.
+- `ADMIN_PASSWORD_RESET`: recuperación temporal de una cuenta existente. Debe retirarse después de usarla.
+- `DATA_ENCRYPTION_KEY`: 32 bytes en 64 hex o 43 caracteres base64url para campos sensibles.
+- `REDIS_URL`: opcional. Si no existe o Redis falla, la app usa cache TTL en memoria del proceso.
+- `RESEND_API_KEY` / `EMAIL_FROM`: correo mediante Resend.
 
-`DATA_ENCRYPTION_KEY` debe ser una clave aleatoria de exactamente 32 bytes codificada como 64 caracteres hexadecimales o 43 caracteres base64url. No debe reutilizarse `JWT_SECRET`. La rotación de esta clave requiere un job de re-encriptado versionado, con copia de seguridad y ventana de recuperación; cambiarla sin ese procedimiento hará ilegibles los envelopes antiguos.
+Las variables opcionales vacías se consideran no configuradas. Las URLs de PostgreSQL se validan al iniciar y deben comenzar con `postgres://` o `postgresql://`.
 
-`INITIAL_ADMIN_PASSWORD` sólo se aplica cuando la tabla `users` está vacía. Si la contraseña local del administrador se pierde o no coincide con los secretos, usar `ADMIN_PASSWORD_RESET` temporalmente: configurarlo en Render, desplegar o reiniciar, confirmar login con `INITIAL_ADMIN_EMAIL`, y eliminarlo de inmediato para evitar que futuros reinicios vuelvan a cambiar la contraseña.
+## Migraciones y seed
 
-En Neon, `DATABASE_URL` debe usar la conexión pooled para el tráfico normal de la aplicación y `DATABASE_URL_UNPOOLED` la conexión directa para migraciones. `JWT_SECRET` debe ser un secreto estable; rotarlo invalida sesiones y obliga a volver a iniciar sesión.
-
-## Health y observabilidad
-
-Render utiliza `GET /health`. Una respuesta `200` confirma una consulta `SELECT 1` exitosa y expone sólo `status`, `database`, `cache.configured`, `cache.ready` y uptime. Redis es opcional y no hace fallar readiness. Una respuesta `503` indica que la base no está disponible. Para una operación gratuita razonable, el servicio web puede seguir en Render free, pero la base debe vivir fuera de Render Postgres free, preferentemente en Neon Postgres o en una base Render paga. Render Postgres free vence a los 30 días y no tiene backups, por lo que no sirve para datos reales. Los logs Pino son JSON, incluyen request ID y duración, y redaccionan cookies, tokens, secretos, contraseñas y parámetros SQL potencialmente sensibles.
-
-El navegador envía de forma anónima CLS, FCP, INP, LCP y TTFB a `/api/performance/vitals`; no se envían cookies, email, nombre ni contenido de formularios. El panel administrativo muestra p75/p95, rating y tendencia. Para Sentry, usar una tasa de trazas conservadora y revisar retención antes de habilitarlo.
-
-## Caching y rendimiento
-
-Los assets versionados de Vite se sirven con cache inmutable. Uploads locales tienen `ETag` y cache de siete días; al cambiar de infraestructura debe migrarse la persistencia de uploads a un almacenamiento duradero/CDN, porque el filesystem de un servicio web no es una política de backup. Express negocia Brotli (`br`) y gzip para respuestas suficientemente grandes. Redis cachea settings durante 60 segundos y la aplicación continúa sin Redis.
-
-Los límites de Lighthouse son preventivos y comienzan en modo warning: performance 0.45, accessibility 0.80, best practices 0.80, SEO 0.85, scripts hasta 900 KB y respuesta total hasta 2.5 MB. Deben endurecerse después de medir producción, sin convertir el tamaño histórico del bundle en una excusa para ignorar regresiones nuevas.
-
-## Migraciones
-
-El comando canónico es:
+El comando canónico sigue siendo:
 
 ```bash
 pnpm db:migrate
 ```
 
-Es idempotente y Render lo ejecuta como `preDeployCommand` antes de mover tráfico a una nueva versión. CI ejecuta `pnpm db:migrate:check` contra el PostgreSQL de servicio antes de typecheck, tests y build. No se debe ejecutar una migración destructiva desde CI ni contra producción sin una copia de seguridad y revisión previa. El journal histórico de Drizzle conserva dialecto MySQL, por lo que la aplicación utiliza su migración PostgreSQL explícita hasta completar una migración formal de herramienta y dialecto.
+`scripts/verify-migrations.ts` ejecuta las migraciones PostgreSQL explícitas, el seed idempotente y la reparación de contraseñas legacy de administradores. En producción no se ejecuta esta rutina en cada cold start.
 
-## Smoke y carga
+Durante el build de Render, `scripts/render-db-prepare.mjs` calcula una huella de los archivos relacionados con la base. Si esa huella ya fue aplicada, sólo hace una comprobación pequeña y omite el trabajo pesado. Si cambió el esquema/seed o existe un `ADMIN_PASSWORD_RESET`, ejecuta `pnpm db:migrate` y registra la huella en `deployment_migrations`.
 
-Después del build se ejecuta:
+Los archivos `drizzle/*.sql` y `drizzle/meta/` de la raíz son historial legacy de MySQL/TiDB y no deben ejecutarse contra Neon. `drizzle.config.ts` dirige cualquier futura salida PostgreSQL de Drizzle Kit a `drizzle/migrations/`.
 
-```bash
-E2E_TEST=true pnpm start
-SMOKE_BASE_URL=http://127.0.0.1:3000 pnpm smoke
-```
+No ejecutar migraciones destructivas contra producción sin backup verificable y revisión previa.
 
-El smoke verifica health, SSR, metadata, robots, sitemap, Brotli mediante negociación, y aceptación/rechazo del endpoint de Web Vitals. Artillery está disponible para pruebas manuales de baja intensidad:
+## Administrador y login
 
-```bash
-pnpm exec artillery run --target http://127.0.0.1:3000 tests/load/public.yml
-```
+El backend espera hashes bcrypt en `users.password`. La rutina de preparación detecta administradores legacy cuyo password no sea bcrypt, elimina únicamente finales CR/LF heredados de copias antiguas y guarda un hash bcrypt. Nunca debe persistirse una contraseña nueva en texto plano.
 
-El workflow `Manual load test` sólo se inicia mediante `workflow_dispatch`. No apuntar una carga a producción sin autorización, ventana acordada y observación de errores/latencia.
+Para recuperar acceso, usar `ADMIN_PASSWORD_RESET` temporalmente, desplegar, comprobar el login y quitar la variable. No usar `INITIAL_ADMIN_PASSWORD` como mecanismo de reset: sólo sirve para el alta inicial.
 
-## Backup y restauración de PostgreSQL
+## Health y observabilidad
 
-El repositorio no afirma que Render tenga una copia automática configurada para esta aplicación. La política mínima es conservar una exportación manual verificable antes de migraciones de esquema y en una frecuencia definida por el responsable de producción, además de habilitar la opción de backup/PITR del proveedor si el plan y la cuenta la ofrecen. Las exportaciones deben almacenarse fuera del servicio web, con acceso restringido, cifrado en reposo y una retención documentada.
+Render consulta `GET /health`. Una respuesta `200` confirma conectividad básica con PostgreSQL. Los logs Pino incluyen `requestId`, código de estado y duración sin registrar cookies ni secretos.
 
-El script local `scripts/backup-database.sh` exige `DATABASE_URL`, usa `pg_dump` en formato custom, crea el archivo con permisos privados y no imprime la URL. El operador debe subir el archivo a un almacenamiento seguro aprobado; el script no lo envía automáticamente a ningún proveedor. Después de cada backup se debe probar la restauración en una base aislada:
+El navegador envía Web Vitals anónimos a `/api/performance/vitals`. No se envían nombre, email ni contenidos de formularios.
 
-```bash
-DATABASE_URL='postgres://...' ./scripts/backup-database.sh ./backups/newswindon-$(date +%F).dump
-createdb newswindon_restore
-pg_restore --clean --if-exists --no-owner --dbname newswindon_restore ./backups/newswindon-YYYY-MM-DD.dump
-```
+## Cache y rendimiento
 
-La restauración de producción requiere aprobación explícita, bloqueo temporal de escrituras, verificación de integridad y un plan de rollback. La clave `DATA_ENCRYPTION_KEY` debe estar disponible junto con el backup si contiene envelopes cifrados.
+Los contenidos publicados de página y settings utilizan la interfaz de cache de `server/_core/redis.ts`. Redis es opcional: aun sin un servicio Redis configurado, el proceso conserva una cache TTL acotada en memoria. Esto evita repetir consultas de contenido pesado en cada render SSR mientras la instancia siga viva.
+
+Render y Neon deben vigilarse por separado. Un cold start del servicio web puede ser lento aunque PostgreSQL ya esté activo. Para diagnosticar, comparar tiempos de `/health` con tiempos de `GET /`: si health responde rápido y la página tarda, el cuello no es el motor PostgreSQL en sí.
+
+## Datos después de una migración de proveedor
+
+Crear el esquema en Neon no copia automáticamente datos del proveedor anterior. Verificar expresamente conteos de `users`, `contacts`, `testimonials`, `gallery`, `settings`, `chatbot_faqs`, `pages_content` y demás tablas. Tablas vacías después del cambio de proveedor significan que esos registros históricos no fueron migrados; no se deben inventar ni regenerar como si fueran datos reales.
+
+## Backups
+
+Antes de cambios de esquema importantes, conservar una exportación verificable fuera del servicio web. El script local `scripts/backup-database.sh` usa `pg_dump` y no imprime la URL de conexión.
+
+La restauración de producción requiere una ventana controlada, verificación de integridad y plan de rollback. `DATA_ENCRYPTION_KEY` debe conservarse junto con cualquier backup que contenga campos cifrados.
 
 ## Despliegue y rollback
 
-El despliegue real actual es autodeploy de Render al hacer push a `main`; GitHub Actions valida y no debe presentarse como un despliegue directo a Render. El blueprint no crea una base de datos: `DATABASE_URL` se carga como secreto para apuntar a Neon Postgres, Render Postgres pago u otro PostgreSQL administrado. El workflow opcional post-deploy puede usar un deploy hook o API configurado por el operador, pero esas credenciales no se incluyen en el repositorio. Tras desplegar, comprobar `/health`, `/`, `/empresas`, headers de seguridad, robots, sitemap, login de Google y envío del formulario. Ante una regresión, usar el rollback del proveedor al commit conocido y conservar los logs/request IDs de la ventana afectada.
-
-## Respuesta a incidentes
-
-Ante errores 5xx, revisar primero `health`, estado de PostgreSQL, logs Pino por `requestId`, ratio de fallos de Redis y Sentry si está habilitado. No copiar tokens, cookies, URLs con credenciales ni payloads de contactos en tickets. Si se sospecha compromiso de una sesión, rotar `JWT_SECRET` tras evaluar el impacto —esto invalida todas las sesiones— y revisar los eventos `audit_logs`.
+Render hace autodeploy desde `main`. GitHub Actions valida el código; no es el mecanismo de despliegue directo. Después de desplegar, revisar `/health`, `/`, `/empresas`, login admin, chatbot y formulario de contacto. Ante una regresión, usar el rollback de Render al commit conocido y conservar los logs/request IDs de la ventana afectada.
