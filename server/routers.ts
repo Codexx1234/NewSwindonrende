@@ -8,7 +8,13 @@ import {
 import type { Request } from "express";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
-import { sendAdminNotification, sendContactConfirmation } from "./_core/email";
+import {
+  isEmailConfigured,
+  isResendConfigured,
+  isSmtpConfigured,
+  sendAdminNotification,
+  sendContactConfirmation,
+} from "./_core/email";
 import { ENV } from "./_core/env";
 import { invokeLLM } from "./_core/llm";
 import { logger, serializeError } from "./_core/logger";
@@ -249,9 +255,10 @@ export const appRouter = router({
   ops: router({
     configStatus: adminProcedure.query(() => ({
       resend: {
-        configured:
-          redactConfigured(ENV.resendApiKey) && redactConfigured(ENV.emailFrom),
+        configured: isEmailConfigured(),
         hasApiKey: redactConfigured(ENV.resendApiKey),
+        hasSmtp: isSmtpConfigured(),
+        hasProvider: isResendConfigured() || isSmtpConfigured(),
         hasFrom: redactConfigured(ENV.emailFrom),
       },
       uploads: {

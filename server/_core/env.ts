@@ -101,6 +101,14 @@ const envSchema = z.object({
   ),
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: optionalString,
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_SECURE: z
+    .enum(["true", "false"])
+    .optional()
+    .transform(value => (value === undefined ? undefined : value === "true")),
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
   ADMIN_EMAIL: optionalEmail,
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_UPLOAD_PRESET: optionalString,
@@ -203,6 +211,11 @@ export const ENV = {
   geminiModel: _env.data.GEMINI_MODEL,
   resendApiKey: _env.data.RESEND_API_KEY ?? "",
   emailFrom: _env.data.EMAIL_FROM ?? "",
+  smtpHost: _env.data.SMTP_HOST ?? "",
+  smtpPort: _env.data.SMTP_PORT,
+  smtpSecure: _env.data.SMTP_SECURE,
+  smtpUser: _env.data.SMTP_USER ?? "",
+  smtpPass: _env.data.SMTP_PASS ?? "",
   adminEmail: _env.data.ADMIN_EMAIL ?? "",
   cloudinaryCloudName: _env.data.CLOUDINARY_CLOUD_NAME ?? "",
   cloudinaryUploadPreset: _env.data.CLOUDINARY_UPLOAD_PRESET ?? "",

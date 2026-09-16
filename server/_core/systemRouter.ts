@@ -4,7 +4,12 @@ import { adminProcedure, publicProcedure, router } from "./trpc";
 import * as db from "../db";
 import { getRedisStatus } from "./redis";
 import { ENV } from "./env";
-import { sendEmail } from "./email";
+import {
+  isEmailConfigured,
+  isResendConfigured,
+  isSmtpConfigured,
+  sendEmail,
+} from "./email";
 import { TRPCError } from "@trpc/server";
 
 async function resolveNotificationEmail() {
@@ -42,8 +47,10 @@ export const systemRouter = router({
       cache: getRedisStatus(),
       integrations: {
         resend: {
-          configured: Boolean(ENV.resendApiKey && ENV.emailFrom),
+          configured: isEmailConfigured(),
           hasApiKey: Boolean(ENV.resendApiKey),
+          hasSmtp: isSmtpConfigured(),
+          hasProvider: isResendConfigured() || isSmtpConfigured(),
           hasFrom: Boolean(ENV.emailFrom),
         },
         uploads: {
@@ -57,11 +64,11 @@ export const systemRouter = router({
   }),
 
   sendTestEmail: adminProcedure.mutation(async () => {
-    if (!ENV.resendApiKey || !ENV.emailFrom) {
+    if (!isEmailConfigured()) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
         message:
-          "Resend todavía no está completo. Revisá RESEND_API_KEY y EMAIL_FROM en los secretos.",
+          "El email todavía no está completo. Revisá SMTP_HOST, SMTP_USER, SMTP_PASS y EMAIL_FROM en los secretos.",
       });
     }
 
@@ -79,7 +86,7 @@ export const systemRouter = router({
       subject: "Prueba de correo | NewSwindon",
       template: "system-test",
       context: {
-        title: "Resend está conectado",
+        title: "El correo está conectado",
         message:
           "Este correo confirma que NewSwindon puede enviar emails desde el panel de administración.",
       },
@@ -90,7 +97,7 @@ export const systemRouter = router({
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message:
-          "No se pudo enviar la prueba. Revisá los logs de Render y la verificación del dominio en Resend.",
+          "No se pudo enviar la prueba. Revisá los logs de Render y la configuración SMTP o Resend.",
       });
     }
 
