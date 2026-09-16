@@ -1,3 +1,5 @@
+/* global self, caches, URL, fetch, Response */
+
 const CACHE_NAME = "newswindon-static-v1";
 const PUBLIC_FALLBACK_URLS = [
   "/",
