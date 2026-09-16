@@ -14,6 +14,8 @@ const redactPaths = [
   "sentryDsn",
   "redisUrl",
   "email",
+  "adminEmail",
+  "initialAdminEmail",
   "replyTo",
   "phone",
   "message",
@@ -22,6 +24,8 @@ const redactPaths = [
   "age",
   "currentLevel",
   "courseInterest",
+  "user.email",
+  "contact.email",
 ];
 
 export const logger = pino({
