@@ -4,7 +4,6 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile && pnpm build
-    preDeployCommand: pnpm db:migrate
     startCommand: pnpm start
     healthCheckPath: /health
     envVars:
@@ -15,6 +14,8 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: DATABASE_MIGRATION_URL
         sync: false
       - key: JWT_SECRET
         sync: false
