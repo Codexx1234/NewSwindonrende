@@ -9,6 +9,7 @@ import { logger, serializeError } from "./logger";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EMAIL_REQUEST_TIMEOUT_MS = 10_000;
+const ARGENTINA_TIME_ZONE = "America/Argentina/Buenos_Aires";
 
 function maskEmail(value: string) {
   const [localPart, domain] = value.split("@");
@@ -23,8 +24,7 @@ interface EmailOptions {
     | "student-confirmation"
     | "admin-notification"
     | "appointment-confirmation"
-    | "appointment-cancellation"
-    | "contact-confirmation";
+    | "appointment-cancellation";
   context: Record<string, unknown>;
   replyTo?: string;
   idempotencyKey?: string;
@@ -44,7 +44,7 @@ const getResendClient = () => {
   return resendClient;
 };
 
-const loadTemplate = (templateName: string) => {
+const loadTemplate = (templateName: EmailOptions["template"] | "base-template") => {
   try {
     const templateFile = `${templateName}.html`;
     const templatePath = [
@@ -133,10 +133,9 @@ export const sendEmail = async (options: EmailOptions) => {
       subject: options.subject,
     });
 
-    const fromEmail = ENV.emailFrom;
     const { data, error } = await withTimeout(
       resend.emails.send({
-        from: fromEmail,
+        from: ENV.emailFrom,
         to: [options.to],
         subject: options.subject,
         html,
@@ -226,7 +225,11 @@ export const sendAdminNotification = async (
           ? "Consulta empresarial"
           : "Consulta individual"),
       phoneRaw: contactData.phone ? contactData.phone.replace(/\D/g, "") : "",
-      date: contactData.date || new Date().toLocaleString("es-AR"),
+      date:
+        contactData.date ||
+        new Date().toLocaleString("es-AR", {
+          timeZone: ARGENTINA_TIME_ZONE,
+        }),
     },
     replyTo: contactData.email,
     idempotencyKey: contactData.idempotencyKey,
