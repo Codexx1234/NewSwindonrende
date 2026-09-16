@@ -141,15 +141,30 @@ const parseEmailList = (value: string | undefined) =>
     .map(email => email.trim().toLowerCase())
     .filter(Boolean);
 
+function deriveDirectPostgresUrl(databaseUrl: string) {
+  try {
+    const parsed = new URL(databaseUrl);
+    if (parsed.hostname.toLowerCase().includes("-pooler")) {
+      parsed.hostname = parsed.hostname.replace(/-pooler/i, "");
+      return parsed.toString();
+    }
+  } catch {
+    // Validation already guarantees DATABASE_URL is a valid PostgreSQL URL.
+  }
+  return databaseUrl;
+}
+
+const databaseMigrationUrl =
+  _env.data.DATABASE_MIGRATION_URL ??
+  _env.data.DATABASE_URL_UNPOOLED ??
+  deriveDirectPostgresUrl(_env.data.DATABASE_URL);
+
 export const ENV = {
   appId: _env.data.VITE_APP_ID,
   publicSiteUrl: _env.data.PUBLIC_SITE_URL ?? "",
   cookieSecret: _env.data.JWT_SECRET,
   databaseUrl: _env.data.DATABASE_URL,
-  databaseMigrationUrl:
-    _env.data.DATABASE_MIGRATION_URL ??
-    _env.data.DATABASE_URL_UNPOOLED ??
-    _env.data.DATABASE_URL,
+  databaseMigrationUrl,
   initialAdminEmail: _env.data.INITIAL_ADMIN_EMAIL,
   initialAdminPassword: _env.data.INITIAL_ADMIN_PASSWORD,
   adminPasswordReset: _env.data.ADMIN_PASSWORD_RESET ?? "",
