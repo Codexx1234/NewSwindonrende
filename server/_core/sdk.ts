@@ -4,7 +4,6 @@
  */
 import { randomUUID } from "node:crypto";
 import { COOKIE_NAME, SESSION_EXPIRATION_MS } from "@shared/const";
-import { ForbiddenError } from "@shared/_core/errors";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
@@ -148,22 +147,16 @@ class SDKServer {
     }
   }
 
-  async authenticateRequest(req: Request): Promise<User> {
+  async authenticateRequest(req: Request): Promise<User | null> {
     const cookies = this.parseCookies(req.headers.cookie);
     const sessionCookie = cookies.get(COOKIE_NAME);
     const session = await this.verifySession(sessionCookie);
 
-    if (!session) {
-      throw ForbiddenError("Invalid session cookie");
-    }
+    if (!session) return null;
 
-    const user = await db.getUserByOpenId(session.openId);
-
-    if (!user) {
-      throw ForbiddenError("User not found");
-    }
-
-    return user;
+    // Database errors intentionally propagate so callers can distinguish an
+    // infrastructure outage from an unauthenticated request.
+    return (await db.getUserByOpenId(session.openId)) ?? null;
   }
 }
 
