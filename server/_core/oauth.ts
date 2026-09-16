@@ -203,12 +203,13 @@ async function signInGoogleAdmin(
   }
 
   if (!user) {
+    const ownerEmail = ENV.initialAdminEmail.trim().toLowerCase();
     user = await db.createUser({
       openId: profile.openId,
       name: profile.name,
       email: profile.email,
       loginMethod: "google",
-      role: "super_admin",
+      role: profile.email === ownerEmail ? "super_admin" : "admin",
     });
   } else if (
     user.openId !== profile.openId ||
