@@ -1,9 +1,22 @@
 import { z } from "zod";
 import { notifyOwner } from "./notification";
 import { adminProcedure, publicProcedure, router } from "./trpc";
-import { checkDatabaseHealth } from "../db";
+import * as db from "../db";
 import { getRedisStatus } from "./redis";
 import { ENV } from "./env";
+import { sendEmail } from "./email";
+import { TRPCError } from "@trpc/server";
+
+async function resolveNotificationEmail() {
+  return (
+    (await db.getSetting("admin_email")) ||
+    (await db.getSetting("google_admin_email")) ||
+    (await db.getSetting("site_email")) ||
+    ENV.adminEmail ||
+    ENV.initialAdminEmail ||
+    ""
+  );
+}
 
 export const systemRouter = router({
   health: publicProcedure
@@ -19,7 +32,7 @@ export const systemRouter = router({
   status: adminProcedure.query(async () => {
     let database: "ok" | "unavailable" = "ok";
     try {
-      await checkDatabaseHealth();
+      await db.checkDatabaseHealth();
     } catch {
       database = "unavailable";
     }
@@ -33,18 +46,6 @@ export const systemRouter = router({
           hasApiKey: Boolean(ENV.resendApiKey),
           hasFrom: Boolean(ENV.emailFrom),
         },
-        googleOAuth: {
-          configured: Boolean(
-            ENV.googleClientId &&
-            ENV.googleClientSecret &&
-            (ENV.googleRedirectUri || !ENV.isProduction) &&
-            ENV.googleAllowedEmails.length > 0
-          ),
-          hasClientId: Boolean(ENV.googleClientId),
-          hasClientSecret: Boolean(ENV.googleClientSecret),
-          hasRedirectUri: Boolean(ENV.googleRedirectUri),
-          allowedEmailCount: ENV.googleAllowedEmails.length,
-        },
         uploads: {
           cloudinaryConfigured: Boolean(
             ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset
@@ -53,6 +54,47 @@ export const systemRouter = router({
       },
       checkedAt: new Date().toISOString(),
     };
+  }),
+
+  sendTestEmail: adminProcedure.mutation(async () => {
+    if (!ENV.resendApiKey || !ENV.emailFrom) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message:
+          "Resend todavía no está completo. Revisá RESEND_API_KEY y EMAIL_FROM en los secretos.",
+      });
+    }
+
+    const toEmail = await resolveNotificationEmail();
+    if (!toEmail) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message:
+          "No hay un email destino configurado. Guardá primero el email de notificaciones.",
+      });
+    }
+
+    const delivery = await sendEmail({
+      to: toEmail,
+      subject: "Prueba de correo | NewSwindon",
+      template: "system-test",
+      context: {
+        title: "Resend está conectado",
+        message:
+          "Este correo confirma que NewSwindon puede enviar emails desde el panel de administración.",
+      },
+      idempotencyKey: `system-test-${Date.now()}`,
+    });
+
+    if (!delivery) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message:
+          "No se pudo enviar la prueba. Revisá los logs de Render y la verificación del dominio en Resend.",
+      });
+    }
+
+    return { success: true };
   }),
 
   notifyOwner: adminProcedure

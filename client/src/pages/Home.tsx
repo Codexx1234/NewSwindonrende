@@ -1,6 +1,12 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import {
   ArrowRight,
   Award,
   BookOpen,
@@ -200,6 +206,34 @@ const whyChooseUsCards = [
     cardClass: "bg-[#fff9e8] text-slate-900",
     iconClass: "bg-[#f6ebad] text-[#7a6210]",
     angle: "md:rotate-[0.8deg]",
+  },
+] as const;
+
+const frequentlyAskedQuestions = [
+  {
+    question: "¿Desde qué edad pueden empezar?",
+    answer:
+      "Desde los 3 años, con propuestas por etapa y grupos reducidos para que el primer contacto con el idioma sea natural.",
+  },
+  {
+    question: "¿Cómo sé qué nivel me corresponde?",
+    answer:
+      "Hacemos una orientación inicial para ubicarte mejor y recomendarte el programa según edad, experiencia previa y objetivo.",
+  },
+  {
+    question: "¿Preparan para exámenes Cambridge?",
+    answer:
+      "Sí. Trabajamos con simulacros, práctica específica y devoluciones para llegar al examen con una estrategia clara.",
+  },
+  {
+    question: "¿Hay opciones para empresas?",
+    answer:
+      "Sí. Diseñamos capacitaciones online, in-company o mixtas para reuniones, atención al cliente, mails y presentaciones.",
+  },
+  {
+    question: "¿Los grupos son numerosos?",
+    answer:
+      "No. Priorizamos grupos reducidos para que cada estudiante pueda participar, preguntar y recibir seguimiento.",
   },
 ] as const;
 
@@ -670,6 +704,48 @@ function WhyChooseUsSection() {
   );
 }
 
+function FAQSection() {
+  return (
+    <section className="relative overflow-hidden bg-white py-16 md:py-20">
+      <div className="container grid gap-10 lg:grid-cols-[0.86fr_1.14fr] lg:items-start">
+        <div>
+          <span className="section-kicker !bg-[#e7f0ff] !text-[#102a5c]">
+            Preguntas frecuentes
+          </span>
+          <h2 className="mt-5 max-w-xl text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">
+            Respuestas rápidas antes de escribirnos
+          </h2>
+          <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
+            Si después querés una recomendación más puntual, el formulario y
+            WhatsApp quedan disponibles para orientarte según tu caso.
+          </p>
+        </div>
+
+        <Accordion
+          type="single"
+          collapsible
+          className="rounded-[28px] border border-[#102a5c]/10 bg-[#fff9f2] px-4 shadow-lg shadow-[#102a5c]/5 md:px-6"
+        >
+          {frequentlyAskedQuestions.map((item, index) => (
+            <AccordionItem
+              key={item.question}
+              value={`faq-${index}`}
+              className="border-[#102a5c]/10"
+            >
+              <AccordionTrigger className="py-5 text-base font-bold text-[#102a5c] hover:no-underline md:text-lg">
+                {item.question}
+              </AccordionTrigger>
+              <AccordionContent className="pb-5 text-base leading-7 text-slate-600">
+                {item.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+    </section>
+  );
+}
+
 function EmpresasCTA() {
   const { ref, isVisible } = useScrollAnimation<HTMLDivElement>();
 
@@ -913,6 +989,7 @@ export default function Home() {
       <BenefitsSection />
       <WhyChooseUsSection />
       <GallerySection />
+      <FAQSection />
       <TestimonialsCarousel />
       <EmpresasCTA />
       <ContactSection />

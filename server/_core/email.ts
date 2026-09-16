@@ -23,6 +23,7 @@ interface EmailOptions {
   template:
     | "student-confirmation"
     | "admin-notification"
+    | "system-test"
     | "appointment-confirmation"
     | "appointment-cancellation";
   context: Record<string, unknown>;

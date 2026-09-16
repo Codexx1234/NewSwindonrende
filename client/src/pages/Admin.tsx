@@ -2538,6 +2538,8 @@ function SettingsManagement({
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
+  const resendReady =
+    operationalStatus?.integrations?.resend.configured ?? false;
 
   useEffect(() => {
     const nextEmail = adminEmail ?? "";
@@ -2609,6 +2611,24 @@ function SettingsManagement({
       toast.error(err.message || "Error al guardar la configuración");
     },
   });
+
+  const sendTestEmailMutation = trpc.system.sendTestEmail.useMutation({
+    onSuccess: () => {
+      toast.success("Email de prueba enviado");
+      void refetchOperationalStatus();
+    },
+    onError: err => {
+      toast.error(err.message || "No se pudo enviar el email de prueba");
+    },
+  });
+
+  const handleSendTestEmail = () => {
+    if (!email || !email.includes("@")) {
+      toast.error("Guardá un email de notificaciones válido antes de probar.");
+      return;
+    }
+    sendTestEmailMutation.mutate();
+  };
 
   const handleSaveCalendar = async () => {
     if (!email || !email.includes("@")) {
@@ -2729,7 +2749,7 @@ function SettingsManagement({
             Actualizar
           </Button>
         </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <div className="rounded-xl border bg-background p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               Base de datos
@@ -2787,24 +2807,21 @@ function SettingsManagement({
                 ? "Listo"
                 : "Falta key o remitente"}
             </p>
-          </div>
-          <div className="rounded-xl border bg-background p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Google OAuth
-            </p>
-            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
-              <span
-                className={cn(
-                  "h-2.5 w-2.5 rounded-full",
-                  operationalStatus?.integrations?.googleOAuth.configured
-                    ? "bg-emerald-500"
-                    : "bg-amber-500"
-                )}
-              />
-              {operationalStatus?.integrations?.googleOAuth.configured
-                ? "Listo"
-                : "Incompleto"}
-            </p>
+            <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
+              <li>
+                {operationalStatus?.integrations?.resend.hasApiKey
+                  ? "RESEND_API_KEY cargada"
+                  : "Falta RESEND_API_KEY"}
+              </li>
+              <li>
+                {operationalStatus?.integrations?.resend.hasFrom
+                  ? "EMAIL_FROM cargado"
+                  : "Falta EMAIL_FROM"}
+              </li>
+              <li>
+                {email ? "Email destino cargado" : "Falta email destino"}
+              </li>
+            </ul>
           </div>
           <div className="rounded-xl border bg-background p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -3069,11 +3086,18 @@ function SettingsManagement({
             Estado del Servicio de Email
           </CardTitle>
         </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2 text-sm">
-            <div className="w-2 h-2 rounded-full bg-green-500" />
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-3 text-sm">
+            <div
+              className={cn(
+                "mt-1.5 h-2 w-2 rounded-full",
+                resendReady ? "bg-green-500" : "bg-amber-500"
+              )}
+            />
             <span>
-              Resend configurado. Las notificaciones se envían automáticamente.
+              {resendReady
+                ? "Resend está configurado. Las notificaciones pueden enviarse automáticamente."
+                : "Resend todavía está incompleto. Revisá RESEND_API_KEY y EMAIL_FROM en los secretos de Render."}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-2">
@@ -3081,6 +3105,28 @@ function SettingsManagement({
             profesional, (2) notificación al admin con todos los datos del
             contacto.
           </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleSendTestEmail}
+            disabled={
+              !resendReady ||
+              !email ||
+              isNotificationEmailDirty ||
+              sendTestEmailMutation.isPending
+            }
+            aria-busy={sendTestEmailMutation.isPending}
+          >
+            {sendTestEmailMutation.isPending && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            Enviar email de prueba
+          </Button>
+          {isNotificationEmailDirty && (
+            <p className="text-xs text-muted-foreground">
+              Guardá el email de notificaciones antes de enviar una prueba.
+            </p>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -254,17 +254,6 @@ export const appRouter = router({
         hasApiKey: redactConfigured(ENV.resendApiKey),
         hasFrom: redactConfigured(ENV.emailFrom),
       },
-      googleOAuth: {
-        configured:
-          redactConfigured(ENV.googleClientId) &&
-          redactConfigured(ENV.googleClientSecret) &&
-          (redactConfigured(ENV.googleRedirectUri) || !ENV.isProduction) &&
-          ENV.googleAllowedEmails.length > 0,
-        hasClientId: redactConfigured(ENV.googleClientId),
-        hasClientSecret: redactConfigured(ENV.googleClientSecret),
-        hasRedirectUri: redactConfigured(ENV.googleRedirectUri),
-        allowedEmailCount: ENV.googleAllowedEmails.length,
-      },
       uploads: {
         cloudinaryConfigured:
           redactConfigured(ENV.cloudinaryCloudName) &&

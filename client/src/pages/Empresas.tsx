@@ -236,40 +236,35 @@ function Outcomes() {
           {outcomes.map(({ icon: Icon, title, text }, index) => (
             <article
               key={title}
-              style={
-                index === 1
-                  ? { backgroundColor: "#102a5c", color: "#ffffff" }
-                  : { backgroundColor: "#ffffff", color: "#102a5c" }
-              }
               className={cn(
-                "organic-card reveal-on-scroll section-shell group border-0 p-6 shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1",
-                index === 1 ? "rotate-[1deg]" : ""
+                "organic-card reveal-on-scroll section-shell group border border-[#102a5c]/10 bg-white p-6 text-[#102a5c] shadow-lg shadow-[#102a5c]/5 transition-transform motion-safe:hover:-translate-y-1",
+                index === 0 && "md:-rotate-[0.8deg]",
+                index === 1 && "md:translate-y-4 md:rotate-[0.8deg]",
+                index === 2 && "md:-rotate-[0.5deg]"
               )}
             >
               <div
                 className={cn(
+                  "mb-5 h-1.5 w-16 rounded-full",
+                  index === 0 && "bg-[#f6c85f]",
+                  index === 1 && "bg-[#f26b5b]",
+                  index === 2 && "bg-[#246bce]"
+                )}
+              />
+              <div
+                className={cn(
                   "flex h-12 w-12 items-center justify-center rounded-2xl",
-                  index === 1
-                    ? "bg-[#f6c85f] text-[#102a5c]"
-                    : "bg-[#e7f0ff] text-[#246bce]"
+                  index === 0 && "bg-[#fff1cc] text-[#7a6210]",
+                  index === 1 && "bg-[#ffe5df] text-[#9e3326]",
+                  index === 2 && "bg-[#e7f0ff] text-[#246bce]"
                 )}
               >
                 <Icon className="h-6 w-6" />
               </div>
-              <h3
-                className={cn(
-                  "mt-6 text-xl font-bold",
-                  index === 1 ? "text-white" : "text-[#102a5c]"
-                )}
-              >
+              <h3 className="mt-6 text-xl font-bold text-[#102a5c]">
                 {title}
               </h3>
-              <p
-                className={cn(
-                  "mt-3 leading-7",
-                  index === 1 ? "!text-blue-50" : "text-slate-600"
-                )}
-              >
+              <p className="mt-3 leading-7 text-slate-600">
                 {text}
               </p>
             </article>
