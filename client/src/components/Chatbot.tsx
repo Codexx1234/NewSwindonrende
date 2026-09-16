@@ -172,10 +172,9 @@ export function Chatbot() {
         .filter(message => message.role === "user")
         .slice(-3)
         .map(message => message.content)
-        .join("\n"),
+        .join("\n")
+        .slice(0, 1_000),
       source: "chatbot",
-      tags: "chatbot",
-      priority: "high",
     });
   };
 
@@ -230,7 +229,10 @@ export function Chatbot() {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 id="chatbot-title" className="text-base font-semibold tracking-tight">
+                <h3
+                  id="chatbot-title"
+                  className="text-base font-semibold tracking-tight"
+                >
                   Asistente NewSwindon
                 </h3>
                 <span className="dark-glass-chip px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em]">
@@ -249,7 +251,10 @@ export function Chatbot() {
 
         {leadOpen ? (
           <div className="chatbot-contact-panel min-h-0 flex-1 overflow-y-auto bg-[linear-gradient(180deg,rgba(255,255,255,0.92),rgba(247,243,235,0.78))] p-4">
-            <form onSubmit={handleLeadSubmit} className="mx-auto flex min-h-full max-w-sm flex-col justify-center py-2">
+            <form
+              onSubmit={handleLeadSubmit}
+              className="mx-auto flex min-h-full max-w-sm flex-col justify-center py-2"
+            >
               <button
                 type="button"
                 onClick={() => setLeadOpen(false)}
@@ -274,6 +279,7 @@ export function Chatbot() {
                   onChange={event => setLeadName(event.target.value)}
                   placeholder="Nombre y apellido"
                   autoComplete="name"
+                  maxLength={100}
                   className="h-11 rounded-xl"
                   required
                 />
@@ -283,6 +289,7 @@ export function Chatbot() {
                   placeholder="Email"
                   type="email"
                   autoComplete="email"
+                  maxLength={254}
                   className="h-11 rounded-xl"
                   required
                 />
@@ -292,11 +299,16 @@ export function Chatbot() {
                   placeholder="Teléfono opcional"
                   type="tel"
                   autoComplete="tel"
+                  maxLength={20}
                   className="h-11 rounded-xl"
                 />
                 <Button
                   type="submit"
-                  disabled={leadMutation.isPending || !leadName.trim() || !leadEmail.trim()}
+                  disabled={
+                    leadMutation.isPending ||
+                    !leadName.trim() ||
+                    !leadEmail.trim()
+                  }
                   className="h-11 w-full rounded-xl"
                 >
                   {leadMutation.isPending ? (
@@ -311,8 +323,12 @@ export function Chatbot() {
               </div>
 
               {leadMutation.isError && (
-                <p className="mb-0 mt-2 text-xs leading-4 text-destructive" role="alert">
-                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por WhatsApp.
+                <p
+                  className="mb-0 mt-2 text-xs leading-4 text-destructive"
+                  role="alert"
+                >
+                  No pudimos enviar tus datos. Intentá de nuevo o escribinos por
+                  WhatsApp.
                 </p>
               )}
             </form>
@@ -349,7 +365,9 @@ export function Chatbot() {
                           : "max-w-[88%] rounded-bl-md border border-[rgba(23,50,77,0.08)] bg-white text-[15px] font-medium leading-6 text-[var(--foreground)] sm:text-base"
                       )}
                     >
-                      <p className="m-0 whitespace-pre-wrap">{message.content}</p>
+                      <p className="m-0 whitespace-pre-wrap">
+                        {message.content}
+                      </p>
                     </div>
 
                     {message.role === "user" && (
@@ -429,6 +447,7 @@ export function Chatbot() {
                   onKeyDown={handleKeyDown}
                   placeholder="Escribí tu consulta..."
                   disabled={isTyping}
+                  maxLength={500}
                   aria-label="Mensaje para el asistente"
                   className="input-focus h-11 flex-1 rounded-xl border-[rgba(23,50,77,0.12)] px-4 text-sm shadow-none"
                 />
