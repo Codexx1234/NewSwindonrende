@@ -33,8 +33,7 @@ function pruneLocalRevocations(now = Date.now()) {
 
   while (localRevokedSessions.size > MAX_LOCAL_REVOCATIONS) {
     const oldestJti = localRevokedSessions.keys().next().value as
-      | string
-      | undefined;
+      string | undefined;
     if (!oldestJti) break;
     localRevokedSessions.delete(oldestJti);
   }
