@@ -50,18 +50,23 @@ const resetRequested = Boolean(process.env.ADMIN_PASSWORD_RESET?.trim());
 const localHost = ["localhost", "127.0.0.1"].includes(
   parsedUrl.hostname.toLowerCase()
 );
+const lockName = "newswindon:render-db-prepare";
 
-const postgresOptions = {
+// Keep one physical session open for the entire child migration so the
+// PostgreSQL advisory lock cannot disappear halfway through a concurrent deploy.
+const sql = postgres(databaseUrl, {
   max: 1,
   prepare: false,
   connect_timeout: 10,
-  idle_timeout: 5,
+  idle_timeout: 0,
   ssl: localHost ? false : { rejectUnauthorized: false },
-};
+});
 
-const sql = postgres(databaseUrl, postgresOptions);
-let shouldPrepare = resetRequested;
+let lockHeld = false;
 try {
+  await sql`SELECT pg_advisory_lock(hashtext(${lockName}))`;
+  lockHeld = true;
+
   await sql.unsafe(`
     CREATE TABLE IF NOT EXISTS deployment_migrations (
       fingerprint TEXT PRIMARY KEY,
@@ -75,49 +80,45 @@ try {
     WHERE fingerprint = ${fingerprint}
     LIMIT 1
   `;
-  shouldPrepare ||= rows.length === 0;
+  const shouldPrepare = resetRequested || rows.length === 0;
+
+  if (!shouldPrepare) {
+    console.log(`Database schema/seed fingerprint ${fingerprint} already applied`);
+  } else {
+    console.log(
+      resetRequested
+        ? "Preparing database because an admin password reset was requested"
+        : `Preparing database for schema/seed fingerprint ${fingerprint}`
+    );
+
+    const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+    const result = spawnSync(command, ["db:migrate"], {
+      stdio: "inherit",
+      env: { ...process.env, NODE_ENV: "production" },
+    });
+
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(
+        `Database migration command exited with status ${result.status ?? "unknown"}`
+      );
+    }
+
+    await sql`
+      INSERT INTO deployment_migrations (fingerprint)
+      VALUES (${fingerprint})
+      ON CONFLICT (fingerprint) DO UPDATE SET applied_at = NOW()
+    `;
+    console.log(`Database preparation completed for fingerprint ${fingerprint}`);
+  }
 } catch (error) {
-  console.error("Database preparation preflight failed", error);
+  console.error("Database preparation failed", error);
   process.exitCode = 1;
-  shouldPrepare = false;
 } finally {
+  if (lockHeld) {
+    await sql`SELECT pg_advisory_unlock(hashtext(${lockName}))`.catch(() => undefined);
+  }
   await sql.end({ timeout: 5 }).catch(() => undefined);
 }
 
 if (process.exitCode) process.exit(process.exitCode);
-
-if (!shouldPrepare) {
-  console.log(`Database schema/seed fingerprint ${fingerprint} already applied`);
-  process.exit(0);
-}
-
-console.log(
-  resetRequested
-    ? "Preparing database because an admin password reset was requested"
-    : `Preparing database for schema/seed fingerprint ${fingerprint}`
-);
-
-const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const result = spawnSync(command, ["db:migrate"], {
-  stdio: "inherit",
-  env: { ...process.env, NODE_ENV: "production" },
-});
-
-if (result.error) {
-  console.error("Database preparation could not start", result.error);
-  process.exit(1);
-}
-if (result.status !== 0) process.exit(result.status ?? 1);
-
-const confirmSql = postgres(databaseUrl, postgresOptions);
-try {
-  await confirmSql`
-    INSERT INTO deployment_migrations (fingerprint)
-    VALUES (${fingerprint})
-    ON CONFLICT (fingerprint) DO UPDATE SET applied_at = NOW()
-  `;
-} finally {
-  await confirmSql.end({ timeout: 5 }).catch(() => undefined);
-}
-
-console.log(`Database preparation completed for fingerprint ${fingerprint}`);
