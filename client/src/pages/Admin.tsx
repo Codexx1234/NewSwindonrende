@@ -2540,8 +2540,6 @@ function SettingsManagement({
   });
   const resendReady =
     operationalStatus?.integrations?.resend.configured ?? false;
-  const googleCallbackUrl =
-    operationalStatus?.integrations?.googleOAuth.callbackUrl ?? "";
 
   useEffect(() => {
     const nextEmail = adminEmail ?? "";
@@ -2630,16 +2628,6 @@ function SettingsManagement({
       return;
     }
     sendTestEmailMutation.mutate();
-  };
-
-  const handleCopyGoogleCallback = async () => {
-    if (!googleCallbackUrl) return;
-    try {
-      await navigator.clipboard.writeText(googleCallbackUrl);
-      toast.success("Callback copiado");
-    } catch {
-      toast.error("No se pudo copiar el callback");
-    }
   };
 
   const handleSaveCalendar = async () => {
@@ -2819,50 +2807,21 @@ function SettingsManagement({
                 ? "Listo"
                 : "Falta key o remitente"}
             </p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              {operationalStatus?.integrations?.resend.hasApiKey
-                ? "API key cargada"
-                : "Falta RESEND_API_KEY"}
-              {" · "}
-              {operationalStatus?.integrations?.resend.hasFrom
-                ? "remitente cargado"
-                : "falta EMAIL_FROM"}
-            </p>
-          </div>
-          <div className="rounded-xl border bg-background p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Google OAuth
-            </p>
-            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
-              <span
-                className={cn(
-                  "h-2.5 w-2.5 rounded-full",
-                  operationalStatus?.integrations?.googleOAuth.configured
-                    ? "bg-emerald-500"
-                    : "bg-amber-500"
-                )}
-              />
-              {operationalStatus?.integrations?.googleOAuth.configured
-                ? "Listo"
-                : "Incompleto"}
-            </p>
-            <div className="mt-2 space-y-2 text-xs leading-5 text-muted-foreground">
-              <p>
-                Emails autorizados:{" "}
-                {operationalStatus?.integrations?.googleOAuth.allowedEmailCount ??
-                  0}
-              </p>
-              {googleCallbackUrl && (
-                <button
-                  type="button"
-                  onClick={() => void handleCopyGoogleCallback()}
-                  className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-1 text-left font-medium text-foreground transition hover:bg-muted/80"
-                >
-                  <Copy className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{googleCallbackUrl}</span>
-                </button>
-              )}
-            </div>
+            <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
+              <li>
+                {operationalStatus?.integrations?.resend.hasApiKey
+                  ? "RESEND_API_KEY cargada"
+                  : "Falta RESEND_API_KEY"}
+              </li>
+              <li>
+                {operationalStatus?.integrations?.resend.hasFrom
+                  ? "EMAIL_FROM cargado"
+                  : "Falta EMAIL_FROM"}
+              </li>
+              <li>
+                {email ? "Email destino cargado" : "Falta email destino"}
+              </li>
+            </ul>
           </div>
           <div className="rounded-xl border bg-background p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

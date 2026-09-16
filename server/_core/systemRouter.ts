@@ -7,17 +7,6 @@ import { ENV } from "./env";
 import { sendEmail } from "./email";
 import { TRPCError } from "@trpc/server";
 
-function buildGoogleCallbackUrl() {
-  if (ENV.googleRedirectUri) return ENV.googleRedirectUri;
-  if (!ENV.publicSiteUrl) return "";
-
-  try {
-    return new URL("/api/oauth/google/callback", ENV.publicSiteUrl).toString();
-  } catch {
-    return "";
-  }
-}
-
 async function resolveNotificationEmail() {
   return (
     (await db.getSetting("admin_email")) ||
@@ -56,19 +45,6 @@ export const systemRouter = router({
           configured: Boolean(ENV.resendApiKey && ENV.emailFrom),
           hasApiKey: Boolean(ENV.resendApiKey),
           hasFrom: Boolean(ENV.emailFrom),
-        },
-        googleOAuth: {
-          configured: Boolean(
-            ENV.googleClientId &&
-            ENV.googleClientSecret &&
-            (ENV.googleRedirectUri || !ENV.isProduction) &&
-            ENV.googleAllowedEmails.length > 0
-          ),
-          hasClientId: Boolean(ENV.googleClientId),
-          hasClientSecret: Boolean(ENV.googleClientSecret),
-          hasRedirectUri: Boolean(ENV.googleRedirectUri),
-          allowedEmailCount: ENV.googleAllowedEmails.length,
-          callbackUrl: buildGoogleCallbackUrl(),
         },
         uploads: {
           cloudinaryConfigured: Boolean(
