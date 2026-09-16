@@ -55,7 +55,9 @@ const fingerprintFiles = [
 const fingerprintHash = createHash("sha256");
 for (const file of fingerprintFiles) {
   fingerprintHash.update(file);
-  fingerprintHash.update(await readFile(new URL(`../${file}`, import.meta.url)));
+  fingerprintHash.update(
+    await readFile(new URL(`../${file}`, import.meta.url))
+  );
 }
 const fingerprint = fingerprintHash.digest("hex").slice(0, 24);
 const resetRequested = Boolean(process.env.ADMIN_PASSWORD_RESET?.trim());
@@ -95,7 +97,9 @@ try {
   const shouldPrepare = resetRequested || rows.length === 0;
 
   if (!shouldPrepare) {
-    console.log(`Database schema/seed fingerprint ${fingerprint} already applied`);
+    console.log(
+      `Database schema/seed fingerprint ${fingerprint} already applied`
+    );
   } else {
     console.log(
       resetRequested
@@ -127,7 +131,9 @@ try {
       VALUES (${fingerprint})
       ON CONFLICT (fingerprint) DO UPDATE SET applied_at = NOW()
     `;
-    console.log(`Database preparation completed for fingerprint ${fingerprint}`);
+    console.log(
+      `Database preparation completed for fingerprint ${fingerprint}`
+    );
   }
 } catch (error) {
   console.error("Database preparation failed", error);
