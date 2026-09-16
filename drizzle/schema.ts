@@ -1,5 +1,5 @@
 /**
- * Schema PostgreSQL - compatible con Railway y Supabase
+ * PostgreSQL schema used by the application (Neon in production).
  */
 import {
   pgTable,
@@ -54,7 +54,7 @@ export const users = pgTable(
     lastSignedIn: timestamp("lastSignedIn").notNull().defaultNow(),
   },
   table => ({
-    emailIdx: index("users_email_idx").on(table.email),
+    emailUniqueIdx: uniqueIndex("users_email_unique_idx").on(table.email),
   })
 );
 
@@ -225,7 +225,9 @@ export const auditLogs = pgTable(
   "audit_logs",
   {
     id: serial("id").primaryKey(),
-    userId: integer("userId").references(() => users.id),
+    userId: integer("userId").references(() => users.id, {
+      onDelete: "set null",
+    }),
     action: text("action").notNull(),
     entityType: text("entityType"),
     entityId: integer("entityId"),
@@ -309,7 +311,9 @@ export const pagesContent = pgTable(
     isDeleted: boolean("isDeleted").notNull().default(false),
     createdAt: timestamp("createdAt").notNull().defaultNow(),
     updatedAt: timestamp("updatedAt").notNull().defaultNow(),
-    updatedBy: integer("updatedBy").references(() => users.id),
+    updatedBy: integer("updatedBy").references(() => users.id, {
+      onDelete: "set null",
+    }),
     publishedAt: timestamp("publishedAt"),
   },
   table => ({
@@ -347,7 +351,9 @@ export const pagesContentVersions = pgTable(
     newSortOrder: integer("newSortOrder"),
     previousIsVisible: boolean("previousIsVisible"),
     newIsVisible: boolean("newIsVisible"),
-    changedBy: integer("changedBy").references(() => users.id),
+    changedBy: integer("changedBy").references(() => users.id, {
+      onDelete: "set null",
+    }),
     changedAt: timestamp("changedAt").notNull().defaultNow(),
     changeReason: text("changeReason"),
     action: text("action").notNull().default("update"),
