@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -49,6 +49,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.3.0
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: false
 
       - name: Install pnpm
         uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4.1.0
@@ -62,7 +65,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --force
 
-      - name: Generate formatted source artifact
+      - name: Format source files
         run: >-
           pnpm exec prettier --write
           scripts/verify-migrations.ts
@@ -74,20 +77,20 @@ jobs:
           server/db.ts
           server/routers.ts
 
-      - name: Upload formatted source artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: formatted-source
-          path: |
-            scripts/verify-migrations.ts
-            scripts/render-db-prepare.mjs
-            server/_core/logger.ts
-            server/_core/index.ts
-            server/_core/sdk.ts
-            server/_core/env.ts
-            server/db.ts
-            server/routers.ts
-          retention-days: 1
+      - name: Commit formatter output
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add scripts/verify-migrations.ts scripts/render-db-prepare.mjs server/_core/logger.ts server/_core/index.ts server/_core/sdk.ts server/_core/env.ts server/db.ts server/routers.ts
+          if git diff --cached --quiet; then
+            echo "No formatter changes to commit"
+            exit 0
+          fi
+          git commit -m "Apply Prettier formatting"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_HEAD_REF}"
 
       - name: Audit production dependencies
         run: pnpm audit --prod --audit-level high
