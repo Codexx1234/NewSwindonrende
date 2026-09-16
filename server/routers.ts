@@ -486,8 +486,10 @@ export const appRouter = router({
         }
 
         const { honeypot: _honeypot, ...cleanInput } = input;
+        const isChatbotLead = input.source?.toLowerCase() === "chatbot";
         const contact = await db.createContact({
           ...cleanInput,
+          ...(isChatbotLead ? { priority: "high", tags: "chatbot" } : {}),
           emailSent: false,
         });
 

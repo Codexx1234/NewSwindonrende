@@ -134,17 +134,19 @@ export const sendEmail = async (options: EmailOptions) => {
     });
 
     const { data, error } = await withTimeout(
-      resend.emails.send({
-        from: ENV.emailFrom,
-        to: [options.to],
-        subject: options.subject,
-        html,
-        text: htmlToText(html),
-        ...(options.replyTo ? { replyTo: options.replyTo } : {}),
-        ...(options.idempotencyKey
+      resend.emails.send(
+        {
+          from: ENV.emailFrom,
+          to: [options.to],
+          subject: options.subject,
+          html,
+          text: htmlToText(html),
+          ...(options.replyTo ? { replyTo: options.replyTo } : {}),
+        },
+        options.idempotencyKey
           ? { idempotencyKey: options.idempotencyKey }
-          : {}),
-      }),
+          : undefined
+      ),
       "Resend email delivery",
       EMAIL_REQUEST_TIMEOUT_MS
     );

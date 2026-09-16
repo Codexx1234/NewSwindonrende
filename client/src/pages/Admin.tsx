@@ -201,6 +201,7 @@ function vitalRatingLabel(rating: string) {
 }
 
 function vitalRatingClass(rating: string) {
+  if (rating === "low-sample") return "bg-slate-100 text-slate-600";
   if (rating === "good") return "bg-emerald-100 text-emerald-700";
   if (rating === "needs-improvement") return "bg-amber-100 text-amber-700";
   return "bg-rose-100 text-rose-700";
@@ -261,12 +262,23 @@ function PerformanceOverview() {
               const goodShare = item.samples
                 ? Math.round((item.goodSamples / item.samples) * 100)
                 : 0;
-              const rating =
-                item.poorSamples > 0 && goodShare < 75
+              const lowSample = item.samples < 5;
+              const rating = lowSample
+                ? "low-sample"
+                : item.poorSamples > 0 && goodShare < 75
                   ? "poor"
                   : goodShare >= 75
                     ? "good"
                     : "needs-improvement";
+              const ratingLabel = lowSample
+                ? "Pocas muestras"
+                : vitalRatingLabel(rating);
+              const sampleNote =
+                lowSample && item.metricName === "TTFB"
+                  ? "Puede variar por cold start de Render/Neon."
+                  : lowSample
+                    ? "Esperando más tráfico para confirmar."
+                    : null;
               return (
                 <div
                   key={`${item.metricName}-${item.pagePath}`}
@@ -287,7 +299,7 @@ function PerformanceOverview() {
                         vitalRatingClass(rating)
                       )}
                     >
-                      {vitalRatingLabel(rating)}
+                      {ratingLabel}
                     </span>
                   </div>
                   <p
@@ -302,6 +314,11 @@ function PerformanceOverview() {
                       P95 {formatVitalValue(item.metricName, item.p95)}
                     </span>
                   </div>
+                  {sampleNote ? (
+                    <p className="mb-0 mt-2 text-xs leading-4 text-muted-foreground">
+                      {sampleNote}
+                    </p>
+                  ) : null}
                 </div>
               );
             })}
