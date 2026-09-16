@@ -25,11 +25,20 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 
 const localRevokedSessions = new Map<string, number>();
+const MAX_LOCAL_REVOCATIONS = 10_000;
 
 function pruneLocalRevocations(now = Date.now()) {
   localRevokedSessions.forEach((expiresAt, jti) => {
     if (expiresAt <= now) localRevokedSessions.delete(jti);
   });
+
+  while (localRevokedSessions.size > MAX_LOCAL_REVOCATIONS) {
+    const oldestJti = localRevokedSessions.keys().next().value as
+      | string
+      | undefined;
+    if (!oldestJti) break;
+    localRevokedSessions.delete(oldestJti);
+  }
 }
 
 class SDKServer {
@@ -79,7 +88,11 @@ class SDKServer {
         unknown
       >;
 
-      if (!isNonEmptyString(openId) || !isNonEmptyString(appId)) {
+      if (
+        !isNonEmptyString(openId) ||
+        !isNonEmptyString(appId) ||
+        appId !== ENV.appId
+      ) {
         return null;
       }
 
@@ -96,7 +109,7 @@ class SDKServer {
       return {
         openId,
         appId,
-        name: (name as string) || "",
+        name: typeof name === "string" ? name : "",
         ...(isNonEmptyString(jti) ? { jti } : {}),
         ...(typeof exp === "number" ? { exp } : {}),
       };
@@ -116,8 +129,8 @@ class SDKServer {
         algorithms: ["HS256"],
         clockTolerance: 5,
       });
-      const { jti, exp } = payload as Record<string, unknown>;
-      if (!isNonEmptyString(jti)) return;
+      const { jti, exp, appId } = payload as Record<string, unknown>;
+      if (!isNonEmptyString(jti) || appId !== ENV.appId) return;
 
       const expiresAt =
         typeof exp === "number"
@@ -128,6 +141,7 @@ class SDKServer {
         Math.ceil((expiresAt - Date.now()) / 1000)
       );
       localRevokedSessions.set(jti, expiresAt);
+      pruneLocalRevocations();
       await redisSet(redisKey("session-revoked", jti), "1", ttlSeconds);
     } catch {
       // Invalid or expired cookies are already unusable; do not make logout fail.
