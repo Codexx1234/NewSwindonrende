@@ -1,6 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
 import postgres from "postgres";
 
 const runningOnRender =
@@ -37,7 +37,10 @@ if (!["postgres:", "postgresql:"].includes(parsedUrl.protocol)) {
 // Neon runtime traffic normally uses the pooled endpoint. Session-level advisory
 // locks and schema changes should use the direct endpoint, so derive it when no
 // explicit migration URL was configured.
-if (!explicitMigrationUrl && parsedUrl.hostname.toLowerCase().includes("-pooler")) {
+if (
+  !explicitMigrationUrl &&
+  parsedUrl.hostname.toLowerCase().includes("-pooler")
+) {
   parsedUrl.hostname = parsedUrl.hostname.replace(/-pooler/i, "");
   databaseUrl = parsedUrl.toString();
 }
@@ -68,7 +71,7 @@ const sql = postgres(databaseUrl, {
   prepare: false,
   connect_timeout: 10,
   idle_timeout: 0,
-  ssl: localHost ? false : { rejectUnauthorized: false },
+  ssl: localHost ? false : { rejectUnauthorized: true },
 });
 
 let lockHeld = false;
@@ -131,7 +134,9 @@ try {
   process.exitCode = 1;
 } finally {
   if (lockHeld) {
-    await sql`SELECT pg_advisory_unlock(hashtext(${lockName}))`.catch(() => undefined);
+    await sql`SELECT pg_advisory_unlock(hashtext(${lockName}))`.catch(
+      () => undefined
+    );
   }
   await sql.end({ timeout: 5 }).catch(() => undefined);
 }
