@@ -16,7 +16,7 @@ import {
   resetLoginFailures,
 } from "./_core/rateLimit";
 import type { Request } from "express";
-import { logger } from "./_core/logger";
+import { logger, serializeError } from "./_core/logger";
 import { listContactsPage } from "./services/contact.service";
 
 type AuditEvent = Parameters<typeof db.createAuditLog>[0];
@@ -45,7 +45,7 @@ async function writeAuditLogSafely(
     await writeAuditLog(req, event);
   } catch (error) {
     logger.warn(
-      { err: error, action: event.action },
+      { err: serializeError(error), action: event.action },
       "Unable to persist audit event"
     );
   }
@@ -82,8 +82,7 @@ const superAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
   if (ctx.user.role !== "super_admin") {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message:
-        "Acceso denegado. Solo el superadministrador puede editar páginas.",
+      message: "Acceso denegado. Solo el superadministrador.",
     });
   }
   return next({ ctx });
@@ -184,7 +183,7 @@ export const appRouter = router({
         cloudinaryConfigured:
           redactConfigured(ENV.cloudinaryCloudName) &&
           redactConfigured(ENV.cloudinaryUploadPreset),
-        fallback: "local",
+        fallback: ENV.isProduction ? "disabled" : "local",
       },
     })),
   }),
@@ -305,57 +304,32 @@ export const appRouter = router({
       });
       return { success: true } as const;
     }),
-    // Superadmin only: User management
-    listUsers: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede ver usuarios.",
-          });
-        }
-        return next({ ctx });
-      })
-      .query(async () => {
-        const users = await db.getAllUsers();
-        return users.map(user => ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          loginMethod: user.loginMethod,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-          lastSignedIn: user.lastSignedIn,
-        }));
-      }),
-    createUser: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede crear usuarios.",
-          });
-        }
-        return next({ ctx });
-      })
+
+    // User management is intentionally super-admin only.
+    listUsers: superAdminProcedure.query(async () => {
+      const users = await db.getAllUsers();
+      return users.map(user => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        loginMethod: user.loginMethod,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        lastSignedIn: user.lastSignedIn,
+      }));
+    }),
+
+    createUser: superAdminProcedure
       .input(
         z.object({
-          email: z.string().email(),
-          name: z.string(),
-          password: z.string().min(6),
+          email: z.string().trim().toLowerCase().email(),
+          name: z.string().trim().min(1).max(120),
+          password: z.string().min(8).max(128),
           role: z.enum(["admin", "super_admin"]).default("admin"),
         })
       )
       .mutation(async ({ input, ctx }) => {
-        // Solo super_admin puede crear otros super_admin
-        if (input.role === "super_admin" && ctx.user.role !== "super_admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede crear otros superadmins.",
-          });
-        }
-
         const existing = await db.getUserByEmail(input.email);
         if (existing) {
           throw new TRPCError({
@@ -382,17 +356,9 @@ export const appRouter = router({
 
         return { success: true };
       }),
-    deleteUser: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede eliminar usuarios.",
-          });
-        }
-        return next({ ctx });
-      })
-      .input(z.object({ id: z.number() }))
+
+    deleteUser: superAdminProcedure
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
         const targetUser = await db
           .getAllUsers()
@@ -403,21 +369,10 @@ export const appRouter = router({
             message: "Usuario no encontrado.",
           });
         }
-        // No se puede eliminar a uno mismo
         if (input.id === ctx.user.id) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "No podés eliminar tu propio usuario.",
-          });
-        }
-        // Solo super_admin puede eliminar a otros super_admin
-        if (
-          targetUser.role === "super_admin" &&
-          ctx.user.role !== "super_admin"
-        ) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede eliminar otros superadmins.",
           });
         }
 
@@ -440,25 +395,26 @@ export const appRouter = router({
         z.object({
           fullName: z
             .string()
+            .trim()
             .min(2, "El nombre debe tener al menos 2 caracteres")
             .max(100),
-          email: z.string().email("Email inválido"),
-          phone: z.string().max(20).optional(),
-          age: z.string().max(50).optional(),
-          currentLevel: z.string().max(100).optional(),
-          courseInterest: z.string().max(255).optional(),
-          message: z.string().max(1000).optional(),
+          email: z.string().trim().toLowerCase().email("Email inválido"),
+          phone: z.string().trim().max(20).optional(),
+          age: z.string().trim().max(50).optional(),
+          currentLevel: z.string().trim().max(100).optional(),
+          courseInterest: z.string().trim().max(255).optional(),
+          message: z.string().trim().max(1000).optional(),
           contactType: z.enum(["individual", "empresa"]).default("individual"),
-          companyName: z.string().max(255).optional(),
-          employeeCount: z.string().max(50).optional(),
-          honeypot: z.string().optional(),
-          source: z.string().optional(),
-          utmSource: z.string().optional(),
-          utmMedium: z.string().optional(),
-          utmCampaign: z.string().optional(),
-          referrer: z.string().optional(),
+          companyName: z.string().trim().max(255).optional(),
+          employeeCount: z.string().trim().max(50).optional(),
+          honeypot: z.string().max(200).optional(),
+          source: z.string().trim().max(100).optional(),
+          utmSource: z.string().trim().max(150).optional(),
+          utmMedium: z.string().trim().max(150).optional(),
+          utmCampaign: z.string().trim().max(200).optional(),
+          referrer: z.string().trim().max(500).optional(),
           priority: contactPrioritySchema.optional(),
-          tags: z.string().max(300).optional(),
+          tags: z.string().trim().max(300).optional(),
           nextFollowUpAt: z.date().optional(),
         })
       )
@@ -565,7 +521,7 @@ export const appRouter = router({
               ])
               .optional(),
             contactType: z.enum(["individual", "empresa"]).optional(),
-            search: z.string().optional(),
+            search: z.string().trim().max(100).optional(),
           })
           .optional()
       )
@@ -578,7 +534,7 @@ export const appRouter = router({
       .query(async ({ input }) => listContactsPage(input)),
 
     getById: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .query(async ({ input }) => {
         return await db.getContactById(input.id);
       }),
@@ -586,18 +542,18 @@ export const appRouter = router({
     update: adminProcedure
       .input(
         z.object({
-          id: z.number(),
-          fullName: z.string().min(2).optional(),
-          email: z.string().email().optional(),
-          phone: z.string().optional(),
-          age: z.string().optional(),
-          currentLevel: z.string().optional(),
-          courseInterest: z.string().optional(),
-          message: z.string().optional(),
-          companyName: z.string().optional(),
-          employeeCount: z.string().optional(),
+          id: z.number().int().positive(),
+          fullName: z.string().trim().min(2).max(100).optional(),
+          email: z.string().trim().toLowerCase().email().optional(),
+          phone: z.string().trim().max(20).optional(),
+          age: z.string().trim().max(50).optional(),
+          currentLevel: z.string().trim().max(100).optional(),
+          courseInterest: z.string().trim().max(255).optional(),
+          message: z.string().trim().max(1000).optional(),
+          companyName: z.string().trim().max(255).optional(),
+          employeeCount: z.string().trim().max(50).optional(),
           priority: contactPrioritySchema.optional(),
-          tags: z.string().max(300).optional(),
+          tags: z.string().trim().max(300).optional(),
           nextFollowUpAt: z.date().nullable().optional(),
           status: z
             .enum([
@@ -608,7 +564,7 @@ export const appRouter = router({
               "no_interesado",
             ])
             .optional(),
-          notes: z.string().optional(),
+          notes: z.string().trim().max(5000).optional(),
           lastContactedAt: z.date().optional(),
         })
       )
@@ -635,7 +591,7 @@ export const appRouter = router({
       }),
 
     delete: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
         await db.deleteContact(input.id);
 
@@ -691,7 +647,7 @@ export const appRouter = router({
     update: adminProcedure
       .input(
         z.object({
-          id: z.number(),
+          id: z.number().int().positive(),
           authorName: z
             .string()
             .min(2, "El nombre debe tener al menos 2 caracteres")
@@ -716,7 +672,7 @@ export const appRouter = router({
       }),
 
     delete: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
         await writeAdminAudit(
           ctx,
@@ -759,7 +715,7 @@ export const appRouter = router({
     update: adminProcedure
       .input(
         z.object({
-          id: z.number(),
+          id: z.number().int().positive(),
           url: z.string().min(1).optional(),
           caption: z.string().optional(),
           displayOrder: z.number().optional(),
@@ -776,7 +732,7 @@ export const appRouter = router({
       }),
 
     delete: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
         await writeAdminAudit(ctx, "gallery.delete", "gallery", input.id);
         await db.deleteGalleryImage(input.id);
@@ -842,9 +798,18 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    runMaintenance: adminProcedure
+    // This developer maintenance hook is kept for local diagnostics only. It must
+    // never execute source-rewriting scripts inside the production web process.
+    runMaintenance: superAdminProcedure
       .input(z.object({ mode: z.enum(["rules", "ai"]).default("rules") }))
       .mutation(async ({ input }) => {
+        if (ENV.isProduction) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "El mantenimiento automático está deshabilitado en producción.",
+          });
+        }
+
         const { execFile } = await import("node:child_process");
         const { promisify } = await import("node:util");
         const execFileAsync = promisify(execFile);
@@ -869,7 +834,7 @@ export const appRouter = router({
           };
         } catch (error) {
           logger.error(
-            { err: error, mode: input.mode },
+            { err: serializeError(error), mode: input.mode },
             "Maintenance execution failed"
           );
           throw new TRPCError({
@@ -1090,7 +1055,7 @@ export const appRouter = router({
     updateFaq: adminProcedure
       .input(
         z.object({
-          id: z.number(),
+          id: z.number().int().positive(),
           question: z
             .string()
             .min(5, "La pregunta debe tener al menos 5 caracteres")
@@ -1114,7 +1079,7 @@ export const appRouter = router({
       }),
 
     deleteFaq: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
         await writeAdminAudit(ctx, "faq.delete", "faq", input.id);
         await db.deleteFaq(input.id);
@@ -1323,19 +1288,10 @@ export const appRouter = router({
       .input(z.object({ key: z.string().trim().min(1).max(100) }))
       .query(async ({ input }) => {
         const block = await db.getContentBlockByKey(input.key);
-        return block ? block.value || (block as any).defaultValue : undefined;
+        return block ? block.value || block.defaultValue : undefined;
       }),
 
-    update: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo administradores pueden editar contenidos",
-          });
-        }
-        return next({ ctx });
-      })
+    update: adminProcedure
       .input(
         z.object({
           key: z.string().trim().min(1).max(100),
@@ -1355,17 +1311,8 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    reset: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo administradores pueden resetear contenidos",
-          });
-        }
-        return next({ ctx });
-      })
-      .input(z.object({ key: z.string() }))
+    reset: adminProcedure
+      .input(z.object({ key: z.string().trim().min(1).max(100) }))
       .mutation(async ({ input, ctx }) => {
         await db.resetContentBlock(input.key);
         await writeAdminAudit(ctx, "content.reset", "content", undefined, {
