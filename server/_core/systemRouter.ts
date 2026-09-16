@@ -58,8 +58,8 @@ export const systemRouter = router({
   notifyOwner: adminProcedure
     .input(
       z.object({
-        title: z.string().min(1, "title is required"),
-        content: z.string().min(1, "content is required"),
+        title: z.string().trim().min(1, "title is required").max(160),
+        content: z.string().trim().min(1, "content is required").max(4_000),
       })
     )
     .mutation(async ({ input }) => {
