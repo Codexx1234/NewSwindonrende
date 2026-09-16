@@ -39,7 +39,14 @@ export const logger = pino({
   timestamp: pino.stdTimeFunctions.isoTime,
 });
 
-function sanitizeErrorMessage(message: string) {
+type SerializedError = {
+  name?: string;
+  message: string;
+  stack?: string;
+  cause?: SerializedError;
+};
+
+function sanitizeErrorMessage(message: string): string {
   return message
     .replace(/params:[^]*$/i, "params: [REDACTED]")
     .replace(
@@ -49,7 +56,7 @@ function sanitizeErrorMessage(message: string) {
     .slice(0, 500);
 }
 
-export function serializeError(error: unknown) {
+export function serializeError(error: unknown): SerializedError {
   if (error instanceof Error) {
     const cause = (error as Error & { cause?: unknown }).cause;
     return {
