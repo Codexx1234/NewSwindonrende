@@ -35,10 +35,36 @@ function shouldUseAstro(pathname: string) {
   );
 }
 
+async function loadAstroEntry(entryPath: string): Promise<AstroEntry | null> {
+  const previousAutostart = process.env.ASTRO_NODE_AUTOSTART;
+  process.env.ASTRO_NODE_AUTOSTART = "disabled";
+
+  try {
+    const entry = (await import(pathToFileURL(entryPath).href)) as AstroEntry;
+    if (typeof entry.handler !== "function") {
+      throw new Error(
+        `[Astro] The server entry does not export a handler: ${entryPath}`
+      );
+    }
+    console.log("[Astro] SSR handler ready");
+    return entry;
+  } catch (error) {
+    console.error("[Astro] Failed to load SSR handler", error);
+    return null;
+  } finally {
+    if (previousAutostart === undefined) {
+      delete process.env.ASTRO_NODE_AUTOSTART;
+    } else {
+      process.env.ASTRO_NODE_AUTOSTART = previousAutostart;
+    }
+  }
+}
+
 /**
  * Mounts the built Astro handler without taking ownership of API or admin routes.
- * Returns false when the Astro artifact is unavailable, allowing the legacy Vite
- * server to remain a safe fallback during local development and rollback.
+ * Astro's production bundle is relatively expensive to import on Render free, so
+ * loading begins immediately but does not block the HTTP server from listening.
+ * Health/API requests can therefore succeed while the public SSR bundle warms up.
  */
 export async function setupAstro(app: Express): Promise<boolean> {
   const entryPath = path.resolve(
@@ -56,24 +82,7 @@ export async function setupAstro(app: Express): Promise<boolean> {
     return false;
   }
 
-  const previousAutostart = process.env.ASTRO_NODE_AUTOSTART;
-  process.env.ASTRO_NODE_AUTOSTART = "disabled";
-
-  let entry: AstroEntry;
-  try {
-    entry = (await import(pathToFileURL(entryPath).href)) as AstroEntry;
-  } finally {
-    if (previousAutostart === undefined) {
-      delete process.env.ASTRO_NODE_AUTOSTART;
-    } else {
-      process.env.ASTRO_NODE_AUTOSTART = previousAutostart;
-    }
-  }
-  if (typeof entry.handler !== "function") {
-    throw new Error(
-      `[Astro] The server entry does not export a handler: ${entryPath}`
-    );
-  }
+  const entryPromise = loadAstroEntry(entryPath);
 
   app.use((req, res, next) => {
     if (!shouldUseAstro(req.path)) {
@@ -84,9 +93,6 @@ export async function setupAstro(app: Express): Promise<boolean> {
     const editorPreview = isEditorPreviewRequest(req.url);
 
     if (req.method === "GET" || req.method === "HEAD") {
-      // La preview transporta borradores locales por postMessage; no debe quedar
-      // en la caché de un navegador o proxy. El HTML público normal sí usa un
-      // cache corto para no dejar obsoletos durante mucho tiempo los datos editables.
       res.setHeader(
         "Cache-Control",
         editorPreview
@@ -97,7 +103,15 @@ export async function setupAstro(app: Express): Promise<boolean> {
       res.setHeader("Cache-Control", "no-store");
     }
 
-    Promise.resolve(entry.handler?.(req, res)).catch(next);
+    void entryPromise
+      .then(entry => {
+        if (!entry?.handler) {
+          next();
+          return;
+        }
+        return Promise.resolve(entry.handler(req, res)).catch(next);
+      })
+      .catch(next);
   });
 
   const astroClientPath = path.resolve(
@@ -126,6 +140,6 @@ export async function setupAstro(app: Express): Promise<boolean> {
     })
   );
 
-  console.log("[Astro] Public routes mounted: / and /empresas");
+  console.log("[Astro] Public routes mounted; SSR handler warming in parallel");
   return true;
 }
