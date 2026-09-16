@@ -45,7 +45,8 @@ const postgresUrlSchema = z
     try {
       const parsed = new URL(value);
       return (
-        (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") &&
+        (parsed.protocol === "postgres:" ||
+          parsed.protocol === "postgresql:") &&
         Boolean(parsed.hostname) &&
         Boolean(parsed.pathname && parsed.pathname !== "/")
       );
