@@ -15,6 +15,8 @@ export function useAuth(options?: UseAuthOptions) {
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: 1,
     retryDelay: 1_500,
+    staleTime: 60_000,
+    gcTime: 5 * 60_000,
     refetchOnWindowFocus: false,
   });
 
@@ -45,15 +47,17 @@ export function useAuth(options?: UseAuthOptions) {
   const state = useMemo(() => {
     return {
       user: meQuery.data ?? null,
-      loading:
-        meQuery.isLoading || meQuery.isFetching || logoutMutation.isPending,
+      // Background refetches must not put the whole admin back into its
+      // full-screen loading state. Doing that unmounts nested components that
+      // also call useAuth(), which can immediately trigger another stale
+      // auth.me refetch and create an endless loading/refetch loop.
+      loading: meQuery.isLoading || logoutMutation.isPending,
       error: meQuery.error ?? logoutMutation.error ?? null,
       isAuthenticated: Boolean(meQuery.data),
     };
   }, [
     meQuery.data,
     meQuery.error,
-    meQuery.isFetching,
     meQuery.isLoading,
     logoutMutation.error,
     logoutMutation.isPending,
