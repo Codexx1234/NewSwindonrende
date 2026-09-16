@@ -2,6 +2,7 @@ import handlebars from "handlebars";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { ENV } from "./env";
 import { withTimeout } from "./http";
@@ -32,6 +33,38 @@ interface EmailOptions {
 }
 
 let resendClient: Resend | null | undefined;
+let smtpTransporter: ReturnType<typeof nodemailer.createTransport> | null | undefined;
+
+export const isSmtpConfigured = () =>
+  Boolean(ENV.smtpHost && ENV.smtpUser && ENV.smtpPass);
+
+export const isResendConfigured = () =>
+  Boolean(ENV.resendApiKey && ENV.emailFrom);
+
+export const isEmailConfigured = () =>
+  Boolean(ENV.emailFrom && (isSmtpConfigured() || ENV.resendApiKey));
+
+const getSmtpTransporter = () => {
+  if (smtpTransporter !== undefined) return smtpTransporter;
+
+  if (!isSmtpConfigured()) {
+    smtpTransporter = null;
+    return smtpTransporter;
+  }
+
+  const port = ENV.smtpPort ?? 465;
+  smtpTransporter = nodemailer.createTransport({
+    host: ENV.smtpHost,
+    port,
+    secure: ENV.smtpSecure ?? port === 465,
+    auth: {
+      user: ENV.smtpUser,
+      pass: ENV.smtpPass,
+    },
+  });
+
+  return smtpTransporter;
+};
 
 const getResendClient = () => {
   if (resendClient !== undefined) return resendClient;
@@ -87,14 +120,6 @@ const htmlToText = (html: string) =>
     .trim();
 
 export const sendEmail = async (options: EmailOptions) => {
-  const resend = getResendClient();
-  if (!resend) {
-    logger.warn(
-      { to: maskEmail(options.to) },
-      "Email skipped because Resend is not configured"
-    );
-    return null;
-  }
   if (!ENV.emailFrom) {
     logger.warn(
       { to: maskEmail(options.to) },
@@ -133,6 +158,38 @@ export const sendEmail = async (options: EmailOptions) => {
       body: bodyHtml,
       subject: options.subject,
     });
+    const text = htmlToText(html);
+    const smtp = getSmtpTransporter();
+
+    if (smtp) {
+      const delivery = (await withTimeout(
+        smtp.sendMail({
+          from: ENV.emailFrom,
+          to: options.to,
+          subject: options.subject,
+          html,
+          text,
+          ...(options.replyTo ? { replyTo: options.replyTo } : {}),
+        }),
+        "SMTP email delivery",
+        EMAIL_REQUEST_TIMEOUT_MS
+      )) as { messageId?: string };
+
+      logger.info(
+        { to: maskEmail(options.to), messageId: delivery.messageId },
+        "Email sent successfully via SMTP"
+      );
+      return delivery;
+    }
+
+    const resend = getResendClient();
+    if (!resend) {
+      logger.warn(
+        { to: maskEmail(options.to) },
+        "Email skipped because no email provider is configured"
+      );
+      return null;
+    }
 
     const { data, error } = await withTimeout(
       resend.emails.send(
@@ -141,7 +198,7 @@ export const sendEmail = async (options: EmailOptions) => {
           to: [options.to],
           subject: options.subject,
           html,
-          text: htmlToText(html),
+          text,
           ...(options.replyTo ? { replyTo: options.replyTo } : {}),
         },
         options.idempotencyKey
@@ -165,7 +222,7 @@ export const sendEmail = async (options: EmailOptions) => {
 
     logger.info(
       { to: maskEmail(options.to), messageId: data?.id },
-      "Email sent successfully"
+      "Email sent successfully via Resend"
     );
     return data;
   } catch (error) {

@@ -2792,7 +2792,7 @@ function SettingsManagement({
           </div>
           <div className="rounded-xl border bg-background p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Resend
+              Email
             </p>
             <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
               <span
@@ -2805,13 +2805,15 @@ function SettingsManagement({
               />
               {operationalStatus?.integrations?.resend.configured
                 ? "Listo"
-                : "Falta key o remitente"}
+                : "Falta proveedor o remitente"}
             </p>
             <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
               <li>
-                {operationalStatus?.integrations?.resend.hasApiKey
-                  ? "RESEND_API_KEY cargada"
-                  : "Falta RESEND_API_KEY"}
+                {operationalStatus?.integrations?.resend.hasSmtp
+                  ? "SMTP/Gmail cargado"
+                  : operationalStatus?.integrations?.resend.hasApiKey
+                    ? "Resend cargado"
+                    : "Falta SMTP o RESEND_API_KEY"}
               </li>
               <li>
                 {operationalStatus?.integrations?.resend.hasFrom
@@ -3096,8 +3098,8 @@ function SettingsManagement({
             />
             <span>
               {resendReady
-                ? "Resend está configurado. Las notificaciones pueden enviarse automáticamente."
-                : "Resend todavía está incompleto. Revisá RESEND_API_KEY y EMAIL_FROM en los secretos de Render."}
+                ? "El servicio de email está configurado. Las notificaciones pueden enviarse automáticamente."
+                : "El servicio de email todavía está incompleto. Para Gmail revisá SMTP_HOST, SMTP_USER, SMTP_PASS y EMAIL_FROM en Render."}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-2">
