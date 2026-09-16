@@ -71,12 +71,17 @@ export function resetLoginFailures(email: string, ip: string) {
   loginFailures.delete(loginKey(email, ip));
 }
 
+const skipInAutomatedTests = () =>
+  process.env.NODE_ENV === "test" ||
+  process.env.CI === "true" ||
+  process.env.CI === "1";
+
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: {
     error:
-      "Demasiados intentos de inicio de sesión. Por favor, intente de nuevo en 15 minutos.",
+      "Demasiados intentos de inicio de sesión. Por favor, intentá de nuevo en 15 minutos.",
   },
   standardHeaders: true,
   legacyHeaders: false,
@@ -87,8 +92,19 @@ export const contactRateLimiter = rateLimit({
   max: 5,
   message: {
     error:
-      "Has enviado demasiados mensajes. Por favor, intente de nuevo más tarde.",
+      "Has enviado demasiados mensajes. Por favor, intentá de nuevo más tarde.",
   },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+export const chatbotRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: {
+    error: "Demasiadas consultas al asistente. Por favor, intentá de nuevo más tarde.",
+  },
+  skip: skipInAutomatedTests,
   standardHeaders: true,
   legacyHeaders: false,
 });
@@ -97,22 +113,20 @@ export const vitalsRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 60,
   message: {
-    error: "Demasiadas métricas. Por favor, espera un momento.",
+    error: "Demasiadas métricas. Por favor, esperá un momento.",
   },
+  skip: skipInAutomatedTests,
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 export const globalRateLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000,
+  windowMs: 60 * 1000,
   max: 100,
   message: {
-    error: "Demasiadas peticiones. Por favor, espera un momento.",
+    error: "Demasiadas peticiones. Por favor, esperá un momento.",
   },
-  skip: () =>
-    process.env.NODE_ENV === "test" ||
-    process.env.CI === "true" ||
-    process.env.CI === "1",
+  skip: skipInAutomatedTests,
   standardHeaders: true,
   legacyHeaders: false,
 });
