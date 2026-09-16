@@ -175,8 +175,6 @@ export function Chatbot() {
         .join("\n")
         .slice(0, 1_000),
       source: "chatbot",
-      tags: "chatbot",
-      priority: "high",
     });
   };
 
