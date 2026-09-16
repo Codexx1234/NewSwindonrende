@@ -9,50 +9,89 @@ const testDefaults = isTestEnvironment
     }
   : {};
 
-const encryptionKeySchema = z
+const blankToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const optionalString = z.preprocess(blankToUndefined, z.string().optional());
+const optionalUrl = z.preprocess(
+  blankToUndefined,
+  z.string().trim().url().optional()
+);
+const optionalEmail = z.preprocess(
+  blankToUndefined,
+  z.string().trim().email().optional()
+);
+
+const postgresUrlSchema = z
   .string()
-  .optional()
+  .trim()
   .refine(value => {
-    if (!value) return true;
-    if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
-    if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
-    return Buffer.from(value, "base64url").length === 32;
-  }, "DATA_ENCRYPTION_KEY must be exactly 32 bytes encoded as 64 hex or 43 base64url characters");
+    try {
+      const parsed = new URL(value);
+      return (
+        (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") &&
+        Boolean(parsed.hostname) &&
+        Boolean(parsed.pathname && parsed.pathname !== "/")
+      );
+    } catch {
+      return false;
+    }
+  }, "must be a valid PostgreSQL connection URL");
+
+const optionalPostgresUrl = z.preprocess(
+  blankToUndefined,
+  postgresUrlSchema.optional()
+);
+
+const encryptionKeySchema = z.preprocess(
+  blankToUndefined,
+  z
+    .string()
+    .optional()
+    .refine(value => {
+      if (!value) return true;
+      if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
+      if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
+      return Buffer.from(value, "base64url").length === 32;
+    }, "DATA_ENCRYPTION_KEY must be exactly 32 bytes encoded as 64 hex or 43 base64url characters")
+);
 
 const envSchema = z.object({
-  VITE_APP_ID: z.string().min(1).default("newswindon-local"),
-  PUBLIC_SITE_URL: z.string().url().optional(),
+  VITE_APP_ID: z.string().trim().min(1).default("newswindon-local"),
+  PUBLIC_SITE_URL: optionalUrl,
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
-  DATABASE_URL: z.string().min(1),
-  DATABASE_URL_UNPOOLED: z.string().optional(),
-  DATABASE_MIGRATION_URL: z.string().optional(),
-  INITIAL_ADMIN_EMAIL: z
-    .string()
-    .email()
-    .optional()
-    .default("admin@newswindon.com"),
-  INITIAL_ADMIN_PASSWORD: z.string().optional(),
-  ADMIN_PASSWORD_RESET: z.string().min(8).optional(),
-  GEMINI_API_KEY: z.string().optional(),
-  RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().optional(),
-  ADMIN_EMAIL: z.string().email().optional(),
-  CLOUDINARY_CLOUD_NAME: z.string().optional(),
-  CLOUDINARY_UPLOAD_PRESET: z.string().optional(),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  GOOGLE_REDIRECT_URI: z.string().url().optional(),
-  GOOGLE_ALLOWED_EMAILS: z.string().optional(),
-  BUILT_IN_FORGE_API_URL: z.string().url().optional(),
-  BUILT_IN_FORGE_API_KEY: z.string().optional(),
-  SENTRY_DSN: z.string().url().optional(),
+  DATABASE_URL: postgresUrlSchema,
+  DATABASE_URL_UNPOOLED: optionalPostgresUrl,
+  DATABASE_MIGRATION_URL: optionalPostgresUrl,
+  INITIAL_ADMIN_EMAIL: z.preprocess(
+    blankToUndefined,
+    z.string().trim().email().optional().default("admin@newswindon.com")
+  ),
+  INITIAL_ADMIN_PASSWORD: optionalString,
+  ADMIN_PASSWORD_RESET: z.preprocess(
+    blankToUndefined,
+    z.string().min(8).optional()
+  ),
+  GEMINI_API_KEY: optionalString,
+  RESEND_API_KEY: optionalString,
+  EMAIL_FROM: optionalString,
+  ADMIN_EMAIL: optionalEmail,
+  CLOUDINARY_CLOUD_NAME: optionalString,
+  CLOUDINARY_UPLOAD_PRESET: optionalString,
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  GOOGLE_REDIRECT_URI: optionalUrl,
+  GOOGLE_ALLOWED_EMAILS: optionalString,
+  BUILT_IN_FORGE_API_URL: optionalUrl,
+  BUILT_IN_FORGE_API_KEY: optionalString,
+  SENTRY_DSN: optionalUrl,
   SENTRY_TRACES_SAMPLE_RATE: z.coerce
     .number()
     .min(0)
     .max(1)
     .optional()
     .default(0.1),
-  REDIS_URL: z.string().url().optional(),
+  REDIS_URL: optionalUrl,
   REDIS_CONNECT_TIMEOUT_MS: z.coerce
     .number()
     .int()
