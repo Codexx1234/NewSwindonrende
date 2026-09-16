@@ -4,7 +4,6 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile && pnpm build
-    preDeployCommand: pnpm db:migrate
     startCommand: pnpm start
     healthCheckPath: /health
     envVars:
@@ -16,12 +15,18 @@ services:
         sync: false
       - key: DATABASE_URL_UNPOOLED
         sync: false
+      - key: DATABASE_MIGRATION_URL
+        sync: false
       - key: JWT_SECRET
         sync: false
       - key: VITE_APP_ID
         value: newswindon-prod
       - key: PUBLIC_SITE_URL
         value: https://newswindon.com
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash
       - key: RESEND_API_KEY
         sync: false
       - key: EMAIL_FROM

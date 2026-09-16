@@ -126,7 +126,8 @@ const canonical = new URL(canonicalPath, Astro.site ?? Astro.url.origin).toStrin
             const lineHeight = number(props.lineHeight, 1, 2.4);
             if (lineHeight !== undefined) node.style.lineHeight = String(lineHeight);
             if (["left", "center", "right"].includes(props.align)) node.style.textAlign = props.align;
-            if (["normal", "medium", "semibold", "bold", "black"].includes(props.fontWeight)) node.style.fontWeight = props.fontWeight === "black" ? "900" : props.fontWeight;
+            const fontWeights = { normal: "400", medium: "500", semibold: "600", bold: "700", black: "900" };
+            if (Object.hasOwn(fontWeights, props.fontWeight)) node.style.fontWeight = fontWeights[props.fontWeight];
             const top = number(props.paddingTop, 0, 240);
             const bottom = number(props.paddingBottom, 0, 240);
             const radius = number(props.radius, 0, 96);

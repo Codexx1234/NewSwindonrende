@@ -1,11 +1,13 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AnimatePresence } from "framer-motion";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
-import { ThemeProvider } from "./contexts/ThemeContext";
-import { lazy, Suspense, useEffect, useRef } from "react";
-import { AnimatePresence } from "framer-motion";
 import { PageTransition } from "./components/PageTransition";
+import { ThemeProvider } from "./contexts/ThemeContext";
+import { trpc } from "./lib/trpc";
+
 const Home = lazy(() => import("./pages/Home"));
 const Empresas = lazy(() => import("./pages/Empresas"));
 const Admin = lazy(() => import("./pages/Admin"));
@@ -36,12 +38,13 @@ const ReadingProgress = lazy(() =>
     ({ ReadingProgress: Component }) => ({ default: Component })
   )
 );
-import { trpc } from "./lib/trpc";
 const Chatbot = lazy(() =>
   import("./components/Chatbot").then(({ Chatbot: Component }) => ({
     default: Component,
   }))
 );
+
+const PUBLIC_ANALYTICS_ROUTES = new Set(["/", "/empresas"]);
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   const { data: featureChatbot } = trpc.settings.get.useQuery({
@@ -59,7 +62,7 @@ function PublicLayout({ children }: { children: React.ReactNode }) {
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary" />
             </div>
           }
         >
@@ -98,16 +101,14 @@ function Router() {
   useScrollToTopOnRouteChange();
 
   useEffect(() => {
-    // `useMutation()` returns a result object whose identity changes as the
-    // mutation state changes. Depending on that object caused this effect to
-    // fire again after every mutation, creating a request loop that hammered
-    // daily_metrics and could starve normal database work such as admin login.
-    // Track each route once instead.
+    // Admin/login traffic is operational traffic, not a public page view.
+    if (!PUBLIC_ANALYTICS_ROUTES.has(location)) return;
     if (lastTrackedLocationRef.current === location) return;
+
     lastTrackedLocationRef.current = location;
     trackPageView.mutate();
-    // Intentionally keyed only by route. The mutation instance itself must not
-    // retrigger analytics when its pending/success state changes.
+    // The mutation result changes identity as its state changes, so route is the
+    // intentional dependency. Including the mutation object causes a loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location]);
 

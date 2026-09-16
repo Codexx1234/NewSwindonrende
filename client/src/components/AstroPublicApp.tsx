@@ -1,29 +1,30 @@
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { Footer } from "@/components/Footer";
+import { MobileContactBar } from "@/components/MobileContactBar";
 import { Navbar } from "@/components/Navbar";
 import { ReadingProgress } from "@/components/ReadingProgress";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
-import { MobileContactBar } from "@/components/MobileContactBar";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import "@/index.css";
 import { fetchWithClientTimeout } from "@/lib/apiFetch";
 import { trpc } from "@/lib/trpc";
-import { httpBatchLink } from "@trpc/client";
+import { initBrowserObservability } from "@/observability";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { httpBatchLink } from "@trpc/client";
 import {
   lazy,
   Suspense,
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { Router } from "wouter";
 import superjson from "superjson";
-import "@/index.css";
-import { initBrowserObservability } from "@/observability";
+import { Router } from "wouter";
 
 const Chatbot = lazy(() =>
   import("@/components/Chatbot").then(({ Chatbot: Component }) => ({
@@ -86,6 +87,7 @@ export function PublicRuntime({
         },
       })
   );
+
   useEffect(() => {
     initBrowserObservability();
   }, []);
@@ -123,6 +125,7 @@ export function PublicRuntime({
 export function PublicHeaderIsland({ initialPath }: { initialPath: string }) {
   return (
     <PublicRuntime initialPath={initialPath}>
+      <PublicPageViewTracker />
       <ReadingProgress />
       <Navbar />
     </PublicRuntime>
@@ -259,6 +262,22 @@ export function AstroPublicApp({
       </div>
     </PublicRuntime>
   );
+}
+
+function PublicPageViewTracker() {
+  const trackPageView = trpc.metrics.trackPageView.useMutation();
+  const tracked = useRef(false);
+
+  useEffect(() => {
+    if (tracked.current) return;
+    tracked.current = true;
+    trackPageView.mutate();
+    // A page view belongs to this island mount. Mutation state changes must not
+    // retrigger analytics.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return null;
 }
 
 function AstroRouter({

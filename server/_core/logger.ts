@@ -14,6 +14,8 @@ const redactPaths = [
   "sentryDsn",
   "redisUrl",
   "email",
+  "adminEmail",
+  "initialAdminEmail",
   "replyTo",
   "phone",
   "message",
@@ -22,6 +24,8 @@ const redactPaths = [
   "age",
   "currentLevel",
   "courseInterest",
+  "user.email",
+  "contact.email",
 ];
 
 export const logger = pino({
@@ -39,27 +43,45 @@ export const logger = pino({
   timestamp: pino.stdTimeFunctions.isoTime,
 });
 
-function sanitizeErrorMessage(message: string) {
-  return message
+type SerializedError = {
+  name?: string;
+  message: string;
+  stack?: string;
+  cause?: SerializedError;
+};
+
+function sanitizeErrorText(value: string, maxLength: number): string {
+  return value
     .replace(/params:[^]*$/i, "params: [REDACTED]")
     .replace(
-      /(password|token|secret|authorization|cookie) *[:=][^, ]+/gi,
+      /(password|token|secret|authorization|cookie)\s*[:=]\s*[^,\s]+/gi,
       "$1=[REDACTED]"
     )
-    .slice(0, 500);
+    .replace(/([a-z][a-z0-9+.-]*:\/\/[^:\s/]+:)[^@\s/]+@/gi, "$1[REDACTED]@")
+    .replace(/([?&](?:key|token|api_key)=)[^&\s]+/gi, "$1[REDACTED]")
+    .slice(0, maxLength);
 }
 
-export function serializeError(error: unknown) {
+function serializeErrorInternal(
+  error: unknown,
+  depth: number
+): SerializedError {
   if (error instanceof Error) {
     const cause = (error as Error & { cause?: unknown }).cause;
     return {
       name: error.name,
-      message: sanitizeErrorMessage(error.message),
-      stack: error.stack,
-      ...(cause !== undefined ? { cause: serializeError(cause) } : {}),
+      message: sanitizeErrorText(error.message, 500),
+      ...(error.stack ? { stack: sanitizeErrorText(error.stack, 4_000) } : {}),
+      ...(cause !== undefined && depth < 3
+        ? { cause: serializeErrorInternal(cause, depth + 1) }
+        : {}),
     };
   }
-  return { message: sanitizeErrorMessage(String(error)) };
+  return { message: sanitizeErrorText(String(error), 500) };
+}
+
+export function serializeError(error: unknown): SerializedError {
+  return serializeErrorInternal(error, 0);
 }
 
 export function requestContext(req: {
@@ -68,9 +90,12 @@ export function requestContext(req: {
   path?: string;
   headers: Record<string, unknown>;
 }) {
+  const rawPath = req.originalUrl ?? req.path ?? "";
+  const pathOnly = rawPath.split(/[?#]/, 1)[0]?.slice(0, 300) ?? "";
+
   return {
     method: req.method,
-    path: req.originalUrl ?? req.path ?? "",
+    path: pathOnly,
     requestId:
       typeof req.headers["x-request-id"] === "string"
         ? req.headers["x-request-id"]

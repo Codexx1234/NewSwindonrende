@@ -13,7 +13,20 @@ export function fetchWithClientTimeout(
   timeoutMs = DEFAULT_API_TIMEOUT_MS
 ) {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
+  const callerSignal = init?.signal;
+  let timedOut = false;
+
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) {
+    abortFromCaller();
+  } else {
+    callerSignal?.addEventListener("abort", abortFromCaller, { once: true });
+  }
+
+  const timeout = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   return globalThis
     .fetch(input, {
@@ -22,10 +35,17 @@ export function fetchWithClientTimeout(
       signal: controller.signal,
     })
     .catch(error => {
-      if (error instanceof DOMException && error.name === "AbortError") {
+      if (
+        timedOut &&
+        error instanceof DOMException &&
+        error.name === "AbortError"
+      ) {
         throw new ApiTimeoutError(timeoutMs);
       }
       throw error;
     })
-    .finally(() => window.clearTimeout(timeout));
+    .finally(() => {
+      window.clearTimeout(timeout);
+      callerSignal?.removeEventListener("abort", abortFromCaller);
+    });
 }

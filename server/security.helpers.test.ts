@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { SignJWT } from "jose";
 import { afterEach, describe, expect, it } from "vitest";
 import { ENV } from "./_core/env";
 import { createPkcePair, timingSafeStringEqual } from "./_core/oauth";
@@ -107,6 +108,22 @@ describe("JWT revocation", () => {
     });
     expect(await sdk.verifySession(token)).not.toBeNull();
     await sdk.revokeSessionToken(token);
+    expect(await sdk.verifySession(token)).toBeNull();
+  });
+
+  it("rejects a correctly signed token issued for another app id", async () => {
+    const secret = new TextEncoder().encode(ENV.cookieSecret);
+    const token = await new SignJWT({
+      openId: "cross-app-user",
+      appId: `${ENV.appId}-other`,
+      name: "Cross app",
+    })
+      .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+      .setJti("cross-app-test-jti")
+      .setIssuedAt()
+      .setExpirationTime("1m")
+      .sign(secret);
+
     expect(await sdk.verifySession(token)).toBeNull();
   });
 });

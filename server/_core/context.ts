@@ -11,14 +11,9 @@ export type TrpcContext = {
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
-  let user: User | null;
-
-  try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch {
-    // Authentication is optional for public procedures.
-    user = null;
-  }
+  // Invalid/missing sessions resolve to null. Database/cache failures still
+  // reject here, so infrastructure outages are not disguised as logged-out users.
+  const user = await sdk.authenticateRequest(opts.req);
 
   return {
     req: opts.req,

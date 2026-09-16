@@ -22,13 +22,11 @@ export function isAllowedMutationOrigin(
   if (!requestHost) return false;
 
   const forwardedProto = req.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const requestProtocol = forwardedProto || req.protocol || "http";
-  const allowedOrigins = new Set([
-    `${requestProtocol}://${requestHost}`,
-    `http://${requestHost}`,
-    `https://${requestHost}`,
-  ]);
+  const requestProtocol =
+    forwardedProto?.toLowerCase() === "https" ? "https" : req.protocol;
+  if (requestProtocol !== "http" && requestProtocol !== "https") return false;
 
+  const allowedOrigins = new Set([`${requestProtocol}://${requestHost}`]);
   const configuredOrigin = publicSiteUrl
     ? normalizedOrigin(publicSiteUrl)
     : null;

@@ -9,50 +9,113 @@ const testDefaults = isTestEnvironment
     }
   : {};
 
-const encryptionKeySchema = z
+const blankToUndefined = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? undefined : value;
+
+const optionalString = z.preprocess(blankToUndefined, z.string().optional());
+const optionalUrl = z.preprocess(
+  blankToUndefined,
+  z.string().trim().url().optional()
+);
+const optionalEmail = z.preprocess(
+  blankToUndefined,
+  z.string().trim().email().optional()
+);
+
+const optionalRedisUrl = z.preprocess(
+  blankToUndefined,
+  z
+    .string()
+    .trim()
+    .refine(value => {
+      try {
+        const protocol = new URL(value).protocol;
+        return protocol === "redis:" || protocol === "rediss:";
+      } catch {
+        return false;
+      }
+    }, "REDIS_URL must use redis:// or rediss://")
+    .optional()
+);
+
+const postgresUrlSchema = z
   .string()
-  .optional()
+  .trim()
   .refine(value => {
-    if (!value) return true;
-    if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
-    if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
-    return Buffer.from(value, "base64url").length === 32;
-  }, "DATA_ENCRYPTION_KEY must be exactly 32 bytes encoded as 64 hex or 43 base64url characters");
+    try {
+      const parsed = new URL(value);
+      return (
+        (parsed.protocol === "postgres:" ||
+          parsed.protocol === "postgresql:") &&
+        Boolean(parsed.hostname) &&
+        Boolean(parsed.pathname && parsed.pathname !== "/")
+      );
+    } catch {
+      return false;
+    }
+  }, "must be a valid PostgreSQL connection URL");
+
+const optionalPostgresUrl = z.preprocess(
+  blankToUndefined,
+  postgresUrlSchema.optional()
+);
+
+const encryptionKeySchema = z.preprocess(
+  blankToUndefined,
+  z
+    .string()
+    .optional()
+    .refine(value => {
+      if (!value) return true;
+      if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
+      if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
+      return Buffer.from(value, "base64url").length === 32;
+    }, "DATA_ENCRYPTION_KEY must be exactly 32 bytes encoded as 64 hex or 43 base64url characters")
+);
 
 const envSchema = z.object({
-  VITE_APP_ID: z.string().min(1).default("newswindon-local"),
-  PUBLIC_SITE_URL: z.string().url().optional(),
+  VITE_APP_ID: z.string().trim().min(1).default("newswindon-local"),
+  PUBLIC_SITE_URL: optionalUrl,
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
-  DATABASE_URL: z.string().min(1),
-  DATABASE_URL_UNPOOLED: z.string().optional(),
-  DATABASE_MIGRATION_URL: z.string().optional(),
-  INITIAL_ADMIN_EMAIL: z
-    .string()
-    .email()
-    .optional()
-    .default("admin@newswindon.com"),
-  INITIAL_ADMIN_PASSWORD: z.string().optional(),
-  ADMIN_PASSWORD_RESET: z.string().min(8).optional(),
-  GEMINI_API_KEY: z.string().optional(),
-  RESEND_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().optional(),
-  ADMIN_EMAIL: z.string().email().optional(),
-  CLOUDINARY_CLOUD_NAME: z.string().optional(),
-  CLOUDINARY_UPLOAD_PRESET: z.string().optional(),
-  GOOGLE_CLIENT_ID: z.string().optional(),
-  GOOGLE_CLIENT_SECRET: z.string().optional(),
-  GOOGLE_REDIRECT_URI: z.string().url().optional(),
-  GOOGLE_ALLOWED_EMAILS: z.string().optional(),
-  BUILT_IN_FORGE_API_URL: z.string().url().optional(),
-  BUILT_IN_FORGE_API_KEY: z.string().optional(),
-  SENTRY_DSN: z.string().url().optional(),
+  DATABASE_URL: postgresUrlSchema,
+  DATABASE_URL_UNPOOLED: optionalPostgresUrl,
+  DATABASE_MIGRATION_URL: optionalPostgresUrl,
+  INITIAL_ADMIN_EMAIL: z.preprocess(
+    blankToUndefined,
+    z.string().trim().email().optional().default("admin@newswindon.com")
+  ),
+  INITIAL_ADMIN_PASSWORD: optionalString,
+  ADMIN_PASSWORD_RESET: z.preprocess(
+    blankToUndefined,
+    z.string().min(8).optional()
+  ),
+  GEMINI_API_KEY: optionalString,
+  GEMINI_MODEL: z.preprocess(
+    blankToUndefined,
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9._-]{1,100}$/)
+      .optional()
+      .default("gemini-3.8-flash")
+  ),
+  RESEND_API_KEY: optionalString,
+  EMAIL_FROM: optionalString,
+  ADMIN_EMAIL: optionalEmail,
+  CLOUDINARY_CLOUD_NAME: optionalString,
+  CLOUDINARY_UPLOAD_PRESET: optionalString,
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  GOOGLE_REDIRECT_URI: optionalUrl,
+  GOOGLE_ALLOWED_EMAILS: optionalString,
+  SENTRY_DSN: optionalUrl,
   SENTRY_TRACES_SAMPLE_RATE: z.coerce
     .number()
     .min(0)
     .max(1)
     .optional()
     .default(0.1),
-  REDIS_URL: z.string().url().optional(),
+  REDIS_URL: optionalRedisUrl,
   REDIS_CONNECT_TIMEOUT_MS: z.coerce
     .number()
     .int()
@@ -96,25 +159,48 @@ if (!_env.success) {
   process.exit(1);
 }
 
+if (_env.data.NODE_ENV === "production" && _env.data.JWT_SECRET.length < 32) {
+  console.error(
+    "❌ Invalid environment variables: JWT_SECRET must be at least 32 characters in production"
+  );
+  process.exit(1);
+}
+
 const parseEmailList = (value: string | undefined) =>
   (value ?? "")
     .split(",")
     .map(email => email.trim().toLowerCase())
     .filter(Boolean);
 
+function deriveDirectPostgresUrl(databaseUrl: string) {
+  try {
+    const parsed = new URL(databaseUrl);
+    if (parsed.hostname.toLowerCase().includes("-pooler")) {
+      parsed.hostname = parsed.hostname.replace(/-pooler/i, "");
+      return parsed.toString();
+    }
+  } catch {
+    // Validation already guarantees DATABASE_URL is a valid PostgreSQL URL.
+  }
+  return databaseUrl;
+}
+
+const databaseMigrationUrl =
+  _env.data.DATABASE_MIGRATION_URL ??
+  _env.data.DATABASE_URL_UNPOOLED ??
+  deriveDirectPostgresUrl(_env.data.DATABASE_URL);
+
 export const ENV = {
   appId: _env.data.VITE_APP_ID,
   publicSiteUrl: _env.data.PUBLIC_SITE_URL ?? "",
   cookieSecret: _env.data.JWT_SECRET,
   databaseUrl: _env.data.DATABASE_URL,
-  databaseMigrationUrl:
-    _env.data.DATABASE_MIGRATION_URL ??
-    _env.data.DATABASE_URL_UNPOOLED ??
-    _env.data.DATABASE_URL,
+  databaseMigrationUrl,
   initialAdminEmail: _env.data.INITIAL_ADMIN_EMAIL,
   initialAdminPassword: _env.data.INITIAL_ADMIN_PASSWORD,
   adminPasswordReset: _env.data.ADMIN_PASSWORD_RESET ?? "",
   geminiApiKey: _env.data.GEMINI_API_KEY ?? "",
+  geminiModel: _env.data.GEMINI_MODEL,
   resendApiKey: _env.data.RESEND_API_KEY ?? "",
   emailFrom: _env.data.EMAIL_FROM ?? "",
   adminEmail: _env.data.ADMIN_EMAIL ?? "",
@@ -126,8 +212,6 @@ export const ENV = {
   googleAllowedEmails: parseEmailList(
     _env.data.GOOGLE_ALLOWED_EMAILS ?? _env.data.ADMIN_EMAIL ?? ""
   ),
-  forgeApiUrl: _env.data.BUILT_IN_FORGE_API_URL ?? "",
-  forgeApiKey: _env.data.BUILT_IN_FORGE_API_KEY ?? "",
   sentryDsn: _env.data.SENTRY_DSN ?? "",
   sentryTracesSampleRate: _env.data.SENTRY_TRACES_SAMPLE_RATE ?? 0.1,
   redisUrl: _env.data.REDIS_URL ?? "",

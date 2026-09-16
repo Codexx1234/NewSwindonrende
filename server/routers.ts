@@ -1,22 +1,26 @@
-import { COOKIE_NAME, SPAM_DETECTED_ERR_MSG } from "@shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
-import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
-import { z } from "zod";
+import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import * as db from "./db";
+import {
+  COOKIE_NAME,
+  SESSION_EXPIRATION_MS,
+  SPAM_DETECTED_ERR_MSG,
+} from "@shared/const";
+import type { Request } from "express";
+import { z } from "zod";
+import { getSessionCookieOptions } from "./_core/cookies";
+import { sendAdminNotification, sendContactConfirmation } from "./_core/email";
 import { ENV } from "./_core/env";
 import { invokeLLM } from "./_core/llm";
-import { sendContactConfirmation, sendAdminNotification } from "./_core/email";
-import { getSessionCookie, sdk } from "./_core/sdk";
-import { SESSION_EXPIRATION_MS } from "@shared/const";
+import { logger, serializeError } from "./_core/logger";
 import {
   getLoginLockoutRemainingMs,
   recordFailedLogin,
   resetLoginFailures,
 } from "./_core/rateLimit";
-import type { Request } from "express";
-import { logger } from "./_core/logger";
+import { getSessionCookie, sdk } from "./_core/sdk";
+import { systemRouter } from "./_core/systemRouter";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import * as db from "./db";
 import { listContactsPage } from "./services/contact.service";
 
 type AuditEvent = Parameters<typeof db.createAuditLog>[0];
@@ -25,6 +29,97 @@ type AuditRequestContext = {
   req: Request;
   user: { id: number };
 };
+
+const PUBLIC_SETTING_KEYS = [
+  "feature_chatbot",
+  "site_phone",
+  "site_email",
+  "site_address",
+  "site_hours",
+  "site_latitude",
+  "site_longitude",
+] as const;
+
+const ADMIN_SETTING_KEYS = [
+  ...PUBLIC_SETTING_KEYS,
+  "feature_inscriptions",
+  "google_admin_email",
+  "admin_email",
+] as const;
+
+const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
+const adminSettingKeys = new Set<string>(ADMIN_SETTING_KEYS);
+const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
+const adminSettingKeySchema = z
+  .string()
+  .trim()
+  .refine(
+    key => adminSettingKeys.has(key),
+    "Clave de configuración no permitida"
+  );
+const contactPrioritySchema = z.enum(["low", "normal", "high", "urgent"]);
+
+const coordinateSettingRanges = {
+  site_latitude: { min: -90, max: 90, label: "latitud" },
+  site_longitude: { min: -180, max: 180, label: "longitud" },
+} as const;
+
+const contactListQuerySchema = z.object({
+  status: z
+    .enum(["nuevo", "contactado", "en_proceso", "cerrado", "no_interesado"])
+    .optional(),
+  contactType: z.enum(["individual", "empresa"]).optional(),
+  search: z.string().trim().max(100).optional(),
+  page: z.number().int().min(1).max(10_000).default(1),
+  pageSize: z.number().int().min(1).max(100).default(25),
+  sortBy: z.enum(["createdAt", "fullName", "status"]).default("createdAt"),
+  sortDirection: z.enum(["asc", "desc"]).default("desc"),
+});
+
+const contactSubmitSchema = z
+  .object({
+    fullName: z
+      .string()
+      .trim()
+      .min(2, "El nombre debe tener al menos 2 caracteres")
+      .max(100),
+    email: z.string().trim().toLowerCase().email("Email inválido").max(254),
+    phone: z.string().trim().max(20).optional(),
+    age: z.string().trim().max(50).optional(),
+    currentLevel: z.string().trim().max(100).optional(),
+    courseInterest: z.string().trim().max(255).optional(),
+    message: z.string().trim().max(1000).optional(),
+    contactType: z.enum(["individual", "empresa"]).default("individual"),
+    companyName: z.string().trim().max(255).optional(),
+    employeeCount: z.string().trim().max(50).optional(),
+    honeypot: z.string().max(200).optional(),
+    source: z.string().trim().max(100).optional(),
+    utmSource: z.string().trim().max(150).optional(),
+    utmMedium: z.string().trim().max(150).optional(),
+    utmCampaign: z.string().trim().max(200).optional(),
+    referrer: z.string().trim().max(500).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.contactType === "empresa" && !value.companyName?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["companyName"],
+        message: "El nombre de la empresa es obligatorio.",
+      });
+    }
+  });
+
+const safeGalleryUrlSchema = z
+  .string()
+  .trim()
+  .min(1, "La URL de la imagen es obligatoria")
+  .max(2_000)
+  .refine(
+    value =>
+      (value.startsWith("/") && !value.startsWith("//")) ||
+      /^https:\/\/[^\s<>"']+$/i.test(value),
+    "La imagen debe usar una ruta local o una URL HTTPS válida"
+  );
 
 function requestIp(req: Request) {
   return String(req.ip || req.socket?.remoteAddress || "unknown").slice(0, 128);
@@ -45,7 +140,7 @@ async function writeAuditLogSafely(
     await writeAuditLog(req, event);
   } catch (error) {
     logger.warn(
-      { err: error, action: event.action },
+      { err: serializeError(error), action: event.action },
       "Unable to persist audit event"
     );
   }
@@ -58,7 +153,7 @@ async function writeAdminAudit(
   entityId?: number,
   details?: Record<string, unknown>
 ) {
-  await writeAuditLog(ctx.req, {
+  await writeAuditLogSafely(ctx.req, {
     userId: ctx.user.id,
     action,
     entityType,
@@ -67,7 +162,6 @@ async function writeAdminAudit(
   });
 }
 
-// Admin-only procedure
 const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   if (ctx.user.role !== "admin" && ctx.user.role !== "super_admin") {
     throw new TRPCError({
@@ -82,42 +176,11 @@ const superAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
   if (ctx.user.role !== "super_admin") {
     throw new TRPCError({
       code: "FORBIDDEN",
-      message:
-        "Acceso denegado. Solo el superadministrador puede editar páginas.",
+      message: "Acceso denegado. Solo el superadministrador.",
     });
   }
   return next({ ctx });
 });
-
-const PUBLIC_SETTING_KEYS = [
-  "feature_chatbot",
-  "site_phone",
-  "site_email",
-  "site_address",
-  "site_hours",
-  "site_latitude",
-  "site_longitude",
-] as const;
-const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
-const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
-const coordinateSettingRanges = {
-  site_latitude: { min: -90, max: 90, label: "latitud" },
-  site_longitude: { min: -180, max: 180, label: "longitud" },
-} as const;
-
-const contactListQuerySchema = z.object({
-  status: z
-    .enum(["nuevo", "contactado", "en_proceso", "cerrado", "no_interesado"])
-    .optional(),
-  contactType: z.enum(["individual", "empresa"]).optional(),
-  search: z.string().trim().max(100).optional(),
-  page: z.number().int().min(1).max(10_000).default(1),
-  pageSize: z.number().int().min(1).max(100).default(25),
-  sortBy: z.enum(["createdAt", "fullName", "status"]).default("createdAt"),
-  sortDirection: z.enum(["asc", "desc"]).default("desc"),
-});
-
-const contactPrioritySchema = z.enum(["low", "normal", "high", "urgent"]);
 
 function redactConfigured(value: string) {
   return Boolean(value && value.trim());
@@ -125,6 +188,33 @@ function redactConfigured(value: string) {
 
 function normalizeSettingValue(key: string, value: string) {
   const normalized = value.trim();
+
+  if (key === "feature_chatbot" || key === "feature_inscriptions") {
+    if (normalized !== "true" && normalized !== "false") {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "El valor del feature flag debe ser true o false.",
+      });
+    }
+    return normalized;
+  }
+
+  if (
+    (key === "site_email" ||
+      key === "admin_email" ||
+      key === "google_admin_email") &&
+    normalized !== ""
+  ) {
+    const parsed = z.string().email().safeParse(normalized);
+    if (!parsed.success) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "El email configurado no es válido.",
+      });
+    }
+    return parsed.data.toLowerCase();
+  }
+
   const range =
     coordinateSettingRanges[key as keyof typeof coordinateSettingRanges];
   if (!range || normalized === "") return normalized;
@@ -153,12 +243,7 @@ function normalizeSettingUpdates(
   }));
 }
 
-/**
- * Definición principal del router de tRPC.
- * Organizado por módulos funcionales para facilitar la extensibilidad y legibilidad por IA.
- */
 export const appRouter = router({
-  // Rutas básicas de salud y estado del sistema
   system: systemRouter,
 
   ops: router({
@@ -184,12 +269,11 @@ export const appRouter = router({
         cloudinaryConfigured:
           redactConfigured(ENV.cloudinaryCloudName) &&
           redactConfigured(ENV.cloudinaryUploadPreset),
-        fallback: "local",
+        fallback: ENV.isProduction ? "disabled" : "local",
       },
     })),
   }),
 
-  // ==================== AUTH ROUTES ====================
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
     googleEnabled: publicProcedure.query(() =>
@@ -203,7 +287,7 @@ export const appRouter = router({
     login: publicProcedure
       .input(
         z.object({
-          email: z.string().trim().toLowerCase().email(),
+          email: z.string().trim().toLowerCase().email().max(254),
           password: z.string().min(1).max(128),
         })
       )
@@ -241,8 +325,7 @@ export const appRouter = router({
         }
 
         const { verifyPassword } = await import("./passwordUtils");
-        const isValid = verifyPassword(input.password, user.password);
-        if (!isValid) {
+        if (!verifyPassword(input.password, user.password)) {
           recordFailedLogin(input.email, clientIp);
           void writeAuditLogSafely(ctx.req, {
             action: "auth.local_login_failed",
@@ -256,7 +339,6 @@ export const appRouter = router({
         }
 
         resetLoginFailures(input.email, clientIp);
-
         const refreshedUser =
           (await db.updateUser(user.id, {
             lastSignedIn: new Date(),
@@ -293,6 +375,7 @@ export const appRouter = router({
           },
         };
       }),
+
     logout: publicProcedure.mutation(async ({ ctx }) => {
       await sdk.revokeSessionToken(getSessionCookie(ctx.req));
       const cookieOptions = getSessionCookieOptions(ctx.req);
@@ -305,57 +388,31 @@ export const appRouter = router({
       });
       return { success: true } as const;
     }),
-    // Superadmin only: User management
-    listUsers: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede ver usuarios.",
-          });
-        }
-        return next({ ctx });
-      })
-      .query(async () => {
-        const users = await db.getAllUsers();
-        return users.map(user => ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          loginMethod: user.loginMethod,
-          createdAt: user.createdAt,
-          updatedAt: user.updatedAt,
-          lastSignedIn: user.lastSignedIn,
-        }));
-      }),
-    createUser: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede crear usuarios.",
-          });
-        }
-        return next({ ctx });
-      })
+
+    listUsers: superAdminProcedure.query(async () => {
+      const users = await db.getAllUsers();
+      return users.map(user => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        loginMethod: user.loginMethod,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        lastSignedIn: user.lastSignedIn,
+      }));
+    }),
+
+    createUser: superAdminProcedure
       .input(
         z.object({
-          email: z.string().email(),
-          name: z.string(),
-          password: z.string().min(6),
+          email: z.string().trim().toLowerCase().email().max(254),
+          name: z.string().trim().min(1).max(120),
+          password: z.string().min(8).max(128),
           role: z.enum(["admin", "super_admin"]).default("admin"),
         })
       )
       .mutation(async ({ input, ctx }) => {
-        // Solo super_admin puede crear otros super_admin
-        if (input.role === "super_admin" && ctx.user.role !== "super_admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede crear otros superadmins.",
-          });
-        }
-
         const existing = await db.getUserByEmail(input.email);
         if (existing) {
           throw new TRPCError({
@@ -365,13 +422,11 @@ export const appRouter = router({
         }
 
         const { hashPassword } = await import("./passwordUtils");
-        const hashedPassword = hashPassword(input.password);
-
         const createdUser = await db.createUser({
-          openId: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+          openId: `local_${randomUUID()}`,
           email: input.email,
           name: input.name,
-          password: hashedPassword,
+          password: hashPassword(input.password),
           role: input.role,
           loginMethod: "local",
         });
@@ -379,89 +434,49 @@ export const appRouter = router({
           role: input.role,
           loginMethod: "local",
         });
-
         return { success: true };
       }),
-    deleteUser: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede eliminar usuarios.",
-          });
-        }
-        return next({ ctx });
-      })
-      .input(z.object({ id: z.number() }))
+
+    deleteUser: superAdminProcedure
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
-        const targetUser = await db
-          .getAllUsers()
-          .then(users => users.find(u => u.id === input.id));
+        const users = await db.getAllUsers();
+        const targetUser = users.find(user => user.id === input.id);
         if (!targetUser) {
           throw new TRPCError({
             code: "NOT_FOUND",
             message: "Usuario no encontrado.",
           });
         }
-        // No se puede eliminar a uno mismo
         if (input.id === ctx.user.id) {
           throw new TRPCError({
             code: "FORBIDDEN",
             message: "No podés eliminar tu propio usuario.",
           });
         }
-        // Solo super_admin puede eliminar a otros super_admin
         if (
           targetUser.role === "super_admin" &&
-          ctx.user.role !== "super_admin"
+          users.filter(user => user.role === "super_admin").length <= 1
         ) {
           throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo el superadmin puede eliminar otros superadmins.",
+            code: "CONFLICT",
+            message: "Debe quedar al menos un superadministrador.",
           });
         }
 
+        await db.deleteUser(input.id);
         await writeAdminAudit(ctx, "user.delete", "user", input.id, {
           role: targetUser.role,
         });
-        await db.deleteUser(input.id);
         return { success: true };
       }),
   }),
 
-  // ==================== CONTACT ROUTES ====================
   contacts: router({
-    stats: adminProcedure.query(async () => {
-      return await db.getContactStats();
-    }),
-    // Public: Submit contact form
+    stats: adminProcedure.query(async () => db.getContactStats()),
+
     submit: publicProcedure
-      .input(
-        z.object({
-          fullName: z
-            .string()
-            .min(2, "El nombre debe tener al menos 2 caracteres")
-            .max(100),
-          email: z.string().email("Email inválido"),
-          phone: z.string().max(20).optional(),
-          age: z.string().max(50).optional(),
-          currentLevel: z.string().max(100).optional(),
-          courseInterest: z.string().max(255).optional(),
-          message: z.string().max(1000).optional(),
-          contactType: z.enum(["individual", "empresa"]).default("individual"),
-          companyName: z.string().max(255).optional(),
-          employeeCount: z.string().max(50).optional(),
-          honeypot: z.string().optional(),
-          source: z.string().optional(),
-          utmSource: z.string().optional(),
-          utmMedium: z.string().optional(),
-          utmCampaign: z.string().optional(),
-          referrer: z.string().optional(),
-          priority: contactPrioritySchema.optional(),
-          tags: z.string().max(300).optional(),
-          nextFollowUpAt: z.date().optional(),
-        })
-      )
+      .input(contactSubmitSchema)
       .mutation(async ({ input }) => {
         if (input.honeypot) {
           throw new TRPCError({
@@ -469,85 +484,93 @@ export const appRouter = router({
             message: SPAM_DETECTED_ERR_MSG,
           });
         }
-        const { honeypot: _honeypot, ...cleanInput } = input;
 
+        const { honeypot: _honeypot, ...cleanInput } = input;
         const contact = await db.createContact({
           ...cleanInput,
           emailSent: false,
         });
 
-        if (contact) {
-          const isEmpresa = input.contactType === "empresa";
-
-          // Determinar el email del administrador para la alerta y para las respuestas.
-          let adminEmail = await db.getSetting("admin_email");
-          if (!adminEmail)
-            adminEmail = await db.getSetting("google_admin_email");
-          if (!adminEmail) adminEmail = await db.getSetting("site_email");
-          if (!adminEmail) adminEmail = ENV.adminEmail;
-          if (!adminEmail) {
-            const users = await db.getAllUsers();
-            const superAdmin =
-              users.find(u => u.role === "super_admin") ||
-              users.find(u => u.role === "admin");
-            if (superAdmin?.email) adminEmail = superAdmin.email;
-          }
-
-          const toEmail =
-            adminEmail ||
-            ENV.initialAdminEmail ||
-            ENV.adminEmail ||
-            "gabinicogomez@gmail.com";
-
-          // Confirmación al usuario: responder vuelve a la academia.
-          const confirmationResult = await sendContactConfirmation(
-            input.email,
-            input.fullName,
-            toEmail,
-            `contact-confirmation-${contact.id}`
-          );
-
-          const adminNotificationResult = await sendAdminNotification(toEmail, {
-            id: contact.id,
-            fullName: input.fullName,
-            email: input.email,
-            phone: input.phone,
-            contactType: isEmpresa ? "empresa" : "individual",
-            contactTypeLabel: isEmpresa
-              ? "Consulta empresarial"
-              : "Consulta individual",
-            companyName: input.companyName,
-            employeeCount: input.employeeCount,
-            age: input.age,
-            currentLevel: input.currentLevel,
-            courseInterest: input.courseInterest,
-            message: input.message,
-            source: input.source || "Sitio web",
-            idempotencyKey: `contact-admin-${contact.id}`,
+        if (!contact) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "No se pudo guardar la consulta.",
           });
+        }
 
-          const emailSent = Boolean(
-            confirmationResult && adminNotificationResult
+        const isEmpresa = input.contactType === "empresa";
+        let adminEmail = await db.getSetting("admin_email");
+        if (!adminEmail) adminEmail = await db.getSetting("google_admin_email");
+        if (!adminEmail) adminEmail = await db.getSetting("site_email");
+        if (!adminEmail) adminEmail = ENV.adminEmail;
+        if (!adminEmail) {
+          try {
+            const users = await db.getAllUsers();
+            adminEmail =
+              users.find(user => user.role === "super_admin")?.email ||
+              users.find(user => user.role === "admin")?.email ||
+              "";
+          } catch (error) {
+            logger.warn(
+              { err: serializeError(error) },
+              "Unable to resolve an administrator email from users"
+            );
+          }
+        }
+
+        const toEmail =
+          adminEmail || ENV.initialAdminEmail || ENV.adminEmail || "";
+        const [confirmationResult, adminNotificationResult] = await Promise.all(
+          [
+            sendContactConfirmation(
+              input.email,
+              input.fullName,
+              toEmail || undefined,
+              `contact-confirmation-${contact.id}`
+            ),
+            toEmail
+              ? sendAdminNotification(toEmail, {
+                  id: contact.id,
+                  fullName: input.fullName,
+                  email: input.email,
+                  phone: input.phone,
+                  contactType: isEmpresa ? "empresa" : "individual",
+                  contactTypeLabel: isEmpresa
+                    ? "Consulta empresarial"
+                    : "Consulta individual",
+                  companyName: input.companyName,
+                  employeeCount: input.employeeCount,
+                  age: input.age,
+                  currentLevel: input.currentLevel,
+                  courseInterest: input.courseInterest,
+                  message: input.message,
+                  source: input.source || "Sitio web",
+                  idempotencyKey: `contact-admin-${contact.id}`,
+                })
+              : Promise.resolve(null),
+          ]
+        );
+
+        const emailSent = Boolean(
+          confirmationResult && adminNotificationResult
+        );
+        const postSaveResults = await Promise.allSettled([
+          db.updateContact(contact.id, { emailSent }),
+          db.trackMetric("contactSubmissions"),
+        ]);
+        if (postSaveResults.some(result => result.status === "rejected")) {
+          logger.warn(
+            { contactId: contact.id },
+            "Contact saved but a post-save bookkeeping step failed"
           );
-          await db.updateContact(contact.id, { emailSent });
-          await db.trackMetric("contactSubmissions");
-
-          return {
-            success: true,
-            emailSent,
-            message: emailSent
-              ? "Recibimos tu consulta y te enviamos una confirmación por email. Te responderemos a la brevedad."
-              : "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
-            contact,
-          };
         }
 
         return {
           success: true,
-          emailSent: false,
-          message:
-            "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
-          contact,
+          emailSent,
+          message: emailSent
+            ? "Recibimos tu consulta y te enviamos una confirmación por email. Te responderemos a la brevedad."
+            : "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
         };
       }),
 
@@ -565,39 +588,35 @@ export const appRouter = router({
               ])
               .optional(),
             contactType: z.enum(["individual", "empresa"]).optional(),
-            search: z.string().optional(),
+            search: z.string().trim().max(100).optional(),
           })
           .optional()
       )
-      .query(async ({ input }) => {
-        return await db.getAllContacts(input);
-      }),
+      .query(async ({ input }) => db.getAllContacts(input)),
 
     listPage: adminProcedure
       .input(contactListQuerySchema)
       .query(async ({ input }) => listContactsPage(input)),
 
     getById: adminProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        return await db.getContactById(input.id);
-      }),
+      .input(z.object({ id: z.number().int().positive() }))
+      .query(async ({ input }) => db.getContactById(input.id)),
 
     update: adminProcedure
       .input(
         z.object({
-          id: z.number(),
-          fullName: z.string().min(2).optional(),
-          email: z.string().email().optional(),
-          phone: z.string().optional(),
-          age: z.string().optional(),
-          currentLevel: z.string().optional(),
-          courseInterest: z.string().optional(),
-          message: z.string().optional(),
-          companyName: z.string().optional(),
-          employeeCount: z.string().optional(),
+          id: z.number().int().positive(),
+          fullName: z.string().trim().min(2).max(100).optional(),
+          email: z.string().trim().toLowerCase().email().max(254).optional(),
+          phone: z.string().trim().max(20).optional(),
+          age: z.string().trim().max(50).optional(),
+          currentLevel: z.string().trim().max(100).optional(),
+          courseInterest: z.string().trim().max(255).optional(),
+          message: z.string().trim().max(1000).optional(),
+          companyName: z.string().trim().max(255).optional(),
+          employeeCount: z.string().trim().max(50).optional(),
           priority: contactPrioritySchema.optional(),
-          tags: z.string().max(300).optional(),
+          tags: z.string().trim().max(300).optional(),
           nextFollowUpAt: z.date().nullable().optional(),
           status: z
             .enum([
@@ -608,7 +627,7 @@ export const appRouter = router({
               "no_interesado",
             ])
             .optional(),
-          notes: z.string().optional(),
+          notes: z.string().trim().max(5000).optional(),
           lastContactedAt: z.date().optional(),
         })
       )
@@ -620,60 +639,49 @@ export const appRouter = router({
         ) {
           data.lastContactedAt = new Date();
         }
-        await db.updateContact(id, data);
 
-        await db.createAuditLog({
-          userId: ctx.user.id,
-          action: "UPDATE_CONTACT",
-          entityType: "contact",
-          entityId: id,
-          details: JSON.stringify({ fields: Object.keys(data) }),
-          ipAddress: ctx.req.ip,
+        const updated = await db.updateContact(id, data);
+        if (!updated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Contacto no encontrado.",
+          });
+        }
+        await writeAdminAudit(ctx, "contact.update", "contact", id, {
+          fields: Object.keys(data),
         });
-
         return { success: true };
       }),
 
     delete: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
+        const existing = await db.getContactById(input.id);
+        if (!existing) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Contacto no encontrado.",
+          });
+        }
         await db.deleteContact(input.id);
-
-        await db.createAuditLog({
-          userId: ctx.user.id,
-          action: "DELETE_CONTACT",
-          entityType: "contact",
-          entityId: input.id,
-          ipAddress: ctx.req.ip,
-        });
-
+        await writeAdminAudit(ctx, "contact.delete", "contact", input.id);
         return { success: true };
       }),
   }),
 
-  // ==================== TESTIMONIAL ROUTES ====================
   testimonials: router({
-    list: publicProcedure.query(async () => {
-      return await db.getActiveTestimonials();
-    }),
-
-    listAll: adminProcedure.query(async () => {
-      return await db.getAllTestimonials(false);
-    }),
+    list: publicProcedure.query(async () => db.getActiveTestimonials()),
+    listAll: adminProcedure.query(async () => db.getAllTestimonials(false)),
 
     create: adminProcedure
       .input(
         z.object({
-          authorName: z
-            .string()
-            .min(2, "El nombre debe tener al menos 2 caracteres"),
-          authorRole: z.string().optional(),
-          content: z
-            .string()
-            .min(5, "El testimonio debe tener al menos 5 caracteres"),
-          rating: z.number().min(1).max(5).optional(),
+          authorName: z.string().trim().min(2).max(120),
+          authorRole: z.string().trim().max(160).optional(),
+          content: z.string().trim().min(5).max(2_000),
+          rating: z.number().int().min(1).max(5).optional(),
           isActive: z.boolean().optional(),
-          displayOrder: z.number().optional(),
+          displayOrder: z.number().int().min(0).max(10_000).optional(),
         })
       )
       .mutation(async ({ input, ctx }) => {
@@ -691,24 +699,24 @@ export const appRouter = router({
     update: adminProcedure
       .input(
         z.object({
-          id: z.number(),
-          authorName: z
-            .string()
-            .min(2, "El nombre debe tener al menos 2 caracteres")
-            .optional(),
-          authorRole: z.string().optional(),
-          content: z
-            .string()
-            .min(5, "El testimonio debe tener al menos 5 caracteres")
-            .optional(),
-          rating: z.number().min(1).max(5).optional(),
+          id: z.number().int().positive(),
+          authorName: z.string().trim().min(2).max(120).optional(),
+          authorRole: z.string().trim().max(160).optional(),
+          content: z.string().trim().min(5).max(2_000).optional(),
+          rating: z.number().int().min(1).max(5).optional(),
           isActive: z.boolean().optional(),
-          displayOrder: z.number().optional(),
+          displayOrder: z.number().int().min(0).max(10_000).optional(),
         })
       )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
-        await db.updateTestimonial(id, data);
+        const updated = await db.updateTestimonial(id, data);
+        if (!updated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Testimonio no encontrado.",
+          });
+        }
         await writeAdminAudit(ctx, "testimonial.update", "testimonial", id, {
           fields: Object.keys(data),
         });
@@ -716,35 +724,29 @@ export const appRouter = router({
       }),
 
     delete: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
+        await db.deleteTestimonial(input.id);
         await writeAdminAudit(
           ctx,
           "testimonial.delete",
           "testimonial",
           input.id
         );
-        await db.deleteTestimonial(input.id);
         return { success: true };
       }),
   }),
 
-  // ==================== GALLERY ROUTES ====================
   gallery: router({
-    list: publicProcedure.query(async () => {
-      return await db.getActiveGalleryImages();
-    }),
-
-    listAll: adminProcedure.query(async () => {
-      return await db.getAllGalleryImages(false);
-    }),
+    list: publicProcedure.query(async () => db.getActiveGalleryImages()),
+    listAll: adminProcedure.query(async () => db.getAllGalleryImages(false)),
 
     create: adminProcedure
       .input(
         z.object({
-          url: z.string().min(1, "La URL de la imagen es obligatoria"),
-          caption: z.string().optional(),
-          displayOrder: z.number().default(0),
+          url: safeGalleryUrlSchema,
+          caption: z.string().trim().max(500).optional(),
+          displayOrder: z.number().int().min(0).max(10_000).default(0),
           isActive: z.boolean().default(true),
         })
       )
@@ -759,16 +761,22 @@ export const appRouter = router({
     update: adminProcedure
       .input(
         z.object({
-          id: z.number(),
-          url: z.string().min(1).optional(),
-          caption: z.string().optional(),
-          displayOrder: z.number().optional(),
+          id: z.number().int().positive(),
+          url: safeGalleryUrlSchema.optional(),
+          caption: z.string().trim().max(500).optional(),
+          displayOrder: z.number().int().min(0).max(10_000).optional(),
           isActive: z.boolean().optional(),
         })
       )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
-        await db.updateGalleryImage(id, data);
+        const updated = await db.updateGalleryImage(id, data);
+        if (!updated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Imagen no encontrada.",
+          });
+        }
         await writeAdminAudit(ctx, "gallery.update", "gallery", id, {
           fields: Object.keys(data),
         });
@@ -776,27 +784,26 @@ export const appRouter = router({
       }),
 
     delete: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
-        await writeAdminAudit(ctx, "gallery.delete", "gallery", input.id);
         await db.deleteGalleryImage(input.id);
+        await writeAdminAudit(ctx, "gallery.delete", "gallery", input.id);
         return { success: true };
       }),
   }),
 
-  // ==================== SETTINGS ROUTES ====================
   settings: router({
     get: publicProcedure
       .input(z.object({ key: publicSettingKeySchema }))
-      .query(async ({ input }) => {
-        return await db.getSetting(input.key);
-      }),
+      .query(async ({ input }) => db.getSetting(input.key)),
 
     getAll: publicProcedure.query(async () => {
       const settings = await db.getAllSettings();
       const result: Record<string, string> = {};
-      for (const s of settings) {
-        if (publicSettingKeys.has(s.key)) result[s.key] = s.value;
+      for (const setting of settings) {
+        if (publicSettingKeys.has(setting.key)) {
+          result[setting.key] = setting.value;
+        }
       }
       return result;
     }),
@@ -804,13 +811,16 @@ export const appRouter = router({
     getAllAdmin: adminProcedure.query(async () => {
       const settings = await db.getAllSettings();
       const result: Record<string, string> = {};
-      for (const s of settings) result[s.key] = s.value;
+      for (const setting of settings) result[setting.key] = setting.value;
       return result;
     }),
 
     set: adminProcedure
       .input(
-        z.object({ key: z.string().trim().min(1), value: z.string().max(500) })
+        z.object({
+          key: adminSettingKeySchema,
+          value: z.string().max(500),
+        })
       )
       .mutation(async ({ input, ctx }) => {
         await db.setSetting(
@@ -828,13 +838,21 @@ export const appRouter = router({
         z
           .array(
             z.object({
-              key: z.string().trim().min(1),
+              key: adminSettingKeySchema,
               value: z.string().max(500),
             })
           )
           .min(1)
+          .max(ADMIN_SETTING_KEYS.length)
       )
       .mutation(async ({ input, ctx }) => {
+        const uniqueKeys = new Set(input.map(item => item.key));
+        if (uniqueKeys.size !== input.length) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "La configuración contiene claves duplicadas.",
+          });
+        }
         await db.setSettingsBulk(normalizeSettingUpdates(input));
         await writeAdminAudit(ctx, "settings.set_bulk", "setting", undefined, {
           keys: input.map(({ key }) => key),
@@ -842,9 +860,17 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    runMaintenance: adminProcedure
+    runMaintenance: superAdminProcedure
       .input(z.object({ mode: z.enum(["rules", "ai"]).default("rules") }))
       .mutation(async ({ input }) => {
+        if (ENV.isProduction) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "El mantenimiento automático está deshabilitado en producción.",
+          });
+        }
+
         const { execFile } = await import("node:child_process");
         const { promisify } = await import("node:util");
         const execFileAsync = promisify(execFile);
@@ -862,14 +888,10 @@ export const appRouter = router({
               maxBuffer: 1_000_000,
             }
           );
-          return {
-            success: true,
-            output: stdout,
-            errors: stderr,
-          };
+          return { success: true, output: stdout, errors: stderr };
         } catch (error) {
           logger.error(
-            { err: error, mode: input.mode },
+            { err: serializeError(error), mode: input.mode },
             "Maintenance execution failed"
           );
           throw new TRPCError({
@@ -880,23 +902,16 @@ export const appRouter = router({
       }),
   }),
 
-  // ==================== METRICS ROUTES ====================
   metrics: router({
     getRecent: adminProcedure
       .input(z.object({ days: z.number().int().min(1).max(90).default(7) }))
-      .query(async ({ input }) => {
-        return await db.getRecentMetrics(input.days);
-      }),
+      .query(async ({ input }) => db.getRecentMetrics(input.days)),
     getPerformanceSummary: adminProcedure
       .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
-      .query(async ({ input }) => {
-        return await db.getPerformanceVitalSummary(input.days);
-      }),
+      .query(async ({ input }) => db.getPerformanceVitalSummary(input.days)),
     getPerformanceTrend: adminProcedure
       .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
-      .query(async ({ input }) => {
-        return await db.getPerformanceVitalTrend(input.days);
-      }),
+      .query(async ({ input }) => db.getPerformanceVitalTrend(input.days)),
     trackPageView: publicProcedure.mutation(async () => {
       await db.trackMetric("pageViews");
       return { success: true };
@@ -919,98 +934,81 @@ export const appRouter = router({
     }),
     getAuditLogs: adminProcedure
       .input(z.object({ limit: z.number().int().min(1).max(200).default(50) }))
-      .query(async ({ input }) => {
-        return await db.getAuditLogs(input.limit);
-      }),
+      .query(async ({ input }) => db.getAuditLogs(input.limit)),
   }),
 
-  // ==================== CHATBOT ROUTES ====================
   chatbot: router({
     ask: publicProcedure
-      .input(z.object({ message: z.string().min(1).max(500) }))
+      .input(z.object({ message: z.string().trim().min(1).max(500) }))
       .mutation(async ({ input }) => {
         const faqs = await db.getActiveFaqs();
 
-        // Matching inteligente de FAQs — prioridad máxima para respuestas configuradas por el admin
-        const findFaqMatch = (userMsg: string): string | null => {
-          const normalizedMsg = userMsg
+        const findFaqMatch = (userMessage: string): string | null => {
+          const normalizedMessage = userMessage
             .toLowerCase()
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .replace(/[^a-z0-9\s]/g, " ");
-          const msgWords = normalizedMsg
+          const messageWords = normalizedMessage
             .split(/\s+/)
-            .filter(w => w.length >= 2);
-          const msgWordsSet = new Set(msgWords);
-
+            .filter(word => word.length >= 2);
+          const messageWordSet = new Set(messageWords);
           let bestMatch: { answer: string; score: number } | null = null;
 
           for (const faq of faqs) {
             let score = 0;
-
-            // 1. Match por keywords explícitas (máxima prioridad)
             const keywords = (faq.keywords || "")
               .split(",")
-              .map(k =>
-                k
+              .map(keyword =>
+                keyword
                   .trim()
                   .toLowerCase()
                   .normalize("NFD")
                   .replace(/[\u0300-\u036f]/g, "")
               )
-              .filter(k => k.length > 0);
-            for (const kw of keywords) {
-              if (normalizedMsg.includes(kw)) score += 10;
+              .filter(keyword => keyword.length >= 2);
+            for (const keyword of keywords) {
+              if (normalizedMessage.includes(keyword)) score += 10;
             }
 
-            // 2. Match por palabras en la pregunta
             const questionWords = faq.question
               .toLowerCase()
               .normalize("NFD")
               .replace(/[\u0300-\u036f]/g, "")
               .replace(/[^a-z0-9\s]/g, " ")
               .split(/\s+/)
-              .filter(w => w.length >= 2);
-            let matchingWords = 0;
-            for (const qw of questionWords) {
-              if (msgWordsSet.has(qw)) matchingWords++;
-            }
+              .filter(word => word.length >= 2);
+            const matchingWords = questionWords.filter(word =>
+              messageWordSet.has(word)
+            ).length;
             if (questionWords.length > 0) {
               score += (matchingWords / questionWords.length) * 5;
             }
 
-            // 3. Match por palabras en la respuesta (para preguntas muy específicas)
             const answerWords = faq.answer
               .toLowerCase()
               .normalize("NFD")
               .replace(/[\u0300-\u036f]/g, "")
               .replace(/[^a-z0-9\s]/g, " ")
               .split(/\s+/)
-              .filter(w => w.length >= 3);
-            for (const aw of answerWords.slice(0, 20)) {
-              // Solo primeras 20 palabras para eficiencia
-              if (msgWordsSet.has(aw)) score += 0.5;
+              .filter(word => word.length >= 3)
+              .slice(0, 20);
+            for (const answerWord of answerWords) {
+              if (messageWordSet.has(answerWord)) score += 0.5;
             }
 
-            // Umbral de confianza: necesita al menos una keyword o 30% de palabras de la pregunta
-            if (score >= 1.5) {
-              if (!bestMatch || score > bestMatch.score) {
-                bestMatch = { answer: faq.answer, score };
-              }
+            if (score >= 1.5 && (!bestMatch || score > bestMatch.score)) {
+              bestMatch = { answer: faq.answer, score };
             }
           }
 
-          return bestMatch ? bestMatch.answer : null;
+          return bestMatch?.answer ?? null;
         };
 
-        // SIEMPRE intentar FAQ matching primero — respuestas configuradas por el admin tienen prioridad
         const faqMatch = findFaqMatch(input.message);
-        await db.trackMetric("chatbotInteractions").catch(() => undefined);
-        if (faqMatch) {
-          return { response: faqMatch };
-        }
+        void db.trackMetric("chatbotInteractions").catch(() => undefined);
+        if (faqMatch) return { response: faqMatch };
 
-        // Si no hay match en FAQs y no hay LLM configurado, dar mensaje de contacto
         if (!ENV.geminiApiKey) {
           return {
             response:
@@ -1018,23 +1016,29 @@ export const appRouter = router({
           };
         }
 
-        // Fallback al LLM solo si no hay FAQ match y está configurado
         const faqContext =
           faqs.length > 0
-            ? faqs.map(f => `P: ${f.question}\nR: ${f.answer}`).join("\n\n")
+            ? faqs
+                .slice(0, 50)
+                .map(
+                  faq =>
+                    `P: ${faq.question.slice(0, 300)}\nR: ${faq.answer.slice(0, 1_000)}`
+                )
+                .join("\n\n")
             : "No hay preguntas frecuentes cargadas actualmente.";
 
         const systemPrompt = `Sos el asistente virtual de NewSwindon, un instituto de inglés con 35 años de trayectoria en Carapachay, Buenos Aires.
-        
-        PREGUNTAS FRECUENTES:
-        ${faqContext}
 
-        INSTRUCCIONES:
-        - Responde siempre en español de Argentina (usá el "voseo": vos, tenés, vení).
-        - Sé amable, profesional y muy conciso.
-        - Si el usuario pregunta algo que está en las PREGUNTAS FRECUENTES, usá esa información.
-        - Si no conocés la respuesta exacta, sugerí contactar por WhatsApp (15 3070-7350) o usar el formulario de contacto.
-        - Máximo 3 oraciones por respuesta.`;
+PREGUNTAS FRECUENTES:
+${faqContext}
+
+INSTRUCCIONES:
+- Respondé siempre en español de Argentina usando voseo.
+- Sé amable, profesional y conciso.
+- Priorizá la información de las preguntas frecuentes.
+- Si no conocés la respuesta exacta, sugerí contactar por WhatsApp (15 3070-7350) o usar el formulario de contacto.
+- No inventes precios, horarios, promociones ni políticas.
+- Máximo 3 oraciones por respuesta.`;
 
         try {
           const response = await invokeLLM({
@@ -1043,40 +1047,34 @@ export const appRouter = router({
               { role: "user", content: input.message },
             ],
           });
-
           const messageContent = response.choices[0]?.message?.content;
-          if (typeof messageContent === "string") {
-            return { response: messageContent };
+          if (typeof messageContent === "string" && messageContent.trim()) {
+            return { response: messageContent.trim() };
           }
-
-          return {
-            response:
-              "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
-          };
-        } catch {
-          return {
-            response:
-              "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
-          };
+        } catch (error) {
+          logger.warn(
+            { err: serializeError(error) },
+            "Chatbot LLM fallback failed"
+          );
         }
+
+        return {
+          response:
+            "¡Hola! Por favor escribinos al WhatsApp 15 3070-7350 o usá el formulario de contacto.",
+        };
       }),
 
-    listAll: adminProcedure.query(async () => {
-      return await db.getAllFaqs();
-    }),
+    listAll: adminProcedure.query(async () => db.getAllFaqs()),
 
     createFaq: adminProcedure
       .input(
         z.object({
-          question: z
-            .string()
-            .min(5, "La pregunta debe tener al menos 5 caracteres"),
-          answer: z
-            .string()
-            .min(10, "La respuesta debe tener al menos 10 caracteres"),
-          category: z.string().optional(),
+          question: z.string().trim().min(5).max(300),
+          answer: z.string().trim().min(10).max(4_000),
+          keywords: z.string().trim().max(500).optional(),
+          category: z.string().trim().max(100).optional(),
           isActive: z.boolean().optional(),
-          displayOrder: z.number().optional(),
+          displayOrder: z.number().int().min(0).max(10_000).optional(),
         })
       )
       .mutation(async ({ input, ctx }) => {
@@ -1090,23 +1088,24 @@ export const appRouter = router({
     updateFaq: adminProcedure
       .input(
         z.object({
-          id: z.number(),
-          question: z
-            .string()
-            .min(5, "La pregunta debe tener al menos 5 caracteres")
-            .optional(),
-          answer: z
-            .string()
-            .min(10, "La respuesta debe tener al menos 10 caracteres")
-            .optional(),
-          category: z.string().optional(),
+          id: z.number().int().positive(),
+          question: z.string().trim().min(5).max(300).optional(),
+          answer: z.string().trim().min(10).max(4_000).optional(),
+          keywords: z.string().trim().max(500).optional(),
+          category: z.string().trim().max(100).optional(),
           isActive: z.boolean().optional(),
-          displayOrder: z.number().optional(),
+          displayOrder: z.number().int().min(0).max(10_000).optional(),
         })
       )
       .mutation(async ({ input, ctx }) => {
         const { id, ...data } = input;
-        await db.updateFaq(id, data);
+        const updated = await db.updateFaq(id, data);
+        if (!updated) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Pregunta frecuente no encontrada.",
+          });
+        }
         await writeAdminAudit(ctx, "faq.update", "faq", id, {
           fields: Object.keys(data),
         });
@@ -1114,15 +1113,14 @@ export const appRouter = router({
       }),
 
     deleteFaq: adminProcedure
-      .input(z.object({ id: z.number() }))
+      .input(z.object({ id: z.number().int().positive() }))
       .mutation(async ({ input, ctx }) => {
-        await writeAdminAudit(ctx, "faq.delete", "faq", input.id);
         await db.deleteFaq(input.id);
+        await writeAdminAudit(ctx, "faq.delete", "faq", input.id);
         return { success: true };
       }),
   }),
 
-  // ==================== VISUAL PAGE EDITOR ROUTES ====================
   pages: router({
     getContent: superAdminProcedure
       .input(z.object({ pageSlug: z.enum(["home", "empresas"]) }))
@@ -1182,6 +1180,13 @@ export const appRouter = router({
         })
       )
       .mutation(async ({ input, ctx }) => {
+        const componentIds = input.orders.map(order => order.componentId);
+        if (new Set(componentIds).size !== componentIds.length) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "No se puede reordenar el mismo componente dos veces.",
+          });
+        }
         await db.reorderPageComponents(
           input.pageSlug,
           input.orders,
@@ -1313,41 +1318,28 @@ export const appRouter = router({
       }),
   }),
 
-  // ==================== CONTENT ROUTES ====================
   content: router({
-    getAll: publicProcedure.query(async () => {
-      return await db.getAllContentBlocks();
-    }),
+    getAll: publicProcedure.query(async () => db.getAllContentBlocks()),
 
     getByKey: publicProcedure
       .input(z.object({ key: z.string().trim().min(1).max(100) }))
       .query(async ({ input }) => {
         const block = await db.getContentBlockByKey(input.key);
-        return block ? block.value || (block as any).defaultValue : undefined;
+        return block ? block.value || block.defaultValue : undefined;
       }),
 
-    update: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo administradores pueden editar contenidos",
-          });
-        }
-        return next({ ctx });
-      })
+    update: adminProcedure
       .input(
         z.object({
           key: z.string().trim().min(1).max(100),
-          value: z.string().max(5000),
+          value: z.string().max(5_000),
         })
       )
       .mutation(async ({ input, ctx }) => {
-        // Sanitización básica: limitar largo y strip tags peligrosos
         const sanitized = input.value
           .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
           .replace(/javascript:/gi, "")
-          .slice(0, 5000); // Max 5000 chars
+          .slice(0, 5_000);
         await db.updateContentBlock(input.key, sanitized);
         await writeAdminAudit(ctx, "content.update", "content", undefined, {
           key: input.key,
@@ -1355,17 +1347,8 @@ export const appRouter = router({
         return { success: true };
       }),
 
-    reset: protectedProcedure
-      .use(({ ctx, next }) => {
-        if (ctx.user.role !== "super_admin" && ctx.user.role !== "admin") {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Solo administradores pueden resetear contenidos",
-          });
-        }
-        return next({ ctx });
-      })
-      .input(z.object({ key: z.string() }))
+    reset: adminProcedure
+      .input(z.object({ key: z.string().trim().min(1).max(100) }))
       .mutation(async ({ input, ctx }) => {
         await db.resetContentBlock(input.key);
         await writeAdminAudit(ctx, "content.reset", "content", undefined, {

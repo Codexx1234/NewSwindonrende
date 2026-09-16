@@ -1,44 +1,47 @@
 /**
- * Database layer - PostgreSQL via Drizzle ORM
- * Compatible con Railway PostgreSQL (gratis)
+ * Database layer - PostgreSQL via Drizzle ORM.
  */
 import { randomUUID } from "node:crypto";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  ne,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { eq, desc, asc, and, gte, sql, inArray } from "drizzle-orm";
 import {
-  InsertUser,
-  users,
-  contacts,
-  InsertContact,
-  Contact,
-  testimonials,
-  InsertTestimonial,
-  chatbotFaqs,
-  InsertChatbotFaq,
-  appointments,
-  InsertAppointment,
   Appointment,
+  appointments,
+  auditLogs,
+  chatbotFaqs,
+  Contact,
+  contacts,
+  contentBlocks,
   dailyMetrics,
   DailyMetric,
-  performanceVitals,
-  InsertPerformanceVital,
-  auditLogs,
-  InsertAuditLog,
   gallery,
+  InsertAppointment,
+  InsertAuditLog,
+  InsertChatbotFaq,
+  InsertContact,
   InsertGalleryImage,
-  settings,
-  contentBlocks,
+  InsertPerformanceVital,
+  InsertTestimonial,
+  InsertUser,
   pagesContent,
   pagesContentVersions,
+  performanceVitals,
+  settings,
+  testimonials,
+  users,
 } from "../drizzle/schema";
-import { ENV } from "./_core/env";
-import { logger, serializeError } from "./_core/logger";
-import { redisDelete, redisGet, redisKey, redisSet } from "./_core/redis";
-import type {
-  ContactListSortBy,
-  ContactListSortDirection,
-} from "../shared/types";
 import {
   PAGE_COMPONENT_SEEDS,
   sanitizePageComponentProperties,
@@ -46,12 +49,20 @@ import {
   type PageComponentType,
   type PageSlug,
 } from "../shared/pageContent";
+import type {
+  ContactListSortBy,
+  ContactListSortDirection,
+} from "../shared/types";
+import { ENV } from "./_core/env";
 import {
   CONTACT_SENSITIVE_FIELDS,
   decryptJson,
   encryptJson,
+  isFieldEncryptionConfigured,
   splitContactSensitiveData,
 } from "./_core/fieldEncryption";
+import { logger, serializeError } from "./_core/logger";
+import { redisDelete, redisGet, redisKey, redisSet } from "./_core/redis";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _client: ReturnType<typeof postgres> | null = null;
@@ -73,6 +84,10 @@ function usesPooledPostgres(databaseUrl: string): boolean {
   }
 }
 
+function normalizeUserEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
 export function getDb() {
   if (!_db) {
     const client = createPostgresClient(ENV.databaseUrl, ENV.dbPoolMax);
@@ -84,12 +99,13 @@ export function getDb() {
 
 function createPostgresClient(databaseUrl: string, max: number) {
   return postgres(databaseUrl, {
-    ssl: usesLocalPostgres(databaseUrl) ? false : { rejectUnauthorized: false },
+    ssl: usesLocalPostgres(databaseUrl) ? false : { rejectUnauthorized: true },
     max,
     idle_timeout: ENV.dbIdleTimeoutSeconds,
     connect_timeout: ENV.dbConnectTimeoutSeconds,
     max_lifetime: ENV.dbMaxLifetimeSeconds,
-    prepare: !usesLocalPostgres(databaseUrl) && !usesPooledPostgres(databaseUrl),
+    prepare:
+      !usesLocalPostgres(databaseUrl) && !usesPooledPostgres(databaseUrl),
   });
 }
 
@@ -128,310 +144,369 @@ export async function runMigrations(): Promise<void> {
   logger.info("Running PostgreSQL migrations");
 
   const strict = process.env.NODE_ENV === "production";
-  const run = async (sql: string) => {
+  const run = async (statement: string) => {
     try {
-      await (db as any).execute(sql);
-    } catch (e: any) {
-      if (strict) throw e;
-      if (!e.message?.includes("already exists")) {
+      await db.execute(sql.raw(statement));
+    } catch (error) {
+      if (strict) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      if (!message.includes("already exists")) {
         logger.warn(
-          { err: serializeError(e) },
+          { err: serializeError(error) },
           "Migration statement failed in non-production mode"
         );
       }
     }
   };
 
-  // Enums
-  await run(
-    `DO $$ BEGIN CREATE TYPE role AS ENUM ('user','admin','super_admin'); EXCEPTION WHEN duplicate_object THEN null; END $$`
-  );
-  await run(
-    `DO $$ BEGIN CREATE TYPE contact_type AS ENUM ('individual','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
-  );
-  await run(
-    `DO $$ BEGIN CREATE TYPE contact_status AS ENUM ('nuevo','contactado','en_proceso','cerrado','no_interesado'); EXCEPTION WHEN duplicate_object THEN null; END $$`
-  );
-  await run(
-    `DO $$ BEGIN CREATE TYPE appointment_type AS ENUM ('entrevista_nivel','consulta_general','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
-  );
-  await run(
-    `DO $$ BEGIN CREATE TYPE appointment_status AS ENUM ('pendiente','confirmada','cancelada','completada'); EXCEPTION WHEN duplicate_object THEN null; END $$`
-  );
+  try {
+    // Enums
+    await run(
+      `DO $$ BEGIN CREATE TYPE role AS ENUM ('user','admin','super_admin'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+    );
+    await run(
+      `DO $$ BEGIN CREATE TYPE contact_type AS ENUM ('individual','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+    );
+    await run(
+      `DO $$ BEGIN CREATE TYPE contact_status AS ENUM ('nuevo','contactado','en_proceso','cerrado','no_interesado'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+    );
+    await run(
+      `DO $$ BEGIN CREATE TYPE appointment_type AS ENUM ('entrevista_nivel','consulta_general','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+    );
+    await run(
+      `DO $$ BEGIN CREATE TYPE appointment_status AS ENUM ('pendiente','confirmada','cancelada','completada'); EXCEPTION WHEN duplicate_object THEN null; END $$`
+    );
 
-  // Tables
-  await run(`CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
-    "openId" TEXT NOT NULL UNIQUE,
-    name TEXT,
-    email TEXT,
-    "loginMethod" TEXT,
-    password TEXT,
-    role role NOT NULL DEFAULT 'user',
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "lastSignedIn" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    // Tables
+    await run(`CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      "openId" TEXT NOT NULL UNIQUE,
+      name TEXT,
+      email TEXT,
+      "loginMethod" TEXT,
+      password TEXT,
+      role role NOT NULL DEFAULT 'user',
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "lastSignedIn" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS contacts (
-    id SERIAL PRIMARY KEY,
-    "fullName" TEXT NOT NULL,
-    email TEXT NOT NULL,
-    phone TEXT,
-    age TEXT,
-    "currentLevel" TEXT,
-    "courseInterest" TEXT,
-    message TEXT,
-    "contactType" contact_type NOT NULL DEFAULT 'individual',
-    "companyName" TEXT,
-    "employeeCount" TEXT,
-    source TEXT DEFAULT 'website',
-    "utmSource" TEXT,
-    "utmMedium" TEXT,
-    "utmCampaign" TEXT,
-    referrer TEXT,
-    status contact_status NOT NULL DEFAULT 'nuevo',
-    priority TEXT NOT NULL DEFAULT 'normal',
-    tags TEXT,
-    "nextFollowUpAt" TIMESTAMP,
-    notes TEXT,
-    "encryptedData" TEXT,
-    "emailSent" BOOLEAN NOT NULL DEFAULT false,
-    "lastContactedAt" TIMESTAMP,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS contacts (
+      id SERIAL PRIMARY KEY,
+      "fullName" TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT,
+      age TEXT,
+      "currentLevel" TEXT,
+      "courseInterest" TEXT,
+      message TEXT,
+      "contactType" contact_type NOT NULL DEFAULT 'individual',
+      "companyName" TEXT,
+      "employeeCount" TEXT,
+      source TEXT DEFAULT 'website',
+      "utmSource" TEXT,
+      "utmMedium" TEXT,
+      "utmCampaign" TEXT,
+      referrer TEXT,
+      status contact_status NOT NULL DEFAULT 'nuevo',
+      priority TEXT NOT NULL DEFAULT 'normal',
+      tags TEXT,
+      "nextFollowUpAt" TIMESTAMP,
+      notes TEXT,
+      "encryptedData" TEXT,
+      "emailSent" BOOLEAN NOT NULL DEFAULT false,
+      "lastContactedAt" TIMESTAMP,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(
-    `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "encryptedData" TEXT`
-  );
-  await run(
-    `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal'`
-  );
-  await run(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS tags TEXT`);
-  await run(
-    `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "nextFollowUpAt" TIMESTAMP`
-  );
+    await run(
+      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "encryptedData" TEXT`
+    );
+    await run(
+      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal'`
+    );
+    await run(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS tags TEXT`);
+    await run(
+      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "nextFollowUpAt" TIMESTAMP`
+    );
 
-  await run(`CREATE TABLE IF NOT EXISTS testimonials (
-    id SERIAL PRIMARY KEY,
-    "authorName" TEXT NOT NULL,
-    "authorRole" TEXT,
-    content TEXT NOT NULL,
-    rating INTEGER DEFAULT 5,
-    "isActive" BOOLEAN NOT NULL DEFAULT true,
-    "displayOrder" INTEGER DEFAULT 0,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS testimonials (
+      id SERIAL PRIMARY KEY,
+      "authorName" TEXT NOT NULL,
+      "authorRole" TEXT,
+      content TEXT NOT NULL,
+      rating INTEGER DEFAULT 5,
+      "isActive" BOOLEAN NOT NULL DEFAULT true,
+      "displayOrder" INTEGER DEFAULT 0,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS chatbot_faqs (
-    id SERIAL PRIMARY KEY,
-    question TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    keywords TEXT,
-    category TEXT,
-    "isActive" BOOLEAN NOT NULL DEFAULT true,
-    "displayOrder" INTEGER DEFAULT 0,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS chatbot_faqs (
+      id SERIAL PRIMARY KEY,
+      question TEXT NOT NULL,
+      answer TEXT NOT NULL,
+      keywords TEXT,
+      category TEXT,
+      "isActive" BOOLEAN NOT NULL DEFAULT true,
+      "displayOrder" INTEGER DEFAULT 0,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS appointments (
-    id SERIAL PRIMARY KEY,
-    "fullName" TEXT NOT NULL,
-    email TEXT NOT NULL,
-    phone TEXT NOT NULL,
-    "appointmentDate" TIMESTAMP NOT NULL,
-    "appointmentType" appointment_type NOT NULL DEFAULT 'entrevista_nivel',
-    status appointment_status NOT NULL DEFAULT 'pendiente',
-    notes TEXT,
-    "googleCalendarEventId" TEXT,
-    source TEXT,
-    "utmSource" TEXT,
-    "utmMedium" TEXT,
-    "utmCampaign" TEXT,
-    referrer TEXT,
-    "reminderSent" BOOLEAN NOT NULL DEFAULT false,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS appointments (
+      id SERIAL PRIMARY KEY,
+      "fullName" TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      "appointmentDate" TIMESTAMP NOT NULL,
+      "appointmentType" appointment_type NOT NULL DEFAULT 'entrevista_nivel',
+      status appointment_status NOT NULL DEFAULT 'pendiente',
+      notes TEXT,
+      "googleCalendarEventId" TEXT,
+      source TEXT,
+      "utmSource" TEXT,
+      "utmMedium" TEXT,
+      "utmCampaign" TEXT,
+      referrer TEXT,
+      "reminderSent" BOOLEAN NOT NULL DEFAULT false,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS daily_metrics (
-    id SERIAL PRIMARY KEY,
-    date TIMESTAMP NOT NULL UNIQUE,
-    "pageViews" INTEGER NOT NULL DEFAULT 0,
-    "contactSubmissions" INTEGER NOT NULL DEFAULT 0,
-    "appointmentBookings" INTEGER NOT NULL DEFAULT 0,
-    "chatbotInteractions" INTEGER NOT NULL DEFAULT 0,
-    "whatsappClicks" INTEGER NOT NULL DEFAULT 0,
-    "phoneClicks" INTEGER NOT NULL DEFAULT 0,
-    "emailClicks" INTEGER NOT NULL DEFAULT 0,
-    "mapClicks" INTEGER NOT NULL DEFAULT 0,
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS daily_metrics (
+      id SERIAL PRIMARY KEY,
+      date TIMESTAMP NOT NULL UNIQUE,
+      "pageViews" INTEGER NOT NULL DEFAULT 0,
+      "contactSubmissions" INTEGER NOT NULL DEFAULT 0,
+      "appointmentBookings" INTEGER NOT NULL DEFAULT 0,
+      "chatbotInteractions" INTEGER NOT NULL DEFAULT 0,
+      "whatsappClicks" INTEGER NOT NULL DEFAULT 0,
+      "phoneClicks" INTEGER NOT NULL DEFAULT 0,
+      "emailClicks" INTEGER NOT NULL DEFAULT 0,
+      "mapClicks" INTEGER NOT NULL DEFAULT 0,
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  // Migración aditiva para bases existentes: las columnas nuevas son métricas anónimas.
-  await run(
-    `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`
-  );
-  await run(
-    `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`
-  );
-  await run(
-    `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`
-  );
+    await run(
+      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`
+    );
+    await run(
+      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`
+    );
+    await run(
+      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`
+    );
 
-  await run(`CREATE TABLE IF NOT EXISTS performance_vitals (
-    id SERIAL PRIMARY KEY,
-    "metricName" TEXT NOT NULL,
-    "metricValue" REAL NOT NULL,
-    rating TEXT NOT NULL,
-    "pagePath" TEXT NOT NULL,
-    "navigationType" TEXT,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
-  await run(
-    `CREATE INDEX IF NOT EXISTS performance_vitals_metric_page_idx ON performance_vitals ("metricName", "pagePath")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS performance_vitals_created_at_idx ON performance_vitals ("createdAt")`
-  );
+    await run(`CREATE TABLE IF NOT EXISTS performance_vitals (
+      id SERIAL PRIMARY KEY,
+      "metricName" TEXT NOT NULL,
+      "metricValue" REAL NOT NULL,
+      rating TEXT NOT NULL,
+      "pagePath" TEXT NOT NULL,
+      "navigationType" TEXT,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS audit_logs (
-    id SERIAL PRIMARY KEY,
-    "userId" INTEGER REFERENCES users(id),
-    action TEXT NOT NULL,
-    "entityType" TEXT,
-    "entityId" INTEGER,
-    details TEXT,
-    "ipAddress" TEXT,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS audit_logs (
+      id SERIAL PRIMARY KEY,
+      "userId" INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      action TEXT NOT NULL,
+      "entityType" TEXT,
+      "entityId" INTEGER,
+      details TEXT,
+      "ipAddress" TEXT,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS gallery (
-    id SERIAL PRIMARY KEY,
-    url TEXT NOT NULL,
-    caption TEXT,
-    "displayOrder" INTEGER NOT NULL DEFAULT 0,
-    "isActive" BOOLEAN NOT NULL DEFAULT true,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS gallery (
+      id SERIAL PRIMARY KEY,
+      url TEXT NOT NULL,
+      caption TEXT,
+      "displayOrder" INTEGER NOT NULL DEFAULT 0,
+      "isActive" BOOLEAN NOT NULL DEFAULT true,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS settings (
-    id SERIAL PRIMARY KEY,
-    key TEXT NOT NULL UNIQUE,
-    value TEXT NOT NULL,
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS settings (
+      id SERIAL PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      value TEXT NOT NULL,
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(`CREATE TABLE IF NOT EXISTS content_blocks (
-    id SERIAL PRIMARY KEY,
-    key TEXT NOT NULL UNIQUE,
-    page TEXT NOT NULL,
-    section TEXT NOT NULL,
-    label TEXT NOT NULL,
-    "defaultValue" TEXT NOT NULL,
-    value TEXT,
-    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
-    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
-  )`);
+    await run(`CREATE TABLE IF NOT EXISTS content_blocks (
+      id SERIAL PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      page TEXT NOT NULL,
+      section TEXT NOT NULL,
+      label TEXT NOT NULL,
+      "defaultValue" TEXT NOT NULL,
+      value TEXT,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
 
-  await run(
-    `CREATE TABLE IF NOT EXISTS pages_content (\n    id SERIAL PRIMARY KEY,\n    "pageSlug" TEXT NOT NULL,\n    "componentId" TEXT NOT NULL,\n    "componentType" TEXT NOT NULL,\n    section TEXT NOT NULL,\n    label TEXT NOT NULL,\n    "parentComponentId" TEXT,\n    properties JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "publishedProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "elementHierarchy" JSONB NOT NULL DEFAULT '[]'::jsonb,\n    "sortOrder" INTEGER NOT NULL DEFAULT 0,\n    "publishedSortOrder" INTEGER NOT NULL DEFAULT 0,\n    "isVisible" BOOLEAN NOT NULL DEFAULT true,\n    "publishedIsVisible" BOOLEAN NOT NULL DEFAULT true,\n    "isDeleted" BOOLEAN NOT NULL DEFAULT false,\n    "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),\n    "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),\n    "updatedBy" INTEGER REFERENCES users(id),\n    "publishedAt" TIMESTAMP\n  )`
-  );
+    await run(`CREATE TABLE IF NOT EXISTS pages_content (
+      id SERIAL PRIMARY KEY,
+      "pageSlug" TEXT NOT NULL,
+      "componentId" TEXT NOT NULL,
+      "componentType" TEXT NOT NULL,
+      section TEXT NOT NULL,
+      label TEXT NOT NULL,
+      "parentComponentId" TEXT,
+      properties JSONB NOT NULL DEFAULT '{}'::jsonb,
+      "publishedProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,
+      "elementHierarchy" JSONB NOT NULL DEFAULT '[]'::jsonb,
+      "sortOrder" INTEGER NOT NULL DEFAULT 0,
+      "publishedSortOrder" INTEGER NOT NULL DEFAULT 0,
+      "isVisible" BOOLEAN NOT NULL DEFAULT true,
+      "publishedIsVisible" BOOLEAN NOT NULL DEFAULT true,
+      "isDeleted" BOOLEAN NOT NULL DEFAULT false,
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedBy" INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      "publishedAt" TIMESTAMP
+    )`);
 
-  await run(
-    `CREATE TABLE IF NOT EXISTS pages_content_versions (\n    id SERIAL PRIMARY KEY,\n    "pageSlug" TEXT NOT NULL,\n    "componentId" TEXT NOT NULL,\n    "previousProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "newProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,\n    "previousSortOrder" INTEGER,\n    "newSortOrder" INTEGER,\n    "previousIsVisible" BOOLEAN,\n    "newIsVisible" BOOLEAN,\n    "changedBy" INTEGER REFERENCES users(id),\n    "changedAt" TIMESTAMP NOT NULL DEFAULT NOW(),\n    "changeReason" TEXT,\n    action TEXT NOT NULL DEFAULT 'update'\n  )`
-  );
+    await run(`CREATE TABLE IF NOT EXISTS pages_content_versions (
+      id SERIAL PRIMARY KEY,
+      "pageSlug" TEXT NOT NULL,
+      "componentId" TEXT NOT NULL,
+      "previousProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,
+      "newProperties" JSONB NOT NULL DEFAULT '{}'::jsonb,
+      "previousSortOrder" INTEGER,
+      "newSortOrder" INTEGER,
+      "previousIsVisible" BOOLEAN,
+      "newIsVisible" BOOLEAN,
+      "changedBy" INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      "changedAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "changeReason" TEXT,
+      action TEXT NOT NULL DEFAULT 'update'
+    )`);
 
-  await run(
-    `CREATE UNIQUE INDEX IF NOT EXISTS pages_content_page_component_idx ON pages_content("pageSlug", "componentId")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS pages_content_page_order_idx ON pages_content("pageSlug", "sortOrder")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS pages_content_published_order_idx ON pages_content("pageSlug", "publishedSortOrder")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS pages_content_versions_component_changed_at_idx ON pages_content_versions("pageSlug", "componentId", "changedAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS pages_content_versions_page_changed_at_idx ON pages_content_versions("pageSlug", "changedAt" DESC)`
-  );
+    // Existing databases may predate ON DELETE SET NULL. Recreate these three
+    // constraints explicitly so user deletion never destroys historical records.
+    await run(
+      `ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS "audit_logs_userId_fkey"`
+    );
+    await run(
+      `ALTER TABLE audit_logs ADD CONSTRAINT "audit_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES users(id) ON DELETE SET NULL`
+    );
+    await run(
+      `ALTER TABLE pages_content DROP CONSTRAINT IF EXISTS "pages_content_updatedBy_fkey"`
+    );
+    await run(
+      `ALTER TABLE pages_content ADD CONSTRAINT "pages_content_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES users(id) ON DELETE SET NULL`
+    );
+    await run(
+      `ALTER TABLE pages_content_versions DROP CONSTRAINT IF EXISTS "pages_content_versions_changedBy_fkey"`
+    );
+    await run(
+      `ALTER TABLE pages_content_versions ADD CONSTRAINT "pages_content_versions_changedBy_fkey" FOREIGN KEY ("changedBy") REFERENCES users(id) ON DELETE SET NULL`
+    );
 
-  // Índices de performance
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS contacts_status_created_at_idx ON contacts(status, "createdAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`
-  );
-  await run(`CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`);
-  await run(
-    `CREATE INDEX IF NOT EXISTS contacts_next_follow_up_idx ON contacts("nextFollowUpAt") WHERE "nextFollowUpAt" IS NOT NULL`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS appointments_status_date_idx ON appointments(status, "appointmentDate")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS appointments_source_created_at_idx ON appointments(source, "createdAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS audit_logs_user_created_at_idx ON audit_logs("userId", "createdAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS audit_logs_entity_created_at_idx ON audit_logs("entityType", "entityId", "createdAt" DESC)`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`
-  );
-  await run(
-    `CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`
-  );
-  await run(`CREATE INDEX IF NOT EXISTS users_email_idx ON users(email)`);
+    await run(
+      `CREATE UNIQUE INDEX IF NOT EXISTS pages_content_page_component_idx ON pages_content("pageSlug", "componentId")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS pages_content_page_order_idx ON pages_content("pageSlug", "sortOrder")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS pages_content_published_order_idx ON pages_content("pageSlug", "publishedSortOrder")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS pages_content_versions_component_changed_at_idx ON pages_content_versions("pageSlug", "componentId", "changedAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS pages_content_versions_page_changed_at_idx ON pages_content_versions("pageSlug", "changedAt" DESC)`
+    );
 
-  await seedDefaultPageContent();
-  if (migrationClient) await migrationClient.end({ timeout: 5 });
-  logger.info("PostgreSQL migrations completed");
+    await run(
+      `CREATE INDEX IF NOT EXISTS performance_vitals_metric_page_idx ON performance_vitals ("metricName", "pagePath")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS performance_vitals_created_at_idx ON performance_vitals ("createdAt")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS contacts_status_created_at_idx ON contacts(status, "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS contacts_next_follow_up_idx ON contacts("nextFollowUpAt") WHERE "nextFollowUpAt" IS NOT NULL`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS appointments_status_date_idx ON appointments(status, "appointmentDate")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS appointments_source_created_at_idx ON appointments(source, "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS audit_logs_user_created_at_idx ON audit_logs("userId", "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS audit_logs_entity_created_at_idx ON audit_logs("entityType", "entityId", "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`
+    );
+    await run(`CREATE INDEX IF NOT EXISTS users_email_idx ON users(email)`);
+    await run(`DROP INDEX IF EXISTS users_email_unique_idx`);
+    await run(
+      `CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique_idx ON users (LOWER(email)) WHERE email IS NOT NULL`
+    );
+
+    await seedDefaultPageContent();
+    logger.info("PostgreSQL migrations completed");
+  } finally {
+    if (migrationClient) await migrationClient.end({ timeout: 5 });
+  }
 }
 
 // ==================== USERS ====================
@@ -448,28 +523,36 @@ export async function getUserByOpenId(openId: string) {
 }
 
 export async function getUserByEmail(email: string) {
+  const normalizedEmail = normalizeUserEmail(email);
   return runQuery(async db => {
     const results = await db
       .select()
       .from(users)
-      .where(eq(users.email, email))
+      .where(sql`LOWER(${users.email}) = ${normalizedEmail}`)
       .limit(1);
     return results[0] || null;
   });
 }
 
 export async function createUser(user: InsertUser) {
+  const values = user.email
+    ? { ...user, email: normalizeUserEmail(user.email) }
+    : user;
   return runQuery(async db => {
-    const results = await db.insert(users).values(user).returning();
+    const results = await db.insert(users).values(values).returning();
     return results[0];
   });
 }
 
 export async function updateUser(id: number, user: Partial<InsertUser>) {
+  const values =
+    typeof user.email === "string"
+      ? { ...user, email: normalizeUserEmail(user.email) }
+      : user;
   return runQuery(async db => {
     const results = await db
       .update(users)
-      .set({ ...user, updatedAt: new Date() })
+      .set({ ...values, updatedAt: new Date() })
       .where(eq(users.id, id))
       .returning();
     return results[0];
@@ -484,7 +567,23 @@ export async function getAllUsers() {
 
 export async function deleteUser(id: number) {
   return runQuery(async db => {
-    await db.delete(users).where(eq(users.id, id));
+    await db.transaction(async tx => {
+      // Keep this explicit for installations that have not yet run the FK
+      // migration. It also makes user deletion safe during rolling deploys.
+      await tx
+        .update(auditLogs)
+        .set({ userId: null })
+        .where(eq(auditLogs.userId, id));
+      await tx
+        .update(pagesContent)
+        .set({ updatedBy: null })
+        .where(eq(pagesContent.updatedBy, id));
+      await tx
+        .update(pagesContentVersions)
+        .set({ changedBy: null })
+        .where(eq(pagesContentVersions.changedBy, id));
+      await tx.delete(users).where(eq(users.id, id));
+    });
   });
 }
 
@@ -539,10 +638,11 @@ export async function getAllContacts(
   }
 ) {
   return runQuery(async db => {
-    const conditions = [];
+    const conditions: SQL[] = [];
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
-    if (filters?.contactType)
+    if (filters?.contactType) {
       conditions.push(eq(contacts.contactType, filters.contactType));
+    }
     if (filters?.search?.trim()) {
       const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
       conditions.push(
@@ -584,11 +684,12 @@ export async function getContactsCount(filters?: {
   search?: string;
 }) {
   return runQuery(async db => {
-    const conditions: any[] = [];
+    const conditions: SQL[] = [];
 
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
-    if (filters?.contactType)
+    if (filters?.contactType) {
       conditions.push(eq(contacts.contactType, filters.contactType));
+    }
     if (filters?.search?.trim()) {
       const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
       conditions.push(
@@ -597,10 +698,10 @@ export async function getContactsCount(filters?: {
     }
 
     const result = await db
-      .select({ count: sql<number>`count(*)` })
+      .select({ count: sql<number>`count(*)::int` })
       .from(contacts)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
-    return result[0]?.count ?? 0;
+    return Number(result[0]?.count ?? 0);
   });
 }
 
@@ -634,6 +735,7 @@ export async function getContactStats() {
     return stats;
   });
 }
+
 export async function updateContactStatus(
   id: number,
   status: Contact["status"],
@@ -662,7 +764,11 @@ export async function markContactEmailSent(id: number) {
   return runQuery(async db => {
     await db
       .update(contacts)
-      .set({ emailSent: true, lastContactedAt: new Date() })
+      .set({
+        emailSent: true,
+        lastContactedAt: new Date(),
+        updatedAt: new Date(),
+      })
       .where(eq(contacts.id, id));
   });
 }
@@ -693,6 +799,23 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
         .where(eq(contacts.id, id))
         .limit(1);
       const current = existing[0];
+
+      if (current?.encryptedData && !isFieldEncryptionConfigured()) {
+        throw new Error(
+          "Sensitive contact data cannot be updated while DATA_ENCRYPTION_KEY is unavailable"
+        );
+      }
+
+      const decryptedSensitive = decryptJson(current?.encryptedData);
+      if (
+        current?.encryptedData &&
+        Object.keys(decryptedSensitive).length === 0
+      ) {
+        throw new Error(
+          "Sensitive contact data could not be decrypted; refusing to overwrite it"
+        );
+      }
+
       const legacySensitive = current
         ? Object.fromEntries(
             CONTACT_SENSITIVE_FIELDS.flatMap(field => {
@@ -703,7 +826,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
         : {};
       const mergedSensitive = {
         ...legacySensitive,
-        ...decryptJson(current?.encryptedData),
+        ...decryptedSensitive,
         ...sensitive,
       };
       encryptedData = encryptJson(mergedSensitive);
@@ -899,7 +1022,8 @@ export async function getPendingReminders() {
         and(
           eq(appointments.status, "confirmada"),
           eq(appointments.reminderSent, false),
-          sql`${appointments.appointmentDate} <= ${tomorrow} AND ${appointments.appointmentDate} >= ${now}`
+          gte(appointments.appointmentDate, now),
+          lt(appointments.appointmentDate, tomorrow)
         )
       );
   });
@@ -909,7 +1033,7 @@ export async function markReminderSent(id: number) {
   return runQuery(async db => {
     await db
       .update(appointments)
-      .set({ reminderSent: true })
+      .set({ reminderSent: true, updatedAt: new Date() })
       .where(eq(appointments.id, id));
   });
 }
@@ -947,11 +1071,20 @@ export async function deleteAppointment(id: number) {
 
 export async function checkAppointmentAvailability(date: Date) {
   return runQuery(async db => {
-    // Implementación básica: una cita por hora
+    const start = new Date(date);
+    start.setUTCMinutes(0, 0, 0);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
+
     const results = await db
-      .select()
+      .select({ id: appointments.id })
       .from(appointments)
-      .where(eq(appointments.appointmentDate, date))
+      .where(
+        and(
+          gte(appointments.appointmentDate, start),
+          lt(appointments.appointmentDate, end),
+          ne(appointments.status, "cancelada")
+        )
+      )
       .limit(1);
     return results.length === 0;
   });
@@ -1089,7 +1222,7 @@ export async function getAuditLogs(limit = 100) {
       .select()
       .from(auditLogs)
       .orderBy(desc(auditLogs.createdAt))
-      .limit(limit);
+      .limit(Math.min(Math.max(Math.trunc(limit), 1), 200));
   });
 }
 
@@ -1190,15 +1323,25 @@ export async function getAllSettings() {
   try {
     return await runQuery(async db => {
       const persisted = await db.select().from(settings);
-      const values = new Map(
-        persisted.map(setting => [setting.key, setting.value])
+      const persistedByKey = new Map(
+        persisted.map(setting => [setting.key, setting])
       );
-      const result = Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({
-        id: 0,
-        key,
-        value: values.get(key) ?? value,
-        updatedAt: new Date(),
-      }));
+      const result = Object.entries(DEFAULT_SETTINGS).map(([key, value]) => {
+        const existing = persistedByKey.get(key);
+        return (
+          existing ?? {
+            id: 0,
+            key,
+            value,
+            updatedAt: new Date(0),
+          }
+        );
+      });
+
+      for (const setting of persisted) {
+        if (!(setting.key in DEFAULT_SETTINGS)) result.push(setting);
+      }
+
       await Promise.all(
         result.map(setting =>
           redisSet(redisKey("setting", setting.key), setting.value, 60)
@@ -1212,26 +1355,21 @@ export async function getAllSettings() {
       id: 0,
       key,
       value,
-      updatedAt: new Date(),
+      updatedAt: new Date(0),
     }));
   }
 }
 
 export async function updateSetting(key: string, value: string) {
   return runQuery(async db => {
-    const existing = await db
-      .select()
-      .from(settings)
-      .where(eq(settings.key, key))
-      .limit(1);
-    if (existing.length > 0) {
-      await db
-        .update(settings)
-        .set({ value, updatedAt: new Date() })
-        .where(eq(settings.key, key));
-    } else {
-      await db.insert(settings).values({ key, value });
-    }
+    const now = new Date();
+    await db
+      .insert(settings)
+      .values({ key, value, updatedAt: now })
+      .onConflictDoUpdate({
+        target: settings.key,
+        set: { value, updatedAt: now },
+      });
     await redisDelete(redisKey("setting", key));
     await redisSet(redisKey("setting", key), value, 60);
   });
@@ -1245,25 +1383,25 @@ export async function setSettingsBulk(
   updates: { key: string; value: string }[]
 ) {
   return runQuery(async db => {
-    for (const update of updates) {
-      const existing = await db
-        .select()
-        .from(settings)
-        .where(eq(settings.key, update.key))
-        .limit(1);
-      if (existing.length > 0) {
-        await db
-          .update(settings)
-          .set({ value: update.value, updatedAt: new Date() })
-          .where(eq(settings.key, update.key));
-      } else {
-        await db
+    await db.transaction(async tx => {
+      for (const update of updates) {
+        const now = new Date();
+        await tx
           .insert(settings)
-          .values({ key: update.key, value: update.value });
+          .values({ key: update.key, value: update.value, updatedAt: now })
+          .onConflictDoUpdate({
+            target: settings.key,
+            set: { value: update.value, updatedAt: now },
+          });
       }
-      await redisDelete(redisKey("setting", update.key));
-      await redisSet(redisKey("setting", update.key), update.value, 60);
-    }
+    });
+
+    await Promise.all(
+      updates.flatMap(update => [
+        redisDelete(redisKey("setting", update.key)),
+        redisSet(redisKey("setting", update.key), update.value, 60),
+      ])
+    );
   });
 }
 
@@ -1286,28 +1424,22 @@ export async function getAllContentBlocks() {
 
 export async function updateContentBlock(key: string, value: string) {
   return runQuery(async db => {
-    const existing = await db
-      .select()
-      .from(contentBlocks)
-      .where(eq(contentBlocks.key, key))
-      .limit(1);
-    if (existing.length > 0) {
-      await db
-        .update(contentBlocks)
-        .set({ value, updatedAt: new Date() })
-        .where(eq(contentBlocks.key, key));
-    } else {
-      // Si no existe, lo insertamos con valores por defecto mínimos
-      // Nota: En un escenario real, 'page', 'section' y 'label' deberían venir del frontend o una config
-      await db.insert(contentBlocks).values({
+    const now = new Date();
+    await db
+      .insert(contentBlocks)
+      .values({
         key,
         value,
         page: "general",
         section: "custom",
         label: key,
         defaultValue: value,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: contentBlocks.key,
+        set: { value, updatedAt: now },
       });
-    }
   });
 }
 
@@ -1315,28 +1447,26 @@ export async function bulkUpdateContentBlocks(
   updates: { key: string; value: string }[]
 ) {
   return runQuery(async db => {
-    for (const update of updates) {
-      const existing = await db
-        .select()
-        .from(contentBlocks)
-        .where(eq(contentBlocks.key, update.key))
-        .limit(1);
-      if (existing.length > 0) {
-        await db
-          .update(contentBlocks)
-          .set({ value: update.value, updatedAt: new Date() })
-          .where(eq(contentBlocks.key, update.key));
-      } else {
-        await db.insert(contentBlocks).values({
-          key: update.key,
-          value: update.value,
-          page: "general",
-          section: "custom",
-          label: update.key,
-          defaultValue: update.value,
-        });
+    await db.transaction(async tx => {
+      for (const update of updates) {
+        const now = new Date();
+        await tx
+          .insert(contentBlocks)
+          .values({
+            key: update.key,
+            value: update.value,
+            page: "general",
+            section: "custom",
+            label: update.key,
+            defaultValue: update.value,
+            updatedAt: now,
+          })
+          .onConflictDoUpdate({
+            target: contentBlocks.key,
+            set: { value: update.value, updatedAt: now },
+          });
       }
-    }
+    });
   });
 }
 
@@ -1353,13 +1483,18 @@ export async function getContentBlockByKey(key: string) {
 
 export async function resetContentBlock(key: string) {
   return runQuery(async db => {
-    const block = await getContentBlockByKey(key);
-    if (block) {
-      await db
-        .update(contentBlocks)
-        .set({ value: block.defaultValue, updatedAt: new Date() })
-        .where(eq(contentBlocks.key, key));
-    }
+    const rows = await db
+      .select({ defaultValue: contentBlocks.defaultValue })
+      .from(contentBlocks)
+      .where(eq(contentBlocks.key, key))
+      .limit(1);
+    const block = rows[0];
+    if (!block) return;
+
+    await db
+      .update(contentBlocks)
+      .set({ value: block.defaultValue, updatedAt: new Date() })
+      .where(eq(contentBlocks.key, key));
   });
 }
 

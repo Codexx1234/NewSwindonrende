@@ -1,24 +1,15 @@
 import "dotenv/config";
+import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import compression from "compression";
+import crypto from "crypto";
 import express from "express";
+import fs from "fs";
+import helmet from "helmet";
 import { createServer } from "http";
 import net from "net";
 import path from "path";
-import fs from "fs";
-import helmet from "helmet";
-import compression from "compression";
 import sharp from "sharp";
-import crypto from "crypto";
-import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
-import {
-  authRateLimiter,
-  contactRateLimiter,
-  globalRateLimiter,
-  vitalsRateLimiter,
-} from "./rateLimit";
 import { appRouter } from "../routers";
-import { createContext } from "./context";
-import { serveStatic, setupVite } from "./vite";
 import {
   checkDatabaseHealth,
   closeDatabase,
@@ -26,46 +17,86 @@ import {
   runMigrations,
 } from "../db";
 import { seedComplete } from "../seed-complete";
-import { sdk } from "./sdk";
 import { setupAstro } from "./astro";
+import { createContext } from "./context";
+import { ENV } from "./env";
+import { toPublicError } from "./errors";
+import { fetchWithTimeout } from "./http";
+import { logger, requestContext, serializeError } from "./logger";
 import {
   captureException,
   flushObservability,
   initObservability,
 } from "./observability";
-import { closeRedis, getRedisStatus } from "./redis";
-import { logger, requestContext, serializeError } from "./logger";
-import { toPublicError } from "./errors";
-import { ENV } from "./env";
+import { registerOAuthRoutes } from "./oauth";
 import { isAllowedMutationOrigin } from "./origin";
+import {
+  authRateLimiter,
+  chatbotRateLimiter,
+  contactRateLimiter,
+  globalRateLimiter,
+  vitalsRateLimiter,
+} from "./rateLimit";
+import { closeRedis, getRedisStatus } from "./redis";
+import { sdk } from "./sdk";
+import { serveStatic, setupVite } from "./vite";
+
+const CLOUDINARY_TIMEOUT_MS = 12_000;
 
 async function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
-    const server = net.createServer();
-    server.listen(port, () => {
-      server.close(() => resolve(true));
+    const probe = net.createServer();
+    probe.once("error", () => resolve(false));
+    probe.listen(port, "127.0.0.1", () => {
+      probe.close(() => resolve(true));
     });
-    server.on("error", () => resolve(false));
   });
 }
 
-async function findAvailablePort(startPort: number = 3000): Promise<number> {
-  for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) {
-      return port;
-    }
+async function findAvailablePort(startPort = 3000): Promise<number> {
+  for (let port = startPort; port < startPort + 20; port += 1) {
+    if (await isPortAvailable(port)) return port;
   }
   throw new Error(`No available port found starting from ${startPort}`);
+}
+
+function getPreferredPort() {
+  const rawPort = process.env.PORT ?? "3000";
+  const port = Number(rawPort);
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
+    throw new Error("PORT must be an integer between 1 and 65535");
+  }
+  return port;
+}
+
+function productionHttpsOrigin(req: express.Request) {
+  if (ENV.publicSiteUrl) return new URL(ENV.publicSiteUrl).origin;
+
+  const host = req.get("host");
+  if (!host || !/^[A-Za-z0-9.-]+(?::\d{1,5})?$/.test(host)) return null;
+  return `https://${host}`;
+}
+
+async function listen(
+  server: ReturnType<typeof createServer>,
+  port: number
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const onError = (error: Error) => reject(error);
+    server.once("error", onError);
+    server.listen(port, () => {
+      server.off("error", onError);
+      resolve();
+    });
+  });
 }
 
 async function startServer() {
   initObservability();
 
-  // Render prepares the schema and idempotent seed in preDeploy. Re-running the
-  // whole bootstrap on every production cold start can add a long delay before
-  // the HTTP server starts, especially while Neon is waking up. Production only
-  // verifies connectivity here; local/dev still self-initializes for convenience.
-  if (process.env.NODE_ENV === "production") {
+  // Render prepares the schema during the guarded build step. Production cold
+  // starts only verify connectivity; local/dev remain self-initializing.
+  if (ENV.isProduction) {
     await checkDatabaseHealth();
   } else {
     await runMigrations();
@@ -77,7 +108,7 @@ async function startServer() {
   const server = createServer(app);
   const startedAt = Date.now();
 
-  // Correlation IDs y logging estructurado de cada request sin registrar cookies ni payloads sensibles.
+  // Correlation IDs and structured request logging without cookies or payloads.
   app.use((req, res, next) => {
     const suppliedId = req.get("x-request-id");
     const requestId =
@@ -100,23 +131,18 @@ async function startServer() {
     next();
   });
 
-  // En producción, Render termina TLS delante de Express; redirigir cualquier
-  // solicitud que llegue sin el indicador HTTPS para evitar sesiones por HTTP.
-  if (
-    process.env.NODE_ENV === "production" &&
-    process.env.E2E_TEST !== "true"
-  ) {
+  // Render terminates TLS in front of Express. Never build the redirect from an
+  // unvalidated Host header when a canonical public URL is configured.
+  if (ENV.isProduction && process.env.E2E_TEST !== "true") {
     app.use((req, res, next) => {
-      if (req.secure || req.headers["x-forwarded-proto"] === "https") {
-        return next();
-      }
-      const host = req.get("host");
-      if (!host) return res.status(400).send("Solicitud inválida");
-      return res.redirect(308, `https://${host}${req.originalUrl}`);
+      if (req.secure) return next();
+
+      const targetOrigin = productionHttpsOrigin(req);
+      if (!targetOrigin) return res.status(400).send("Solicitud inválida");
+      return res.redirect(308, `${targetOrigin}${req.originalUrl}`);
     });
   }
 
-  // Seguridad: Configuración de cabeceras HTTP con Helmet
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -129,8 +155,7 @@ async function startServer() {
           ],
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
           imgSrc: ["'self'", "data:", "https:", "blob:"],
-          // Astro SSR emits small inline bootstrap scripts for React island hydration.
-          // Keep external scripts blocked while allowing those trusted same-origin bootstraps.
+          // Astro SSR currently emits small inline bootstrap scripts for islands.
           scriptSrc: ["'self'", "'unsafe-inline'"],
           connectSrc: ["'self'"],
           frameSrc: [
@@ -146,16 +171,14 @@ async function startServer() {
         policy: "strict-origin-when-cross-origin",
       },
       hsts: {
-        maxAge: 31536000,
+        maxAge: 31_536_000,
         includeSubDomains: true,
         preload: true,
       },
     })
   );
 
-  // El preview del editor necesita un iframe same-origin, pero solo en el modo
-  // explícito de edición. Las páginas públicas normales siguen sin poder
-  // embeberse para conservar la protección anti-clickjacking de Helmet.
+  // The live-editor preview alone may be embedded by the same origin.
   app.use((req, res, next) => {
     if (
       req.method === "GET" &&
@@ -174,12 +197,10 @@ async function startServer() {
     next();
   });
 
-  // Compresión negociada: Node/Express prioriza Brotli (`br`) y usa gzip como fallback.
   app.use(compression({ threshold: 1024 }));
 
-  // File Upload Endpoint: solo admins autenticados y con validación de contenido real.
-  // Se monta antes del parser JSON global para permitir imágenes de hasta 5 MB
-  // sin ampliar innecesariamente el límite de todas las APIs.
+  // Image uploads are authenticated and parsed independently so the general API
+  // does not need a multi-megabyte JSON limit.
   app.post(
     "/api/upload",
     authRateLimiter,
@@ -189,6 +210,7 @@ async function startServer() {
         if (!isAllowedMutationOrigin(req, ENV.publicSiteUrl)) {
           return res.status(403).json({ error: "Origen no permitido" });
         }
+
         const user = await sdk.authenticateRequest(req);
         if (!user || (user.role !== "admin" && user.role !== "super_admin")) {
           return res
@@ -235,7 +257,10 @@ async function startServer() {
           .webp({ quality: 80 })
           .toBuffer();
 
-        if (ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset) {
+        const cloudinaryConfigured = Boolean(
+          ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset
+        );
+        if (cloudinaryConfigured) {
           const formData = new FormData();
           formData.set(
             "file",
@@ -245,9 +270,10 @@ async function startServer() {
           formData.set("upload_preset", ENV.cloudinaryUploadPreset);
           formData.set("folder", "newswindon");
 
-          const cloudinaryResponse = await fetch(
+          const cloudinaryResponse = await fetchWithTimeout(
             `https://api.cloudinary.com/v1_1/${ENV.cloudinaryCloudName}/image/upload`,
-            { method: "POST", body: formData }
+            { method: "POST", body: formData },
+            CLOUDINARY_TIMEOUT_MS
           );
           const cloudinaryBody = (await cloudinaryResponse
             .json()
@@ -256,16 +282,31 @@ async function startServer() {
             error?: { message?: string };
           };
 
-          if (!cloudinaryResponse.ok || !cloudinaryBody.secure_url) {
-            logger.warn(
-              { providerError: cloudinaryBody.error?.message },
-              "Cloudinary upload failed; falling back to local upload"
-            );
-          } else {
+          if (cloudinaryResponse.ok && cloudinaryBody.secure_url) {
             return res.json({ url: cloudinaryBody.secure_url });
           }
+
+          logger.warn(
+            { providerError: cloudinaryBody.error?.message },
+            "Cloudinary upload failed"
+          );
+          if (ENV.isProduction) {
+            return res.status(502).json({
+              error:
+                "El almacenamiento de imágenes no está disponible temporalmente",
+            });
+          }
+        } else if (ENV.isProduction) {
+          logger.error(
+            "Persistent image storage is not configured in production"
+          );
+          return res.status(503).json({
+            error: "El almacenamiento de imágenes no está configurado",
+          });
         }
 
+        // Local filesystem fallback is development-only. Render's web filesystem
+        // is ephemeral and must never be reported as durable storage.
         const fileName = `${crypto.randomUUID()}.webp`;
         const uploadDir = path.join(
           process.cwd(),
@@ -274,8 +315,7 @@ async function startServer() {
           "uploads"
         );
         const uploadPath = path.join(uploadDir, fileName);
-        fs.mkdirSync(uploadDir, { recursive: true });
-
+        await fs.promises.mkdir(uploadDir, { recursive: true });
         await fs.promises.writeFile(uploadPath, optimizedBuffer);
 
         return res.json({ url: `/uploads/${fileName}` });
@@ -286,12 +326,10 @@ async function startServer() {
     }
   );
 
-  // Parsear el body antes de los endpoints JSON públicos y privados.
   app.use(express.json({ limit: "512kb" }));
   app.use(express.urlencoded({ limit: "128kb", extended: true }));
 
-  // Las APIs no deben ser almacenadas por proxies ni navegadores. Las mutaciones
-  // además exigen un Origin del mismo sitio (o la URL pública configurada).
+  // APIs are never cached. Browser mutations must come from an allowed origin.
   app.use("/api", (req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     if (
@@ -303,7 +341,6 @@ async function startServer() {
     return next();
   });
 
-  // Health check usado por Render y por smoke tests. No filtra secretos ni datos de usuario.
   app.get("/health", async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     try {
@@ -322,20 +359,18 @@ async function startServer() {
     }
   });
 
-  // Endpoint anónimo para Web Vitals; protegido para evitar que una petición pública
-  // pueda llenar la base de datos con métricas falsas.
   app.post("/api/performance/vitals", vitalsRateLimiter, async (req, res) => {
     const body = req.body as Record<string, unknown>;
     const metricName =
-      typeof body?.metricName === "string" ? body.metricName.toUpperCase() : "";
+      typeof body.metricName === "string" ? body.metricName.toUpperCase() : "";
     const metricValue =
-      typeof body?.metricValue === "number"
+      typeof body.metricValue === "number"
         ? body.metricValue
-        : Number(body?.metricValue);
-    const rating = typeof body?.rating === "string" ? body.rating : "";
-    const pagePath = typeof body?.pagePath === "string" ? body.pagePath : "";
+        : Number(body.metricValue);
+    const rating = typeof body.rating === "string" ? body.rating : "";
+    const pagePath = typeof body.pagePath === "string" ? body.pagePath : "";
     const navigationType =
-      typeof body?.navigationType === "string" ? body.navigationType : null;
+      typeof body.navigationType === "string" ? body.navigationType : null;
     const validMetric = new Set(["CLS", "INP", "LCP", "FCP", "TTFB"]).has(
       metricName
     );
@@ -370,7 +405,6 @@ async function startServer() {
     }
   });
 
-  // El sitio no necesita acceder a sensores, dispositivos ni captura de pantalla.
   app.use((_req, res, next) => {
     res.setHeader(
       "Permissions-Policy",
@@ -379,40 +413,37 @@ async function startServer() {
     next();
   });
 
-  // Limitador de tasa global para prevenir abusos
   app.use(globalRateLimiter);
 
-  // OAuth callback under /api/oauth/callback
   app.use("/api/oauth", authRateLimiter);
   registerOAuthRoutes(app);
 
-  // El formulario público puede disparar dos emails; limitarlo por IP antes de tRPC.
+  app.use("/api/trpc/auth.login", authRateLimiter);
   app.use("/api/trpc/contacts.submit", contactRateLimiter);
+  app.use("/api/trpc/chatbot.ask", chatbotRateLimiter);
 
-  // Serve uploaded images statically (MUST be before Vite/static middleware)
-  // In dev, Vite serves from client/public/, so uploads go there. In prod, from dist/public/.
+  // Existing development/legacy uploads can still be served. New production
+  // uploads are never written here because Render's filesystem is ephemeral.
   const uploadsDir = path.join(process.cwd(), "client", "public", "uploads");
-  if (!fs.existsSync(uploadsDir)) {
+  if (!ENV.isProduction && !fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
-  app.use(
-    "/uploads",
-    express.static(uploadsDir, {
-      etag: true,
-      maxAge: "7d",
-      setHeaders: res => {
-        res.setHeader(
-          "Cache-Control",
-          "public, max-age=604800, stale-while-revalidate=86400"
-        );
-      },
-    })
-  );
+  if (fs.existsSync(uploadsDir)) {
+    app.use(
+      "/uploads",
+      express.static(uploadsDir, {
+        etag: true,
+        maxAge: "7d",
+        setHeaders: response => {
+          response.setHeader(
+            "Cache-Control",
+            "public, max-age=604800, stale-while-revalidate=86400"
+          );
+        },
+      })
+    );
+  }
 
-  // Login local: limitar intentos antes del middleware tRPC.
-  app.use("/api/trpc/auth.login", authRateLimiter);
-
-  // tRPC API
   app.use(
     "/api/trpc",
     createExpressMiddleware({
@@ -421,7 +452,6 @@ async function startServer() {
     })
   );
 
-  // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {
@@ -429,7 +459,7 @@ async function startServer() {
     serveStatic(app);
   }
 
-  // Última barrera para errores no controlados en rutas Express/tRPC.
+  // Last barrier for uncaught Express/tRPC errors.
   app.use(
     (
       error: unknown,
@@ -449,6 +479,7 @@ async function startServer() {
           .status(400)
           .json({ error: "El cuerpo de la solicitud no es válido" });
       }
+
       captureException(error, {
         ...requestContext(req),
         requestId: res.getHeader("x-request-id"),
@@ -461,8 +492,10 @@ async function startServer() {
     }
   );
 
-  const preferredPort = parseInt(process.env.PORT || "3000");
-  const port = await findAvailablePort(preferredPort);
+  const preferredPort = getPreferredPort();
+  const port = ENV.isProduction
+    ? preferredPort
+    : await findAvailablePort(preferredPort);
 
   if (port !== preferredPort) {
     logger.warn(
@@ -505,13 +538,17 @@ async function startServer() {
     void shutdown("SIGINT");
   });
 
-  server.listen(port, () => {
-    const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-    logger.info({ protocol, port }, "server started");
-  });
+  await listen(server, port);
+  const protocol = ENV.isProduction ? "https" : "http";
+  logger.info({ protocol, port }, "server started");
 }
 
-startServer().catch(error => {
+startServer().catch(async error => {
   captureException(error, { phase: "startup", error: serializeError(error) });
-  process.exitCode = 1;
+  await Promise.allSettled([
+    closeRedis(),
+    closeDatabase(),
+    flushObservability(2_000),
+  ]);
+  process.exit(1);
 });

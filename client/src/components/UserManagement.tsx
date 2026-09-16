@@ -36,8 +36,11 @@ import {
 import { Trash2, Loader2, UserPlus, Shield } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 export default function UserManagement() {
+  const { user: authUser, loading: authLoading } = useAuth();
+  const isSuperAdmin = authUser?.role === "super_admin";
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newUser, setNewUser] = useState({
     name: "",
@@ -46,14 +49,21 @@ export default function UserManagement() {
     role: "admin" as "admin" | "super_admin",
   });
 
-  const { data: users, refetch, isLoading } = trpc.auth.listUsers.useQuery();
+  const {
+    data: users,
+    refetch,
+    isLoading,
+  } = trpc.auth.listUsers.useQuery(undefined, {
+    enabled: isSuperAdmin,
+    retry: false,
+  });
 
   const createMutation = trpc.auth.createUser.useMutation({
     onSuccess: () => {
       toast.success("Usuario creado correctamente");
       setIsDialogOpen(false);
       setNewUser({ name: "", email: "", password: "", role: "admin" });
-      refetch();
+      void refetch();
     },
     onError: err => {
       toast.error(err.message || "Error al crear usuario");
@@ -63,7 +73,7 @@ export default function UserManagement() {
   const deleteMutation = trpc.auth.deleteUser.useMutation({
     onSuccess: () => {
       toast.success("Usuario eliminado");
-      refetch();
+      void refetch();
     },
     onError: err => {
       toast.error(err.message || "Error al eliminar");
@@ -71,24 +81,48 @@ export default function UserManagement() {
   });
 
   const handleCreate = () => {
-    if (!newUser.name || !newUser.email || !newUser.password) {
+    const name = newUser.name.trim();
+    const email = newUser.email.trim().toLowerCase();
+    if (!name || !email || !newUser.password) {
       toast.error("Por favor completa todos los campos");
       return;
     }
-    createMutation.mutate(newUser);
+    if (newUser.password.length < 8) {
+      toast.error("La contraseña debe tener al menos 8 caracteres");
+      return;
+    }
+    createMutation.mutate({ ...newUser, name, email });
   };
 
-  const handleDelete = (id: number, email: string) => {
-    if (confirm(`¿Estás seguro de que querés eliminar al usuario ${email}?`)) {
+  const handleDelete = (id: number, email: string | null) => {
+    if (
+      window.confirm(
+        `¿Estás seguro de que querés eliminar al usuario ${email ?? `#${id}`}?`
+      )
+    ) {
       deleteMutation.mutate({ id });
     }
   };
 
-  if (isLoading) {
+  if (authLoading || isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </div>
+    );
+  }
+
+  if (!isSuperAdmin) {
+    return (
+      <Card className="max-w-2xl">
+        <CardHeader>
+          <CardTitle>Acceso restringido</CardTitle>
+          <CardDescription>
+            La gestión de usuarios está disponible únicamente para el
+            superadministrador.
+          </CardDescription>
+        </CardHeader>
+      </Card>
     );
   }
 
@@ -128,6 +162,8 @@ export default function UserManagement() {
                     setNewUser({ ...newUser, name: e.target.value })
                   }
                   placeholder="Ej: Juan Pérez"
+                  maxLength={120}
+                  autoComplete="name"
                 />
               </div>
               <div className="space-y-2">
@@ -140,6 +176,7 @@ export default function UserManagement() {
                     setNewUser({ ...newUser, email: e.target.value })
                   }
                   placeholder="admin@newswindon.com"
+                  autoComplete="email"
                 />
               </div>
               <div className="space-y-2">
@@ -151,16 +188,21 @@ export default function UserManagement() {
                   onChange={e =>
                     setNewUser({ ...newUser, password: e.target.value })
                   }
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="Mínimo 8 caracteres"
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="role">Rol</Label>
                 <Select
                   value={newUser.role}
-                  onValueChange={(value: any) =>
-                    setNewUser({ ...newUser, role: value })
-                  }
+                  onValueChange={value => {
+                    if (value === "admin" || value === "super_admin") {
+                      setNewUser({ ...newUser, role: value });
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Selecciona un rol" />
@@ -209,34 +251,44 @@ export default function UserManagement() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users?.map((user: any) => (
-                <TableRow key={user.id}>
-                  <TableCell className="font-medium">{user.name}</TableCell>
-                  <TableCell>{user.email}</TableCell>
+              {users?.map(managedUser => (
+                <TableRow key={managedUser.id}>
+                  <TableCell className="font-medium">
+                    {managedUser.name}
+                  </TableCell>
+                  <TableCell>{managedUser.email}</TableCell>
                   <TableCell>
                     <span
                       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === "super_admin"
+                        managedUser.role === "super_admin"
                           ? "bg-purple-100 text-purple-800"
                           : "bg-blue-100 text-blue-800"
                       }`}
                     >
-                      {user.role === "super_admin" ? (
+                      {managedUser.role === "super_admin" ? (
                         <Shield className="h-3 w-3 mr-1" />
                       ) : null}
-                      {user.role === "super_admin" ? "Superadmin" : "Admin"}
+                      {managedUser.role === "super_admin"
+                        ? "Superadmin"
+                        : "Admin"}
                     </span>
                   </TableCell>
                   <TableCell className="capitalize">
-                    {user.loginMethod || "Local"}
+                    {managedUser.loginMethod || "Local"}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button
                       variant="ghost"
                       size="sm"
                       className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                      onClick={() => handleDelete(user.id, user.email)}
-                      disabled={deleteMutation.isPending}
+                      onClick={() =>
+                        handleDelete(managedUser.id, managedUser.email)
+                      }
+                      disabled={
+                        deleteMutation.isPending ||
+                        managedUser.id === authUser?.id
+                      }
+                      aria-label={`Eliminar usuario ${managedUser.email ?? managedUser.id}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

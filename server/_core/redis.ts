@@ -3,13 +3,47 @@ import { ENV } from "./env";
 import { logger, serializeError } from "./logger";
 
 type RedisClient = RedisClientType;
+type MemoryCacheEntry = { value: string; expiresAt: number };
 
 let client: RedisClient | null = null;
 let connectPromise: Promise<RedisClient | null> | null = null;
 let unavailableUntil = 0;
+const memoryCache = new Map<string, MemoryCacheEntry>();
+const MAX_MEMORY_CACHE_ENTRIES = 5_000;
 
 export function isRedisConfigured(): boolean {
   return Boolean(ENV.redisUrl);
+}
+
+function pruneMemoryCache(now = Date.now()) {
+  memoryCache.forEach((entry, key) => {
+    if (entry.expiresAt <= now) memoryCache.delete(key);
+  });
+
+  while (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
+    const oldestKey = memoryCache.keys().next().value as string | undefined;
+    if (!oldestKey) break;
+    memoryCache.delete(oldestKey);
+  }
+}
+
+function memoryGet(key: string): string | null {
+  const entry = memoryCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    memoryCache.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function memorySet(key: string, value: string, ttlSeconds: number) {
+  memoryCache.delete(key);
+  memoryCache.set(key, {
+    value,
+    expiresAt: Date.now() + Math.max(1, Math.floor(ttlSeconds)) * 1_000,
+  });
+  if (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) pruneMemoryCache();
 }
 
 function createRedisClient(): RedisClient {
@@ -60,7 +94,7 @@ async function getRedisClient(): Promise<RedisClient | null> {
         redisClient.destroy();
         logger.warn(
           { err: serializeError(error) },
-          "Redis unavailable; continuing without cache"
+          "Redis unavailable; using in-process cache fallback"
         );
         return null;
       } finally {
@@ -74,6 +108,9 @@ async function getRedisClient(): Promise<RedisClient | null> {
 }
 
 export async function redisGet(key: string): Promise<string | null> {
+  const memoryValue = memoryGet(key);
+  if (memoryValue !== null) return memoryValue;
+
   try {
     const redis = await getRedisClient();
     return redis ? await redis.get(key) : null;
@@ -88,30 +125,36 @@ export async function redisSet(
   value: string,
   ttlSeconds: number
 ): Promise<boolean> {
+  memorySet(key, value, ttlSeconds);
+
   try {
     const redis = await getRedisClient();
-    if (!redis) return false;
+    if (!redis) return true;
     await redis.set(key, value, { EX: Math.max(1, Math.floor(ttlSeconds)) });
     return true;
   } catch (error) {
     logger.warn({ err: serializeError(error), key }, "Redis SET failed");
-    return false;
+    return true;
   }
 }
 
 export async function redisDelete(key: string): Promise<boolean> {
+  memoryCache.delete(key);
+
   try {
     const redis = await getRedisClient();
-    if (!redis) return false;
+    if (!redis) return true;
     await redis.del(key);
     return true;
   } catch (error) {
     logger.warn({ err: serializeError(error), key }, "Redis DEL failed");
-    return false;
+    return true;
   }
 }
 
 export async function redisExists(key: string): Promise<boolean> {
+  if (memoryGet(key) !== null) return true;
+
   try {
     const redis = await getRedisClient();
     return redis ? (await redis.exists(key)) === 1 : false;
@@ -126,6 +169,7 @@ export async function closeRedis(): Promise<void> {
   client = null;
   connectPromise = null;
   unavailableUntil = 0;
+  memoryCache.clear();
 }
 
 export function redisKey(...parts: string[]): string {
@@ -138,5 +182,6 @@ export function getRedisStatus() {
   return {
     configured: isRedisConfigured(),
     ready: Boolean(client?.isReady),
+    memoryEntries: memoryCache.size,
   };
 }

@@ -4,7 +4,6 @@
  */
 import { randomUUID } from "node:crypto";
 import { COOKIE_NAME, SESSION_EXPIRATION_MS } from "@shared/const";
-import { ForbiddenError } from "@shared/_core/errors";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
@@ -25,11 +24,19 @@ const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 
 const localRevokedSessions = new Map<string, number>();
+const MAX_LOCAL_REVOCATIONS = 10_000;
 
 function pruneLocalRevocations(now = Date.now()) {
   localRevokedSessions.forEach((expiresAt, jti) => {
     if (expiresAt <= now) localRevokedSessions.delete(jti);
   });
+
+  while (localRevokedSessions.size > MAX_LOCAL_REVOCATIONS) {
+    const oldestJti = localRevokedSessions.keys().next().value as
+      string | undefined;
+    if (!oldestJti) break;
+    localRevokedSessions.delete(oldestJti);
+  }
 }
 
 class SDKServer {
@@ -79,7 +86,11 @@ class SDKServer {
         unknown
       >;
 
-      if (!isNonEmptyString(openId) || !isNonEmptyString(appId)) {
+      if (
+        !isNonEmptyString(openId) ||
+        !isNonEmptyString(appId) ||
+        appId !== ENV.appId
+      ) {
         return null;
       }
 
@@ -96,7 +107,7 @@ class SDKServer {
       return {
         openId,
         appId,
-        name: (name as string) || "",
+        name: typeof name === "string" ? name : "",
         ...(isNonEmptyString(jti) ? { jti } : {}),
         ...(typeof exp === "number" ? { exp } : {}),
       };
@@ -116,8 +127,8 @@ class SDKServer {
         algorithms: ["HS256"],
         clockTolerance: 5,
       });
-      const { jti, exp } = payload as Record<string, unknown>;
-      if (!isNonEmptyString(jti)) return;
+      const { jti, exp, appId } = payload as Record<string, unknown>;
+      if (!isNonEmptyString(jti) || appId !== ENV.appId) return;
 
       const expiresAt =
         typeof exp === "number"
@@ -128,28 +139,23 @@ class SDKServer {
         Math.ceil((expiresAt - Date.now()) / 1000)
       );
       localRevokedSessions.set(jti, expiresAt);
+      pruneLocalRevocations();
       await redisSet(redisKey("session-revoked", jti), "1", ttlSeconds);
     } catch {
       // Invalid or expired cookies are already unusable; do not make logout fail.
     }
   }
 
-  async authenticateRequest(req: Request): Promise<User> {
+  async authenticateRequest(req: Request): Promise<User | null> {
     const cookies = this.parseCookies(req.headers.cookie);
     const sessionCookie = cookies.get(COOKIE_NAME);
     const session = await this.verifySession(sessionCookie);
 
-    if (!session) {
-      throw ForbiddenError("Invalid session cookie");
-    }
+    if (!session) return null;
 
-    const user = await db.getUserByOpenId(session.openId);
-
-    if (!user) {
-      throw ForbiddenError("User not found");
-    }
-
-    return user;
+    // Database errors intentionally propagate so callers can distinguish an
+    // infrastructure outage from an unauthenticated request.
+    return (await db.getUserByOpenId(session.openId)) ?? null;
   }
 }
 

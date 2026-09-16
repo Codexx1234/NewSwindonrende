@@ -19,20 +19,23 @@ function getCookies(req: Request) {
 }
 
 function getOrigin(req: Request) {
+  const host = req.get("host");
+  if (!host) return "";
+
   const forwardedProto = String(
     req.headers["x-forwarded-proto"] ?? req.protocol
   )
     .split(",")[0]
     .trim();
-  const host = req.get("host");
   return `${forwardedProto === "https" ? "https" : "http"}://${host}`;
 }
 
 function getRedirectUri(req: Request) {
-  return (
-    ENV.googleRedirectUri ||
-    (!ENV.isProduction ? `${getOrigin(req)}/api/oauth/google/callback` : "")
-  );
+  if (ENV.googleRedirectUri) return ENV.googleRedirectUri;
+  if (ENV.isProduction) return "";
+
+  const origin = getOrigin(req);
+  return origin ? `${origin}/api/oauth/google/callback` : "";
 }
 
 function getAllowedEmails() {
@@ -67,8 +70,9 @@ function recordAudit(
 }
 
 function safeReturnTo(value: string | undefined) {
-  if (!value || !value.startsWith("/") || value.startsWith("//"))
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
     return "/admin";
+  }
   return value.startsWith("/admin") ? value : "/admin";
 }
 
@@ -190,8 +194,23 @@ async function signInGoogleAdmin(
     return;
   }
 
-  const existingByOpenId = await db.getUserByOpenId(profile.openId);
-  const existingByEmail = await db.getUserByEmail(profile.email);
+  const [existingByOpenId, existingByEmail] = await Promise.all([
+    db.getUserByOpenId(profile.openId),
+    db.getUserByEmail(profile.email),
+  ]);
+
+  if (
+    existingByOpenId &&
+    existingByEmail &&
+    existingByOpenId.id !== existingByEmail.id
+  ) {
+    recordAudit("auth.google_denied", req, existingByOpenId.id, {
+      reason: "identity_collision",
+    });
+    redirectWithError(res, "google_account_conflict");
+    return;
+  }
+
   let user = existingByOpenId ?? existingByEmail;
 
   if (user && user.role !== "admin" && user.role !== "super_admin") {
@@ -203,12 +222,13 @@ async function signInGoogleAdmin(
   }
 
   if (!user) {
+    const ownerEmail = ENV.initialAdminEmail.trim().toLowerCase();
     user = await db.createUser({
       openId: profile.openId,
       name: profile.name,
       email: profile.email,
       loginMethod: "google",
-      role: "super_admin",
+      role: profile.email === ownerEmail ? "super_admin" : "admin",
     });
   } else if (
     user.openId !== profile.openId ||

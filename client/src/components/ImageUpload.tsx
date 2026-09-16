@@ -1,28 +1,47 @@
-import { useState, useCallback } from "react";
-import { Upload, X, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Loader2, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
+import { fetchWithClientTimeout } from "@/lib/apiFetch";
+import { cn } from "@/lib/utils";
 
 interface ImageUploadProps {
   onUploadSuccess: (url: string) => void;
   currentUrl?: string;
 }
 
+type UploadResponse = {
+  url?: string;
+  error?: string;
+};
+
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_UPLOAD_TIMEOUT_MS = 30_000;
+
 export function ImageUpload({ onUploadSuccess, currentUrl }: ImageUploadProps) {
+  const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [preview, setPreview] = useState<string | null>(currentUrl || null);
 
+  useEffect(() => {
+    setPreview(currentUrl || null);
+  }, [currentUrl]);
+
   const handleUpload = useCallback(
     async (file: File) => {
-      const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+      const allowedTypes = new Set([
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+      ]);
       if (!allowedTypes.has(file.type)) {
-        toast.error("Por favor, selecciona un archivo de imagen válido.");
+        toast.error("Por favor, seleccioná una imagen JPG, PNG, WEBP o GIF.");
         return;
       }
 
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("La imagen es demasiado grande (máximo 5MB).");
+      if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+        toast.error("La imagen debe pesar menos de 5 MB.");
         return;
       }
 
@@ -31,29 +50,41 @@ export function ImageUpload({ onUploadSuccess, currentUrl }: ImageUploadProps) {
       try {
         const base64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
-          reader.readAsDataURL(file);
-          reader.onload = () => resolve(reader.result as string);
+          reader.onload = () => {
+            if (typeof reader.result === "string") {
+              resolve(reader.result);
+            } else {
+              reject(new Error("El archivo no pudo convertirse a imagen"));
+            }
+          };
           reader.onerror = () => reject(new Error("Error al leer el archivo"));
+          reader.readAsDataURL(file);
         });
 
-        const response = await fetch("/api/upload", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image: base64, name: file.name }),
-        });
+        const response = await fetchWithClientTimeout(
+          "/api/upload",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: base64 }),
+          },
+          IMAGE_UPLOAD_TIMEOUT_MS
+        );
 
-        if (!response.ok) {
-          const errData = await response.json().catch(() => ({}));
-          throw new Error(errData.error || "Error al subir la imagen");
+        const responseBody = (await response
+          .json()
+          .catch(() => ({}))) as UploadResponse;
+        if (!response.ok || !responseBody.url) {
+          throw new Error(responseBody.error || "Error al subir la imagen");
         }
 
-        const data = await response.json();
-        setPreview(data.url);
-        onUploadSuccess(data.url);
+        setPreview(responseBody.url);
+        onUploadSuccess(responseBody.url);
         toast.success("Imagen subida correctamente");
-      } catch (error: any) {
-        console.error("Upload error:", error);
-        toast.error(error.message || "No se pudo subir la imagen.");
+      } catch (error: unknown) {
+        toast.error(
+          error instanceof Error ? error.message : "No se pudo subir la imagen."
+        );
       } finally {
         setIsUploading(false);
       }
@@ -61,29 +92,30 @@ export function ImageUpload({ onUploadSuccess, currentUrl }: ImageUploadProps) {
     [onUploadSuccess]
   );
 
-  const onDragOver = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
     setIsDragging(true);
   }, []);
 
-  const onDragLeave = useCallback((e: React.DragEvent) => {
-    e.preventDefault();
+  const onDragLeave = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
     setIsDragging(false);
   }, []);
 
   const onDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
+    (event: React.DragEvent) => {
+      event.preventDefault();
       setIsDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) handleUpload(file);
+      const file = event.dataTransfer.files[0];
+      if (file) void handleUpload(file);
     },
     [handleUpload]
   );
 
-  const onFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleUpload(file);
+  const onFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) void handleUpload(file);
+    event.target.value = "";
   };
 
   return (
@@ -93,70 +125,72 @@ export function ImageUpload({ onUploadSuccess, currentUrl }: ImageUploadProps) {
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
-          "relative border-2 border-dashed rounded-xl p-8 transition-all duration-200 flex flex-col items-center justify-center gap-4 cursor-pointer",
+          "relative flex cursor-pointer flex-col items-center justify-center gap-4 rounded-xl border-2 border-dashed p-8 transition-all duration-200",
           isDragging
-            ? "border-primary bg-primary/5 scale-[1.02]"
+            ? "scale-[1.02] border-primary bg-primary/5"
             : "border-muted-foreground/20 hover:border-primary/50 hover:bg-muted/50",
           preview && "p-2"
         )}
-        onClick={() =>
-          !isUploading && document.getElementById("file-upload")?.click()
-        }
+        onClick={() => {
+          if (!isUploading) document.getElementById(inputId)?.click();
+        }}
       >
         <input
-          id="file-upload"
+          id={inputId}
           type="file"
           className="hidden"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp,image/gif"
           onChange={onFileSelect}
           disabled={isUploading}
         />
 
         {isUploading ? (
           <div className="flex flex-col items-center gap-2 py-8">
-            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="text-sm font-medium text-muted-foreground">
               Subiendo imagen...
             </p>
           </div>
         ) : preview ? (
-          <div className="relative w-full aspect-video rounded-lg overflow-hidden group">
+          <div className="group relative aspect-video w-full overflow-hidden rounded-lg">
             <img
               src={preview}
-              alt="Preview"
-              className="w-full h-full object-cover"
+              alt="Vista previa de la imagen seleccionada"
+              className="h-full w-full object-cover"
               onError={() => {
                 setPreview(null);
-                toast.error("Error al cargar la preview de la imagen");
+                toast.error("Error al cargar la vista previa de la imagen");
               }}
             />
-            <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <p className="text-white text-sm font-medium">
-                Click para cambiar imagen
+            <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+              <p className="text-sm font-medium text-white">
+                Hacé clic para cambiar la imagen
               </p>
             </div>
             <button
-              onClick={e => {
-                e.stopPropagation();
+              type="button"
+              aria-label="Quitar imagen"
+              onClick={event => {
+                event.stopPropagation();
                 setPreview(null);
                 onUploadSuccess("");
               }}
-              className="absolute top-2 right-2 p-1 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+              className="absolute right-2 top-2 rounded-full bg-red-500 p-1 text-white transition-colors hover:bg-red-600"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 py-4">
-            <div className="p-3 bg-primary/10 rounded-full">
-              <Upload className="w-6 h-6 text-primary" />
+            <div className="rounded-full bg-primary/10 p-3">
+              <Upload className="h-6 w-6 text-primary" />
             </div>
             <div className="text-center">
               <p className="text-sm font-semibold">
-                Haz clic o arrastra una imagen
+                Hacé clic o arrastrá una imagen
               </p>
-              <p className="text-xs text-muted-foreground mt-1">
-                PNG, JPG o WEBP (máx. 5MB)
+              <p className="mt-1 text-xs text-muted-foreground">
+                PNG, JPG, WEBP o GIF (máx. 5 MB)
               </p>
             </div>
           </div>
