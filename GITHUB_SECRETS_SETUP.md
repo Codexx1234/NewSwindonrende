@@ -1,130 +1,45 @@
-# Configuración de GitHub Secrets para NewSwindon
+# Configuración de secretos para NewSwindon
 
-## ¿Qué son los GitHub Secrets?
-Los **GitHub Secrets** son variables privadas y encriptadas que almacenas en tu repositorio de GitHub. Se utilizan para guardar información sensible (como contraseñas, tokens, claves API) sin exponerlas en el código fuente.
+NewSwindon usa **PostgreSQL (Neon) + Drizzle**, no MySQL/TiDB. Los secretos de producción pertenecen a Render; GitHub Actions sólo necesita los valores que cada workflow declare explícitamente.
 
-## Cómo acceder a la configuración de Secrets
+## Producción en Render
 
-1.  Ve a tu repositorio: [https://github.com/Codexx1234/newswindon](https://github.com/Codexx1234/newswindon)
-2.  Haz clic en **Settings** (en la barra superior).
-3.  En el menú lateral izquierdo, busca **Secrets and variables** y selecciona **Actions**.
-4.  Haz clic en **New repository secret** para crear cada uno.
+Variables principales:
 
-## Secrets Recomendados para NewSwindon
+| Variable | Uso |
+| --- | --- |
+| `DATABASE_URL` | URL PostgreSQL pooled para tráfico normal de la aplicación. |
+| `DATABASE_URL_UNPOOLED` | URL PostgreSQL directa de Neon para preparación/migraciones. Recomendada. |
+| `DATABASE_MIGRATION_URL` | Override opcional para migraciones; tiene prioridad sobre `DATABASE_URL_UNPOOLED`. |
+| `JWT_SECRET` | Firma de sesiones. Debe ser estable y de al menos 16 caracteres; usar un secreto largo y aleatorio. |
+| `INITIAL_ADMIN_EMAIL` | Email del administrador inicial cuando la tabla `users` está vacía. |
+| `INITIAL_ADMIN_PASSWORD` | Contraseña usada únicamente para crear el primer administrador. |
+| `ADMIN_PASSWORD_RESET` | Recuperación temporal de contraseña. Dejar sin configurar normalmente y retirarla después de usarla. |
+| `ADMIN_EMAIL` | Destinatario administrativo y fallback para correos autorizados. |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REDIRECT_URI` | OAuth de Google, si se habilita. |
+| `GOOGLE_ALLOWED_EMAILS` | Lista de emails autorizados para Google OAuth. |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Envío de emails mediante Resend. |
+| `DATA_ENCRYPTION_KEY` | Clave de 32 bytes para cifrado de campos sensibles. |
+| `REDIS_URL` | Cache distribuida opcional. Sin Redis, la app usa cache en memoria por proceso. |
 
-### 1. Secrets Obligatorios (Necesarios para que el Workflow funcione)
+No colocar `DATABASE_URL=...` dentro del valor del secreto, ni comillas, ni espacios/saltos de línea adicionales. Las URLs de PostgreSQL deben comenzar con `postgres://` o `postgresql://`.
 
-#### `VITE_APP_ID`
-*   **Valor**: `newswindon-app`
-*   **Descripción**: Identificador único de la aplicación.
+## GitHub Actions
 
-#### `JWT_SECRET`
-*   **Valor**: Una frase larga y aleatoria (ej: `super-secret-key-newswindon-2024-xyz123`)
-*   **Descripción**: Clave para asegurar las sesiones de usuario.
+Los workflows E2E levantan su propio PostgreSQL de servicio y usan credenciales de prueba definidas por el workflow. No deben apuntar a la base de producción de Neon.
 
-#### `OAUTH_SERVER_URL`
-*   **Valor**: `http://localhost:3000` (para pruebas) o tu URL de OAuth en producción.
-*   **Descripción**: URL del servidor de autenticación.
+Los secretos de despliegue o proveedores externos sólo deben agregarse a GitHub si un workflow actual los consume. Evitar mantener secretos históricos sin uso.
 
-#### `OWNER_OPEN_ID`
-*   **Valor**: `test-owner-id` (puedes usar cualquier valor para pruebas)
-*   **Descripción**: ID del propietario/administrador de la aplicación.
+## Recuperación del administrador
 
----
+`INITIAL_ADMIN_PASSWORD` no modifica una cuenta que ya existe. Para recuperar una cuenta existente, configurar temporalmente `ADMIN_PASSWORD_RESET` en Render, desplegar, comprobar el acceso y luego quitar esa variable. El proceso de preparación de base convierte hashes legacy de administradores a bcrypt y no debe guardar contraseñas en texto plano.
 
-### 2. Secrets para el Sistema de Correos (Recomendado si usas Gmail)
+## Base de datos y migraciones
 
-#### `EMAIL_HOST`
-*   **Valor**: `smtp.gmail.com`
-*   **Descripción**: Servidor SMTP de Gmail.
+El esquema activo es `drizzle/schema.ts` y el backend PostgreSQL está en `server/db.ts`. Los archivos `drizzle/*.sql` y `drizzle/meta/` de la raíz son historial legacy de MySQL/TiDB y **no deben ejecutarse contra Neon**. Cualquier salida futura de Drizzle Kit para PostgreSQL se genera en `drizzle/migrations/`.
 
-#### `EMAIL_PORT`
-*   **Valor**: `587`
-*   **Descripción**: Puerto para conexión STARTTLS con Gmail.
+En Render, `pnpm build` ejecuta un preparador de base idempotente (`scripts/render-db-prepare.mjs`). Sólo vuelve a ejecutar migraciones/seed cuando cambia la huella de archivos relacionados con la base o cuando se solicita explícitamente un reset de contraseña.
 
-#### `EMAIL_SECURE`
-*   **Valor**: `false`
-*   **Descripción**: Gmail usa STARTTLS en el puerto 587 (no es "secure" directo).
+## Seguridad
 
-#### `EMAIL_USER`
-*   **Valor**: `tu-correo@gmail.com`
-*   **Descripción**: Tu dirección de Gmail.
-
-#### `EMAIL_PASSWORD`
-*   **Valor**: `Código de 16 letras de Google** (ver instrucciones abajo)
-*   **Descripción**: Contraseña de aplicación generada por Google (NO tu contraseña normal).
-
-#### `EMAIL_FROM`
-*   **Valor**: `tu-correo@gmail.com`
-*   **Descripción**: Dirección que aparecerá como remitente en los correos.
-
-#### `ADMIN_EMAIL`
-*   **Valor**: `tu-correo-personal@gmail.com`
-*   **Descripción**: Tu correo personal donde recibirás las notificaciones de nuevos contactos.
-
----
-
-### 3. Secrets Opcionales (Base de Datos)
-
-#### `DATABASE_URL`
-*   **Valor**: `mysql://root:password@localhost:3306/newswindon`
-*   **Descripción**: Conexión a la base de datos MySQL (solo necesaria si quieres pruebas con BD real).
-
----
-
-## Pasos para Generar la Contraseña de Aplicación de Gmail
-
-**Importante**: Gmail no permite usar tu contraseña normal por seguridad. Debes generar una contraseña especial:
-
-1.  Ve a [Google Account](https://myaccount.google.com/).
-2.  Haz clic en **Security** (Seguridad) en el menú lateral.
-3.  Busca **2-Step Verification** (Verificación en dos pasos) y asegúrate de que esté activada.
-4.  Busca **App passwords** (Contraseñas de aplicaciones) en la misma sección.
-5.  Selecciona **Mail** y **Windows Computer** (o tu dispositivo).
-6.  Google te generará un código de **16 letras**. Cópialo sin espacios.
-7.  Ese código es lo que debes poner en el Secret `EMAIL_PASSWORD`.
-
----
-
-## Resumen de Secrets para Copiar y Pegar
-
-Si usas Gmail y quieres que todo funcione rápidamente, crea estos 8 secrets:
-
-| Nombre | Valor |
-| :--- | :--- |
-| `VITE_APP_ID` | `newswindon-app` |
-| `JWT_SECRET` | `tu-frase-larga-y-segura` |
-| `OAUTH_SERVER_URL` | `http://localhost:3000` |
-| `OWNER_OPEN_ID` | `test-owner-id` |
-| `EMAIL_HOST` | `smtp.gmail.com` |
-| `EMAIL_PORT` | `587` |
-| `EMAIL_USER` | `tu-correo@gmail.com` |
-| `EMAIL_PASSWORD` | `código-de-16-letras-de-google` |
-| `EMAIL_FROM` | `tu-correo@gmail.com` |
-| `ADMIN_EMAIL` | `tu-correo-personal@gmail.com` |
-
----
-
-## Cómo Verificar que Funciona
-
-1.  Una vez que hayas configurado los secrets, ve a la pestaña **Actions** en tu repositorio.
-2.  Deberías ver un workflow llamado **"E2E Tests & Build"** ejecutándose.
-3.  Si todo está bien, terminará con un **✅ check verde**.
-4.  Si falla, haz clic en el workflow para ver los errores y ajusta los secrets según sea necesario.
-
----
-
-## Troubleshooting
-
-### Error: "VITE_APP_ID is not defined"
-→ Asegúrate de haber creado el secret `VITE_APP_ID` correctamente.
-
-### Error: "Failed to send email"
-→ Verifica que `EMAIL_PASSWORD` sea el código de 16 letras de Google (no tu contraseña normal).
-
-### Error: "Connection refused" en DATABASE_URL
-→ Es normal en GitHub Actions. El workflow está diseñado para funcionar sin una BD real en las pruebas.
-
----
-
-¡Listo! Con esto configurado, tu workflow de GitHub Actions debería ejecutarse sin problemas cada vez que hagas un push a la rama `main`.
+Nunca pegar contraseñas, tokens ni URLs completas con credenciales en issues, logs o documentación. Si un secreto se expone, rotarlo en el proveedor y actualizar Render.
