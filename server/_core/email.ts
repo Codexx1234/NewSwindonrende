@@ -25,7 +25,7 @@ interface EmailOptions {
     | "appointment-confirmation"
     | "appointment-cancellation"
     | "contact-confirmation";
-  context: Record<string, any>;
+  context: Record<string, unknown>;
   replyTo?: string;
   idempotencyKey?: string;
 }
