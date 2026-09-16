@@ -23,19 +23,19 @@
 
 @media (max-width: 640px) {
   .chatbot-container {
-    top: max(0.75rem, env(safe-area-inset-top));
+    top: auto;
     right: 0.75rem;
-    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    bottom: calc(5.25rem + env(safe-area-inset-bottom));
     left: 0.75rem;
     width: auto;
-    height: auto;
+    height: min(72dvh, 540px);
     max-width: none;
-    max-height: none;
+    max-height: calc(100dvh - 6.75rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     border-radius: 20px;
   }
 
   .chatbot-container.chatbot-contact-mode {
-    height: auto;
+    height: min(72dvh, 540px);
   }
 
   .chatbot-messages {
