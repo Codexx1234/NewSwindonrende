@@ -73,6 +73,12 @@ const envSchema = z.object({
     z.string().min(8).optional()
   ),
   GEMINI_API_KEY: optionalString,
+  GEMINI_MODEL: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9._-]{1,100}$/)
+    .optional()
+    .default("gemini-3.8-flash"),
   RESEND_API_KEY: optionalString,
   EMAIL_FROM: optionalString,
   ADMIN_EMAIL: optionalEmail,
@@ -169,6 +175,7 @@ export const ENV = {
   initialAdminPassword: _env.data.INITIAL_ADMIN_PASSWORD,
   adminPasswordReset: _env.data.ADMIN_PASSWORD_RESET ?? "",
   geminiApiKey: _env.data.GEMINI_API_KEY ?? "",
+  geminiModel: _env.data.GEMINI_MODEL,
   resendApiKey: _env.data.RESEND_API_KEY ?? "",
   emailFrom: _env.data.EMAIL_FROM ?? "",
   adminEmail: _env.data.ADMIN_EMAIL ?? "",
