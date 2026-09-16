@@ -1,8 +1,9 @@
 import express, { type Express } from "express";
 import fs from "fs";
+import type { IncomingMessage, ServerResponse } from "http";
 import path from "path";
 import { pathToFileURL } from "url";
-import type { IncomingMessage, ServerResponse } from "http";
+import { logger, serializeError } from "./logger";
 
 type AstroHandler = (
   request: IncomingMessage,
@@ -42,14 +43,15 @@ async function loadAstroEntry(entryPath: string): Promise<AstroEntry | null> {
   try {
     const entry = (await import(pathToFileURL(entryPath).href)) as AstroEntry;
     if (typeof entry.handler !== "function") {
-      throw new Error(
-        `[Astro] The server entry does not export a handler: ${entryPath}`
-      );
+      throw new Error("Astro server entry does not export a handler");
     }
-    console.log("[Astro] SSR handler ready");
+    logger.info("Astro SSR handler ready");
     return entry;
   } catch (error) {
-    console.error("[Astro] Failed to load SSR handler", error);
+    logger.error(
+      { err: serializeError(error) },
+      "Unable to load Astro SSR handler; public routes will use SPA fallback"
+    );
     return null;
   } finally {
     if (previousAutostart === undefined) {
@@ -62,9 +64,7 @@ async function loadAstroEntry(entryPath: string): Promise<AstroEntry | null> {
 
 /**
  * Mounts the built Astro handler without taking ownership of API or admin routes.
- * Astro's production bundle is relatively expensive to import on Render free, so
- * loading begins immediately but does not block the HTTP server from listening.
- * Health/API requests can therefore succeed while the public SSR bundle warms up.
+ * Loading starts immediately but does not block the HTTP server from listening.
  */
 export async function setupAstro(app: Express): Promise<boolean> {
   const entryPath = path.resolve(
@@ -76,32 +76,39 @@ export async function setupAstro(app: Express): Promise<boolean> {
   );
 
   if (!fs.existsSync(entryPath)) {
-    console.warn(
-      `[Astro] Build not found at ${entryPath}; using the legacy React server.`
-    );
+    logger.warn("Astro server build not found; using SPA fallback");
+    return false;
+  }
+
+  const astroClientPath = path.resolve(
+    process.cwd(),
+    "dist",
+    "astro",
+    "client"
+  );
+  if (!fs.existsSync(astroClientPath)) {
+    logger.warn("Astro client build not found; using SPA fallback");
     return false;
   }
 
   const entryPromise = loadAstroEntry(entryPath);
 
   app.use((req, res, next) => {
-    if (!shouldUseAstro(req.path)) {
+    if (
+      (req.method !== "GET" && req.method !== "HEAD") ||
+      !shouldUseAstro(req.path)
+    ) {
       next();
       return;
     }
 
     const editorPreview = isEditorPreviewRequest(req.url);
-
-    if (req.method === "GET" || req.method === "HEAD") {
-      res.setHeader(
-        "Cache-Control",
-        editorPreview
-          ? "no-store"
-          : "public, max-age=60, stale-while-revalidate=300"
-      );
-    } else {
-      res.setHeader("Cache-Control", "no-store");
-    }
+    res.setHeader(
+      "Cache-Control",
+      editorPreview
+        ? "no-store"
+        : "public, max-age=60, stale-while-revalidate=300"
+    );
 
     void entryPromise
       .then(entry => {
@@ -114,12 +121,6 @@ export async function setupAstro(app: Express): Promise<boolean> {
       .catch(next);
   });
 
-  const astroClientPath = path.resolve(
-    process.cwd(),
-    "dist",
-    "astro",
-    "client"
-  );
   app.use(
     "/_astro",
     express.static(astroClientPath, {
@@ -140,6 +141,6 @@ export async function setupAstro(app: Express): Promise<boolean> {
     })
   );
 
-  console.log("[Astro] Public routes mounted; SSR handler warming in parallel");
+  logger.info("Astro public routes mounted; SSR handler warming in parallel");
   return true;
 }
