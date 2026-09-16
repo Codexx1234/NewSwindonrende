@@ -1,15 +1,23 @@
-/**
- * Notificaciones al owner - reemplaza servicio de Manus.
- * Actualmente registra en consola. Se puede extender para enviar email al admin.
- */
+import { logger } from "./logger";
 
+/**
+ * Notification adapter placeholder. It intentionally does not log the message
+ * body because administrative notifications can contain private information.
+ */
 export type NotificationPayload = {
   title: string;
   content: string;
 };
 
-export async function notifyOwner(payload: NotificationPayload): Promise<boolean> {
-  // Loguear en consola (se puede extender para enviar email)
-  console.log(`[Notificación] ${payload.title}: ${payload.content}`);
-  return true;
+export async function notifyOwner(
+  payload: NotificationPayload
+): Promise<boolean> {
+  logger.info(
+    {
+      titleLength: payload.title.length,
+      contentLength: payload.content.length,
+    },
+    "Owner notification requested; no external notification provider is configured"
+  );
+  return false;
 }
