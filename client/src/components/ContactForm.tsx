@@ -1,11 +1,11 @@
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle, Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import { useForm, type SubmitErrorHandler } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
 import { z } from "zod";
-import { Send, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -14,32 +14,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-import { trpc } from "@/lib/trpc";
-import { buildWhatsAppUrl } from "@/lib/contactLinks";
-import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
 import { useScrollAnimation } from "@/hooks/useScrollAnimation";
 import { useTracking } from "@/hooks/useTracking";
+import { buildWhatsAppUrl } from "@/lib/contactLinks";
+import { trpc } from "@/lib/trpc";
+import { cn } from "@/lib/utils";
 
 const contactSchema = z.object({
   fullName: z
     .string()
+    .trim()
     .min(2, "El nombre debe tener al menos 2 caracteres")
     .max(100, "El nombre no puede exceder 100 caracteres"),
-  email: z.string().email("Ingresá un email válido"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Ingresá un email válido")
+    .max(254, "El email es demasiado largo"),
   phone: z
     .string()
+    .trim()
     .max(20, "El teléfono no puede exceder 20 caracteres")
     .optional(),
-  age: z.string().optional(),
-  currentLevel: z.string().optional(),
-  courseInterest: z.string().optional(),
+  age: z.string().trim().max(50).optional(),
+  currentLevel: z.string().trim().max(100).optional(),
+  courseInterest: z.string().trim().max(255).optional(),
   message: z
     .string()
+    .trim()
     .max(1000, "El mensaje no puede exceder 1000 caracteres")
     .optional(),
-  companyName: z.string().optional(),
-  employeeCount: z.string().optional(),
+  companyName: z.string().trim().max(255).optional(),
+  employeeCount: z.string().trim().max(50).optional(),
   honeypot: z.string().max(0).optional(),
 });
 
@@ -82,6 +90,8 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
   const {
     register,
     handleSubmit,
+    setError,
+    clearErrors,
     setValue,
     formState: { errors, isDirty },
   } = useForm<ContactFormData>({
@@ -91,6 +101,17 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
 
   const onSubmit = (data: ContactFormData) => {
     setSubmissionError("");
+
+    if (contactType === "empresa" && !data.companyName?.trim()) {
+      setError(
+        "companyName",
+        { type: "manual", message: "Ingresá el nombre de tu empresa" },
+        { shouldFocus: true }
+      );
+      return;
+    }
+    clearErrors("companyName");
+
     submitMutation.mutate({
       ...data,
       contactType,
@@ -100,9 +121,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
 
   const onInvalid: SubmitErrorHandler<ContactFormData> = formErrors => {
     const firstField = Object.keys(formErrors)[0];
-    if (firstField) {
-      document.getElementById(firstField)?.focus();
-    }
+    if (firstField) document.getElementById(firstField)?.focus();
   };
 
   const whatsappUrl = buildWhatsAppUrl(
@@ -198,6 +217,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
             aria-required="true"
             aria-describedby={errors.fullName ? "fullName-error" : undefined}
             autoComplete="name"
+            maxLength={100}
             {...register("fullName")}
             className={cn(
               "input-focus",
@@ -225,6 +245,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
             aria-required="true"
             aria-describedby={errors.email ? "email-error" : undefined}
             autoComplete="email"
+            maxLength={254}
             {...register("email")}
             className={cn("input-focus", errors.email && "border-destructive")}
           />
@@ -247,6 +268,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
               type="tel"
               placeholder="Tu teléfono"
               autoComplete="tel"
+              maxLength={20}
               {...register("phone")}
               className="input-focus"
             />
@@ -265,12 +287,8 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
                 errors.companyName ? "companyName-error" : undefined
               }
               autoComplete="organization"
-              {...register(
-                "companyName",
-                contactType === "empresa"
-                  ? { required: "Ingresá el nombre de tu empresa" }
-                  : undefined
-              )}
+              maxLength={255}
+              {...register("companyName")}
               className={cn(
                 "input-focus",
                 errors.companyName && "border-destructive"
@@ -439,6 +457,7 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
           id="message"
           placeholder="Contanos más sobre lo que buscás..."
           rows={4}
+          maxLength={1000}
           {...register("message")}
           className="input-focus resize-none"
         />
