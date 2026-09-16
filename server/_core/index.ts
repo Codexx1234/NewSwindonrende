@@ -297,7 +297,9 @@ async function startServer() {
             });
           }
         } else if (ENV.isProduction) {
-          logger.error("Persistent image storage is not configured in production");
+          logger.error(
+            "Persistent image storage is not configured in production"
+          );
           return res.status(503).json({
             error: "El almacenamiento de imágenes no está configurado",
           });
