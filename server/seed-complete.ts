@@ -97,11 +97,19 @@ export async function seedComplete() {
   logger.info("Starting database initialization");
 
   try {
-    // 1. Seed Admin User
-    const adminEmail = ENV.initialAdminEmail || "admin@newswindon.com";
-    const allUsers = await db.select().from(users).limit(1);
+    // 1. Ensure there is an administrator account. Checking for an admin role,
+    // rather than merely any user row, avoids locking a fresh installation out
+    // if a non-admin account was imported first.
+    const adminEmail = (
+      ENV.initialAdminEmail || "admin@newswindon.com"
+    ).toLowerCase();
+    const existingAdmins = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`${users.role} IN ('admin', 'super_admin')`)
+      .limit(1);
 
-    if (allUsers.length === 0) {
+    if (existingAdmins.length === 0) {
       if (!ENV.initialAdminPassword) {
         throw new Error(
           "INITIAL_ADMIN_PASSWORD environment variable must be set to create the initial admin user."
@@ -119,14 +127,14 @@ export async function seedComplete() {
       });
       logger.info("Admin user created successfully");
     } else {
-      logger.info("Users already exist; skipping admin creation");
+      logger.info("Administrator already exists; skipping admin creation");
     }
 
     if (ENV.adminPasswordReset) {
       const adminUser = await db
         .select()
         .from(users)
-        .where(sql`LOWER(email) = ${adminEmail.toLowerCase()}`)
+        .where(sql`LOWER(email) = ${adminEmail}`)
         .limit(1);
 
       if (adminUser[0]) {
@@ -296,25 +304,47 @@ export async function seedComplete() {
         "Initial content blocks inserted successfully"
       );
     } else {
-      // FIX: Actualizar claves viejas a las nuevas
+      // Merge legacy keys into the canonical keys without overwriting an
+      // existing edited canonical value or violating the unique key constraint.
       const keyMappings: Record<string, string> = {
         home_hero_title: "hero_title",
         home_hero_subtitle: "hero_subtitle",
       };
       for (const [oldKey, newKey] of Object.entries(keyMappings)) {
-        const existing = await db
+        const oldRows = await db
           .select()
           .from(contentBlocks)
           .where(sql`key = ${oldKey}`)
           .limit(1);
-        if (existing.length > 0) {
+        const oldBlock = oldRows[0];
+        if (!oldBlock) continue;
+
+        const newRows = await db
+          .select()
+          .from(contentBlocks)
+          .where(sql`key = ${newKey}`)
+          .limit(1);
+        const newBlock = newRows[0];
+
+        if (!newBlock) {
           await db
             .update(contentBlocks)
-            .set({ key: newKey })
-            .where(sql`key = ${oldKey}`);
+            .set({ key: newKey, updatedAt: new Date() })
+            .where(sql`id = ${oldBlock.id}`);
           logger.info({ oldKey, newKey }, "Content block key updated");
+          continue;
         }
+
+        if (!newBlock.value && oldBlock.value) {
+          await db
+            .update(contentBlocks)
+            .set({ value: oldBlock.value, updatedAt: new Date() })
+            .where(sql`id = ${newBlock.id}`);
+        }
+        await db.delete(contentBlocks).where(sql`id = ${oldBlock.id}`);
+        logger.info({ oldKey, newKey }, "Legacy content block merged");
       }
+
       // Insertar bloques nuevos que no existan
       for (const block of initialContentBlocks) {
         const existing = await db
