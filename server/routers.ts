@@ -53,7 +53,10 @@ const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
 const adminSettingKeySchema = z
   .string()
   .trim()
-  .refine(key => adminSettingKeys.has(key), "Clave de configuración no permitida");
+  .refine(
+    key => adminSettingKeys.has(key),
+    "Clave de configuración no permitida"
+  );
 const contactPrioritySchema = z.enum(["low", "normal", "high", "urgent"]);
 
 const coordinateSettingRanges = {
@@ -80,12 +83,7 @@ const contactSubmitSchema = z
       .trim()
       .min(2, "El nombre debe tener al menos 2 caracteres")
       .max(100),
-    email: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .email("Email inválido")
-      .max(254),
+    email: z.string().trim().toLowerCase().email("Email inválido").max(254),
     phone: z.string().trim().max(20).optional(),
     age: z.string().trim().max(50).optional(),
     currentLevel: z.string().trim().max(100).optional(),
@@ -522,8 +520,8 @@ export const appRouter = router({
 
         const toEmail =
           adminEmail || ENV.initialAdminEmail || ENV.adminEmail || "";
-        const [confirmationResult, adminNotificationResult] =
-          await Promise.all([
+        const [confirmationResult, adminNotificationResult] = await Promise.all(
+          [
             sendContactConfirmation(
               input.email,
               input.fullName,
@@ -550,7 +548,8 @@ export const appRouter = router({
                   idempotencyKey: `contact-admin-${contact.id}`,
                 })
               : Promise.resolve(null),
-          ]);
+          ]
+        );
 
         const emailSent = Boolean(
           confirmationResult && adminNotificationResult
@@ -867,7 +866,8 @@ export const appRouter = router({
         if (ENV.isProduction) {
           throw new TRPCError({
             code: "FORBIDDEN",
-            message: "El mantenimiento automático está deshabilitado en producción.",
+            message:
+              "El mantenimiento automático está deshabilitado en producción.",
           });
         }
 

@@ -104,7 +104,8 @@ function createPostgresClient(databaseUrl: string, max: number) {
     idle_timeout: ENV.dbIdleTimeoutSeconds,
     connect_timeout: ENV.dbConnectTimeoutSeconds,
     max_lifetime: ENV.dbMaxLifetimeSeconds,
-    prepare: !usesLocalPostgres(databaseUrl) && !usesPooledPostgres(databaseUrl),
+    prepare:
+      !usesLocalPostgres(databaseUrl) && !usesPooledPostgres(databaseUrl),
   });
 }
 
@@ -438,7 +439,9 @@ export async function runMigrations(): Promise<void> {
     await run(
       `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`
     );
-    await run(`CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`);
+    await run(
+      `CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`
+    );
     await run(
       `CREATE INDEX IF NOT EXISTS contacts_next_follow_up_idx ON contacts("nextFollowUpAt") WHERE "nextFollowUpAt" IS NOT NULL`
     );
