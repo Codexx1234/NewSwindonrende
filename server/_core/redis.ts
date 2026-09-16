@@ -16,9 +16,9 @@ export function isRedisConfigured(): boolean {
 }
 
 function pruneMemoryCache(now = Date.now()) {
-  for (const [key, entry] of memoryCache) {
+  memoryCache.forEach((entry, key) => {
     if (entry.expiresAt <= now) memoryCache.delete(key);
-  }
+  });
 
   while (memoryCache.size > MAX_MEMORY_CACHE_ENTRIES) {
     const oldestKey = memoryCache.keys().next().value as string | undefined;
