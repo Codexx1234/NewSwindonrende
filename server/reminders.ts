@@ -1,13 +1,14 @@
-import { getDb } from "./db";
+import { and, eq, gte, lt } from "drizzle-orm";
 import { appointments } from "../drizzle/schema";
-import { eq, and, lte, gte } from "drizzle-orm";
 import { sendEmail } from "./_core/email";
+import { logger, serializeError } from "./_core/logger";
+import { getDb } from "./db";
 
 export async function sendAppointmentReminders() {
-  const db = await getDb();
-  if (!db) return;
+  const db = getDb();
 
-  // Get appointments in the next 24-26 hours that haven't received a reminder
+  // Pick appointments roughly one day ahead. The two-hour window makes the job
+  // tolerant of small scheduler delays without repeatedly selecting old rows.
   const now = new Date();
   const tomorrowStart = new Date(now.getTime() + 23 * 60 * 60 * 1000);
   const tomorrowEnd = new Date(now.getTime() + 25 * 60 * 60 * 1000);
@@ -21,44 +22,63 @@ export async function sendAppointmentReminders() {
           eq(appointments.status, "confirmada"),
           eq(appointments.reminderSent, false),
           gte(appointments.appointmentDate, tomorrowStart),
-          lte(appointments.appointmentDate, tomorrowEnd)
+          lt(appointments.appointmentDate, tomorrowEnd)
         )
       );
 
-    console.log(
-      `[Reminders] Found ${upcomingAppointments.length} appointments to remind.`
+    logger.info(
+      { count: upcomingAppointments.length },
+      "Appointment reminders selected"
     );
 
-    for (const apt of upcomingAppointments) {
+    for (const appointment of upcomingAppointments) {
       try {
-        await sendEmail({
-          to: apt.email,
+        const delivery = await sendEmail({
+          to: appointment.email,
           subject: "Recordatorio: Tu cita en NewSwindon mañana",
-          template: "appointment-confirmation", // Reusing confirmation template for now or create a new one
+          template: "appointment-confirmation",
           context: {
-            fullName: apt.fullName,
-            appointmentDate: apt.appointmentDate.toLocaleString("es-AR"),
-            appointmentType: apt.appointmentType,
+            fullName: appointment.fullName,
+            appointmentDate: appointment.appointmentDate.toLocaleString("es-AR", {
+              timeZone: "America/Argentina/Buenos_Aires",
+            }),
+            appointmentType: appointment.appointmentType,
             isReminder: true,
           },
+          idempotencyKey: `appointment-reminder-${appointment.id}`,
         });
+
+        if (!delivery) {
+          logger.warn(
+            { appointmentId: appointment.id },
+            "Appointment reminder was not delivered; leaving it pending"
+          );
+          continue;
+        }
 
         await db
           .update(appointments)
-          .set({ reminderSent: true })
-          .where(eq(appointments.id, apt.id));
+          .set({ reminderSent: true, updatedAt: new Date() })
+          .where(eq(appointments.id, appointment.id));
 
-        console.log(
-          `[Reminders] Sent reminder to ${apt.email} for appointment ${apt.id}`
+        logger.info(
+          { appointmentId: appointment.id },
+          "Appointment reminder delivered"
         );
       } catch (error) {
-        console.error(
-          `[Reminders] Failed to send reminder for appointment ${apt.id}:`,
-          error
+        logger.error(
+          {
+            err: serializeError(error),
+            appointmentId: appointment.id,
+          },
+          "Appointment reminder failed"
         );
       }
     }
   } catch (error) {
-    console.error("[Reminders] Error fetching upcoming appointments:", error);
+    logger.error(
+      { err: serializeError(error) },
+      "Unable to load appointments for reminders"
+    );
   }
 }
