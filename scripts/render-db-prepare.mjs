@@ -11,10 +11,11 @@ if (!runningOnRender) {
   process.exit(0);
 }
 
-const databaseUrl =
+const explicitMigrationUrl =
   process.env.DATABASE_MIGRATION_URL?.trim() ||
-  process.env.DATABASE_URL_UNPOOLED?.trim() ||
-  process.env.DATABASE_URL?.trim();
+  process.env.DATABASE_URL_UNPOOLED?.trim();
+const runtimeUrl = process.env.DATABASE_URL?.trim();
+let databaseUrl = explicitMigrationUrl || runtimeUrl;
 
 if (!databaseUrl) {
   console.error("Database preparation failed: no PostgreSQL URL is configured");
@@ -31,6 +32,14 @@ try {
 if (!["postgres:", "postgresql:"].includes(parsedUrl.protocol)) {
   console.error("Database preparation failed: database URL is not PostgreSQL");
   process.exit(1);
+}
+
+// Neon runtime traffic normally uses the pooled endpoint. Session-level advisory
+// locks and schema changes should use the direct endpoint, so derive it when no
+// explicit migration URL was configured.
+if (!explicitMigrationUrl && parsedUrl.hostname.toLowerCase().includes("-pooler")) {
+  parsedUrl.hostname = parsedUrl.hostname.replace(/-pooler/i, "");
+  databaseUrl = parsedUrl.toString();
 }
 
 const fingerprintFiles = [
@@ -52,7 +61,7 @@ const localHost = ["localhost", "127.0.0.1"].includes(
 );
 const lockName = "newswindon:render-db-prepare";
 
-// Keep one physical session open for the entire child migration so the
+// Keep one physical direct session open for the entire child migration so the
 // PostgreSQL advisory lock cannot disappear halfway through a concurrent deploy.
 const sql = postgres(databaseUrl, {
   max: 1,
@@ -94,7 +103,13 @@ try {
     const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
     const result = spawnSync(command, ["db:migrate"], {
       stdio: "inherit",
-      env: { ...process.env, NODE_ENV: "production" },
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        // Force the child migration to use the same direct connection selected
+        // above, even when runtime DATABASE_URL points at the Neon pooler.
+        DATABASE_MIGRATION_URL: databaseUrl,
+      },
     });
 
     if (result.error) throw result.error;
