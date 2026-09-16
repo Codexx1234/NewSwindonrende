@@ -72,7 +72,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   // Send credentials in a header rather than the URL so they do not end up in
   // access logs, tracing URLs or copied error messages.
   const response = await fetchWithTimeout(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent",
+    `https://generativelanguage.googleapis.com/v1beta/models/${ENV.geminiModel}:generateContent`,
     {
       method: "POST",
       headers: {
@@ -85,7 +85,10 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
 
   if (!response.ok) {
     await response.arrayBuffer();
-    logger.error({ status: response.status }, "Gemini API error");
+    logger.error(
+      { status: response.status, model: ENV.geminiModel },
+      "Gemini API error"
+    );
     throw new Error(`Gemini API error: ${response.status}`);
   }
 
