@@ -46,6 +46,9 @@ export const logger = pino({
 type SerializedError = {
   name?: string;
   message: string;
+  code?: string;
+  statusCode?: number;
+  details?: Record<string, string | number | boolean | null>;
   stack?: string;
   cause?: SerializedError;
 };
@@ -77,6 +80,52 @@ function serializeErrorInternal(
         : {}),
     };
   }
+
+  if (error && typeof error === "object") {
+    const record = error as Record<string, unknown>;
+    const message =
+      typeof record.message === "string"
+        ? record.message
+        : sanitizeErrorText(JSON.stringify(record), 500);
+    const details: Record<string, string | number | boolean | null> = {};
+
+    for (const key of [
+      "name",
+      "code",
+      "statusCode",
+      "status",
+      "error",
+      "reason",
+    ]) {
+      const value = record[key];
+      if (
+        value === null ||
+        typeof value === "string" ||
+        typeof value === "number" ||
+        typeof value === "boolean"
+      ) {
+        details[key] =
+          typeof value === "string" ? sanitizeErrorText(value, 500) : value;
+      }
+    }
+
+    return {
+      ...(typeof record.name === "string"
+        ? { name: sanitizeErrorText(record.name, 120) }
+        : {}),
+      message: sanitizeErrorText(message, 500),
+      ...(typeof record.code === "string"
+        ? { code: sanitizeErrorText(record.code, 120) }
+        : {}),
+      ...(typeof record.statusCode === "number"
+        ? { statusCode: record.statusCode }
+        : typeof record.status === "number"
+          ? { statusCode: record.status }
+          : {}),
+      ...(Object.keys(details).length > 0 ? { details } : {}),
+    };
+  }
+
   return { message: sanitizeErrorText(String(error), 500) };
 }
 
