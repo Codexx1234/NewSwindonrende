@@ -1,11 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
-import { appRouter } from "./routers";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TrpcContext } from "./_core/context";
+import * as db from "./db";
+import { appRouter } from "./routers";
 
-// Mock the database module
 vi.mock("./db", () => ({
   createAuditLog: vi.fn().mockResolvedValue(undefined),
-  updateContact: vi.fn().mockResolvedValue(undefined),
+  updateContact: vi.fn().mockResolvedValue({ id: 1 }),
   setSetting: vi.fn().mockResolvedValue(undefined),
   setSettingsBulk: vi.fn().mockResolvedValue(undefined),
   getSetting: vi.fn().mockImplementation(
@@ -46,6 +46,15 @@ vi.mock("./db", () => ({
     createdAt: new Date(),
     updatedAt: new Date(),
   }),
+  getContactById: vi.fn().mockResolvedValue({
+    id: 1,
+    fullName: "Test User",
+    email: "test@example.com",
+    contactType: "individual",
+    status: "nuevo",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }),
   getAllContacts: vi.fn().mockResolvedValue([
     {
       id: 1,
@@ -81,7 +90,7 @@ vi.mock("./db", () => ({
   ]),
   getAllTestimonials: vi.fn().mockResolvedValue([]),
   createTestimonial: vi.fn().mockResolvedValue({ id: 1 }),
-  updateTestimonial: vi.fn().mockResolvedValue(undefined),
+  updateTestimonial: vi.fn().mockResolvedValue({ id: 1 }),
   deleteTestimonial: vi.fn().mockResolvedValue(undefined),
   getActiveFaqs: vi.fn().mockResolvedValue([
     {
@@ -94,16 +103,24 @@ vi.mock("./db", () => ({
   ]),
   getAllFaqs: vi.fn().mockResolvedValue([]),
   createFaq: vi.fn().mockResolvedValue({ id: 1 }),
-  updateFaq: vi.fn().mockResolvedValue(undefined),
+  updateFaq: vi.fn().mockResolvedValue({ id: 1 }),
   deleteFaq: vi.fn().mockResolvedValue(undefined),
+  getActiveGalleryImages: vi.fn().mockResolvedValue([]),
+  getAllGalleryImages: vi.fn().mockResolvedValue([]),
+  createGalleryImage: vi.fn().mockResolvedValue({ id: 1 }),
+  updateGalleryImage: vi.fn().mockResolvedValue({ id: 1 }),
+  deleteGalleryImage: vi.fn().mockResolvedValue(undefined),
 }));
 
-// Mock notification module
 vi.mock("./_core/notification", () => ({
   notifyOwner: vi.fn().mockResolvedValue(true),
 }));
 
-// Mock LLM module
+vi.mock("./_core/email", () => ({
+  sendContactConfirmation: vi.fn().mockResolvedValue({ id: "confirmation" }),
+  sendAdminNotification: vi.fn().mockResolvedValue({ id: "notification" }),
+}));
+
 vi.mock("./_core/llm", () => ({
   invokeLLM: vi.fn().mockResolvedValue({
     choices: [
@@ -186,10 +203,13 @@ function createUserContext(): TrpcContext {
   };
 }
 
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
 describe("contacts.submit", () => {
-  it("should create a contact successfully", async () => {
-    const ctx = createPublicContext();
-    const caller = appRouter.createCaller(ctx);
+  it("creates a contact without echoing the stored record", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
 
     const result = await caller.contacts.submit({
       fullName: "Test User",
@@ -198,14 +218,52 @@ describe("contacts.submit", () => {
       contactType: "individual",
     });
 
-    expect(result).toHaveProperty("success", true);
-    expect(result).toHaveProperty("contact");
-    expect(result.contact).toHaveProperty("id");
+    expect(result).toMatchObject({ success: true, emailSent: true });
+    expect(result).not.toHaveProperty("contact");
+    expect(db.createContact).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fullName: "Test User",
+        email: "test@example.com",
+        emailSent: false,
+      })
+    );
   });
 
-  it("should reject invalid email", async () => {
-    const ctx = createPublicContext();
-    const caller = appRouter.createCaller(ctx);
+  it("strips public attempts to set internal CRM fields", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await caller.contacts.submit({
+      fullName: "Test User",
+      email: "test@example.com",
+      contactType: "individual",
+      priority: "urgent",
+      tags: "trusted-lead",
+      nextFollowUpAt: new Date(),
+    } as never);
+
+    expect(db.createContact).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        priority: expect.anything(),
+        tags: expect.anything(),
+        nextFollowUpAt: expect.anything(),
+      })
+    );
+  });
+
+  it("requires a company name for company enquiries", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
+
+    await expect(
+      caller.contacts.submit({
+        fullName: "Business Contact",
+        email: "business@example.com",
+        contactType: "empresa",
+      })
+    ).rejects.toThrow("empresa");
+  });
+
+  it("rejects invalid email", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
 
     await expect(
       caller.contacts.submit({
@@ -216,9 +274,8 @@ describe("contacts.submit", () => {
     ).rejects.toThrow();
   });
 
-  it("should reject short names", async () => {
-    const ctx = createPublicContext();
-    const caller = appRouter.createCaller(ctx);
+  it("rejects short names", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
 
     await expect(
       caller.contacts.submit({
@@ -231,10 +288,8 @@ describe("contacts.submit", () => {
 });
 
 describe("contacts.list (admin)", () => {
-  it("should return contacts for admin users", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
-
+  it("returns contacts for admin users", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
     const result = await caller.contacts.list();
 
     expect(Array.isArray(result)).toBe(true);
@@ -243,19 +298,15 @@ describe("contacts.list (admin)", () => {
     expect(result[0]).toHaveProperty("email");
   });
 
-  it("should reject non-admin users", async () => {
-    const ctx = createUserContext();
-    const caller = appRouter.createCaller(ctx);
-
+  it("rejects non-admin users", async () => {
+    const caller = appRouter.createCaller(createUserContext());
     await expect(caller.contacts.list()).rejects.toThrow("Acceso denegado");
   });
 });
 
 describe("contacts.listPage (admin)", () => {
   it("returns a paginated safe DTO with whitelisted sorting", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
-
+    const caller = appRouter.createCaller(createAdminContext());
     const result = await caller.contacts.listPage({
       page: 1,
       pageSize: 10,
@@ -274,8 +325,7 @@ describe("contacts.listPage (admin)", () => {
   });
 
   it("rejects non-admin users", async () => {
-    const ctx = createUserContext();
-    const caller = appRouter.createCaller(ctx);
+    const caller = appRouter.createCaller(createUserContext());
 
     await expect(
       caller.contacts.listPage({
@@ -289,10 +339,8 @@ describe("contacts.listPage (admin)", () => {
 });
 
 describe("contacts.stats (admin)", () => {
-  it("should return contact statistics for admin users", async () => {
-    const ctx = createAdminContext();
-    const caller = appRouter.createCaller(ctx);
-
+  it("returns contact statistics for admin users", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
     const result = await caller.contacts.stats();
 
     expect(result).toHaveProperty("total");
@@ -303,12 +351,9 @@ describe("contacts.stats (admin)", () => {
 });
 
 describe("testimonials.list", () => {
-  it("should return active testimonials for public users", async () => {
-    const ctx = createPublicContext();
-    const caller = appRouter.createCaller(ctx);
-
+  it("returns active testimonials for public users", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
     const result = await caller.testimonials.list();
-
     expect(Array.isArray(result)).toBe(true);
   });
 });
@@ -359,7 +404,6 @@ describe("settings access control", () => {
 
   it("rejects full settings access for regular users", async () => {
     const caller = appRouter.createCaller(createUserContext());
-
     await expect(caller.settings.getAllAdmin()).rejects.toThrow(
       "Acceso denegado"
     );
@@ -374,6 +418,13 @@ describe("settings access control", () => {
         { key: "site_longitude", value: "-58.5256" },
       ])
     ).rejects.toThrow("latitud");
+  });
+
+  it("rejects unknown settings keys", async () => {
+    const caller = appRouter.createCaller(createAdminContext());
+    await expect(
+      caller.settings.set({ key: "arbitrary_secret" as never, value: "x" })
+    ).rejects.toThrow();
   });
 });
 
@@ -403,11 +454,9 @@ describe("metrics", () => {
   });
 });
 
-describe("chatbot.chat", () => {
-  it("should return a response for a user message", async () => {
-    const ctx = createPublicContext();
-    const caller = appRouter.createCaller(ctx);
-
+describe("chatbot.ask", () => {
+  it("returns a response for a user message", async () => {
+    const caller = appRouter.createCaller(createPublicContext());
     const result = await caller.chatbot.ask({
       message: "¿Qué cursos ofrecen?",
     });
