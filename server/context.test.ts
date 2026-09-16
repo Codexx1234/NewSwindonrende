@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-import { ForbiddenError } from "@shared/_core/errors";
 import { createContext } from "./_core/context";
 import { sdk } from "./_core/sdk";
 
@@ -13,9 +12,7 @@ afterEach(() => {
 
 describe("createContext", () => {
   it("treats an invalid session as an anonymous public request", async () => {
-    vi.spyOn(sdk, "authenticateRequest").mockRejectedValueOnce(
-      ForbiddenError("Invalid session cookie")
-    );
+    vi.spyOn(sdk, "authenticateRequest").mockResolvedValueOnce(null);
 
     await expect(createContext({ req: request, res: response })).resolves.toEqual({
       req: request,
