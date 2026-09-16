@@ -3,9 +3,8 @@ process.env.NODE_ENV = "production";
 const { closeDatabase, getDb, runMigrations } = await import("../server/db");
 const { seedComplete } = await import("../server/seed-complete");
 const { sql } = await import("drizzle-orm");
-const { migrateLegacyAdminPasswords } = await import(
-  "./migrate-legacy-admin-passwords"
-);
+const { migrateLegacyAdminPasswords } =
+  await import("./migrate-legacy-admin-passwords");
 
 async function hardenUserIntegrity() {
   const db = getDb();
@@ -26,7 +25,8 @@ async function hardenUserIntegrity() {
 
   // Preserve historical audit/editor records when an administrator account is
   // removed. Older databases were created with the default NO ACTION behavior.
-  await db.execute(sql.raw(`
+  await db.execute(
+    sql.raw(`
     DO $$
     BEGIN
       IF EXISTS (
@@ -42,9 +42,11 @@ async function hardenUserIntegrity() {
     EXCEPTION WHEN duplicate_object THEN
       NULL;
     END $$;
-  `));
+  `)
+  );
 
-  await db.execute(sql.raw(`
+  await db.execute(
+    sql.raw(`
     DO $$
     BEGIN
       IF EXISTS (
@@ -60,9 +62,11 @@ async function hardenUserIntegrity() {
     EXCEPTION WHEN duplicate_object THEN
       NULL;
     END $$;
-  `));
+  `)
+  );
 
-  await db.execute(sql.raw(`
+  await db.execute(
+    sql.raw(`
     DO $$
     BEGIN
       IF EXISTS (
@@ -78,7 +82,8 @@ async function hardenUserIntegrity() {
     EXCEPTION WHEN duplicate_object THEN
       NULL;
     END $$;
-  `));
+  `)
+  );
 }
 
 try {
@@ -86,7 +91,9 @@ try {
   await hardenUserIntegrity();
   await seedComplete();
   await migrateLegacyAdminPasswords();
-  console.log("PostgreSQL migrations and production seed completed successfully");
+  console.log(
+    "PostgreSQL migrations and production seed completed successfully"
+  );
 } catch (error) {
   console.error("PostgreSQL production database preparation failed", error);
   process.exitCode = 1;
