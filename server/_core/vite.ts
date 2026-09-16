@@ -22,6 +22,11 @@ export async function setupVite(app: Express, server: Server) {
 
   app.use(vite.middlewares);
   app.use("*", async (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      next();
+      return;
+    }
+
     const url = req.originalUrl;
 
     try {
@@ -83,8 +88,11 @@ export function serveStatic(app: Express) {
     })
   );
 
-  // Fall through to the SPA entry only after the build has been validated.
-  app.use("*", (_req, res) => {
+  // Fall through to the SPA entry only for navigation requests.
+  app.get("*", (_req, res) => {
+    res.sendFile(indexPath);
+  });
+  app.head("*", (_req, res) => {
     res.sendFile(indexPath);
   });
 }
