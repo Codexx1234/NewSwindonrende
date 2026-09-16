@@ -21,7 +21,13 @@ if (!databaseUrl) {
   process.exit(1);
 }
 
-const parsedUrl = new URL(databaseUrl);
+let parsedUrl;
+try {
+  parsedUrl = new URL(databaseUrl);
+} catch {
+  console.error("Database preparation failed: database URL is malformed");
+  process.exit(1);
+}
 if (!["postgres:", "postgresql:"].includes(parsedUrl.protocol)) {
   console.error("Database preparation failed: database URL is not PostgreSQL");
   process.exit(1);
@@ -32,6 +38,7 @@ const fingerprintFiles = [
   "server/db.ts",
   "server/seed-complete.ts",
   "scripts/verify-migrations.ts",
+  "scripts/migrate-legacy-admin-passwords.ts",
 ];
 const fingerprintHash = createHash("sha256");
 for (const file of fingerprintFiles) {
@@ -44,14 +51,15 @@ const localHost = ["localhost", "127.0.0.1"].includes(
   parsedUrl.hostname.toLowerCase()
 );
 
-const sql = postgres(databaseUrl, {
+const postgresOptions = {
   max: 1,
   prepare: false,
   connect_timeout: 10,
   idle_timeout: 5,
   ssl: localHost ? false : { rejectUnauthorized: false },
-});
+};
 
+const sql = postgres(databaseUrl, postgresOptions);
 let shouldPrepare = resetRequested;
 try {
   await sql.unsafe(`
@@ -68,9 +76,15 @@ try {
     LIMIT 1
   `;
   shouldPrepare ||= rows.length === 0;
+} catch (error) {
+  console.error("Database preparation preflight failed", error);
+  process.exitCode = 1;
+  shouldPrepare = false;
 } finally {
-  await sql.end({ timeout: 5 });
+  await sql.end({ timeout: 5 }).catch(() => undefined);
 }
+
+if (process.exitCode) process.exit(process.exitCode);
 
 if (!shouldPrepare) {
   console.log(`Database schema/seed fingerprint ${fingerprint} already applied`);
@@ -95,13 +109,7 @@ if (result.error) {
 }
 if (result.status !== 0) process.exit(result.status ?? 1);
 
-const confirmSql = postgres(databaseUrl, {
-  max: 1,
-  prepare: false,
-  connect_timeout: 10,
-  idle_timeout: 5,
-  ssl: localHost ? false : { rejectUnauthorized: false },
-});
+const confirmSql = postgres(databaseUrl, postgresOptions);
 try {
   await confirmSql`
     INSERT INTO deployment_migrations (fingerprint)
@@ -109,7 +117,7 @@ try {
     ON CONFLICT (fingerprint) DO UPDATE SET applied_at = NOW()
   `;
 } finally {
-  await confirmSql.end({ timeout: 5 });
+  await confirmSql.end({ timeout: 5 }).catch(() => undefined);
 }
 
 console.log(`Database preparation completed for fingerprint ${fingerprint}`);
