@@ -61,10 +61,9 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   initObservability();
 
-  // Render prepares the schema and idempotent seed in preDeploy. Re-running the
-  // whole bootstrap on every production cold start can add a long delay before
-  // the HTTP server starts, especially while Neon is waking up. Production only
-  // verifies connectivity here; local/dev still self-initializes for convenience.
+  // The Render build path runs the guarded/idempotent database preparation step.
+  // Production cold starts only verify connectivity here; local/dev still
+  // self-initializes for convenience.
   if (process.env.NODE_ENV === "production") {
     await checkDatabaseHealth();
   } else {
@@ -235,7 +234,10 @@ async function startServer() {
           .webp({ quality: 80 })
           .toBuffer();
 
-        if (ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset) {
+        const cloudinaryConfigured = Boolean(
+          ENV.cloudinaryCloudName && ENV.cloudinaryUploadPreset
+        );
+        if (cloudinaryConfigured) {
           const formData = new FormData();
           formData.set(
             "file",
@@ -256,16 +258,29 @@ async function startServer() {
             error?: { message?: string };
           };
 
-          if (!cloudinaryResponse.ok || !cloudinaryBody.secure_url) {
-            logger.warn(
-              { providerError: cloudinaryBody.error?.message },
-              "Cloudinary upload failed; falling back to local upload"
-            );
-          } else {
+          if (cloudinaryResponse.ok && cloudinaryBody.secure_url) {
             return res.json({ url: cloudinaryBody.secure_url });
           }
+
+          logger.warn(
+            { providerError: cloudinaryBody.error?.message },
+            "Cloudinary upload failed"
+          );
+          if (ENV.isProduction) {
+            return res.status(502).json({
+              error:
+                "El almacenamiento de imágenes no está disponible temporalmente",
+            });
+          }
+        } else if (ENV.isProduction) {
+          logger.error("Persistent image storage is not configured in production");
+          return res.status(503).json({
+            error: "El almacenamiento de imágenes no está configurado",
+          });
         }
 
+        // Local filesystem fallback is intentionally development-only. Render's
+        // web filesystem is ephemeral and must never be reported as durable storage.
         const fileName = `${crypto.randomUUID()}.webp`;
         const uploadDir = path.join(
           process.cwd(),
@@ -389,25 +404,27 @@ async function startServer() {
   // El formulario público puede disparar dos emails; limitarlo por IP antes de tRPC.
   app.use("/api/trpc/contacts.submit", contactRateLimiter);
 
-  // Serve uploaded images statically (MUST be before Vite/static middleware)
-  // In dev, Vite serves from client/public/, so uploads go there. In prod, from dist/public/.
+  // Existing development/legacy uploads can still be served. New production
+  // uploads are never written here because Render's filesystem is ephemeral.
   const uploadsDir = path.join(process.cwd(), "client", "public", "uploads");
-  if (!fs.existsSync(uploadsDir)) {
+  if (!ENV.isProduction && !fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
-  app.use(
-    "/uploads",
-    express.static(uploadsDir, {
-      etag: true,
-      maxAge: "7d",
-      setHeaders: res => {
-        res.setHeader(
-          "Cache-Control",
-          "public, max-age=604800, stale-while-revalidate=86400"
-        );
-      },
-    })
-  );
+  if (fs.existsSync(uploadsDir)) {
+    app.use(
+      "/uploads",
+      express.static(uploadsDir, {
+        etag: true,
+        maxAge: "7d",
+        setHeaders: res => {
+          res.setHeader(
+            "Cache-Control",
+            "public, max-age=604800, stale-while-revalidate=86400"
+          );
+        },
+      })
+    );
+  }
 
   // Login local: limitar intentos antes del middleware tRPC.
   app.use("/api/trpc/auth.login", authRateLimiter);
