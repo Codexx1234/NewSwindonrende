@@ -46,27 +46,40 @@ type SerializedError = {
   cause?: SerializedError;
 };
 
-function sanitizeErrorMessage(message: string): string {
-  return message
+function sanitizeErrorText(value: string, maxLength: number): string {
+  return value
     .replace(/params:[^]*$/i, "params: [REDACTED]")
     .replace(
-      /(password|token|secret|authorization|cookie) *[:=][^, ]+/gi,
+      /(password|token|secret|authorization|cookie)\s*[:=]\s*[^,\s]+/gi,
       "$1=[REDACTED]"
     )
-    .slice(0, 500);
+    .replace(
+      /([a-z][a-z0-9+.-]*:\/\/[^:\s/]+:)[^@\s/]+@/gi,
+      "$1[REDACTED]@"
+    )
+    .replace(/([?&](?:key|token|api_key)=)[^&\s]+/gi, "$1[REDACTED]")
+    .slice(0, maxLength);
 }
 
-export function serializeError(error: unknown): SerializedError {
+function serializeErrorInternal(error: unknown, depth: number): SerializedError {
   if (error instanceof Error) {
     const cause = (error as Error & { cause?: unknown }).cause;
     return {
       name: error.name,
-      message: sanitizeErrorMessage(error.message),
-      stack: error.stack,
-      ...(cause !== undefined ? { cause: serializeError(cause) } : {}),
+      message: sanitizeErrorText(error.message, 500),
+      ...(error.stack
+        ? { stack: sanitizeErrorText(error.stack, 4_000) }
+        : {}),
+      ...(cause !== undefined && depth < 3
+        ? { cause: serializeErrorInternal(cause, depth + 1) }
+        : {}),
     };
   }
-  return { message: sanitizeErrorMessage(String(error)) };
+  return { message: sanitizeErrorText(String(error), 500) };
+}
+
+export function serializeError(error: unknown): SerializedError {
+  return serializeErrorInternal(error, 0);
 }
 
 export function requestContext(req: {
