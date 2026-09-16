@@ -1,6 +1,7 @@
 /**
  * PostgreSQL schema used by the application (Neon in production).
  */
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   serial,
@@ -54,7 +55,9 @@ export const users = pgTable(
     lastSignedIn: timestamp("lastSignedIn").notNull().defaultNow(),
   },
   table => ({
-    emailUniqueIdx: uniqueIndex("users_email_unique_idx").on(table.email),
+    emailUniqueIdx: uniqueIndex("users_email_lower_unique_idx")
+      .on(sql`LOWER(${table.email})`)
+      .where(sql`${table.email} IS NOT NULL`),
   })
 );
 
