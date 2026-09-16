@@ -11,7 +11,9 @@ const databaseUrl = [
 export default defineConfig({
   dialect: "postgresql",
   schema: "./drizzle/schema.ts",
-  out: "./drizzle",
+  // The root drizzle/*.sql and drizzle/meta directory are legacy MySQL/TiDB
+  // artifacts. Keep any future PostgreSQL Drizzle Kit output isolated here.
+  out: "./drizzle/migrations",
   dbCredentials: {
     url: databaseUrl ?? "",
   },
