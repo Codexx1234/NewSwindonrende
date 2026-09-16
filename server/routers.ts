@@ -48,8 +48,12 @@ const ADMIN_SETTING_KEYS = [
 ] as const;
 
 const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
+const adminSettingKeys = new Set<string>(ADMIN_SETTING_KEYS);
 const publicSettingKeySchema = z.enum(PUBLIC_SETTING_KEYS);
-const adminSettingKeySchema = z.enum(ADMIN_SETTING_KEYS);
+const adminSettingKeySchema = z
+  .string()
+  .trim()
+  .refine(key => adminSettingKeys.has(key), "Clave de configuración no permitida");
 const contactPrioritySchema = z.enum(["low", "normal", "high", "urgent"]);
 
 const coordinateSettingRanges = {
@@ -233,7 +237,7 @@ function normalizeSettingValue(key: string, value: string) {
 }
 
 function normalizeSettingUpdates(
-  updates: Array<{ key: (typeof ADMIN_SETTING_KEYS)[number]; value: string }>
+  updates: Array<{ key: string; value: string }>
 ) {
   return updates.map(({ key, value }) => ({
     key,
