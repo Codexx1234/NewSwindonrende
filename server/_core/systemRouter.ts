@@ -6,6 +6,7 @@ import { getRedisStatus } from "./redis";
 import { ENV } from "./env";
 import {
   isEmailConfigured,
+  isGmailApiConfigured,
   isResendConfigured,
   isSmtpConfigured,
   sendEmail,
@@ -49,8 +50,10 @@ export const systemRouter = router({
         resend: {
           configured: isEmailConfigured(),
           hasApiKey: Boolean(ENV.resendApiKey),
+          hasGmailApi: isGmailApiConfigured(),
           hasSmtp: isSmtpConfigured(),
-          hasProvider: isResendConfigured() || isSmtpConfigured(),
+          hasProvider:
+            isGmailApiConfigured() || isResendConfigured() || isSmtpConfigured(),
           hasFrom: Boolean(ENV.emailFrom),
         },
         uploads: {
@@ -68,7 +71,7 @@ export const systemRouter = router({
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
         message:
-          "El email todavía no está completo. Revisá SMTP_HOST, SMTP_USER, SMTP_PASS y EMAIL_FROM en los secretos.",
+          "El email todavía no está completo. Revisá GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER y EMAIL_FROM en los secretos.",
       });
     }
 
@@ -97,7 +100,7 @@ export const systemRouter = router({
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
         message:
-          "No se pudo enviar la prueba. Revisá los logs de Render y la configuración SMTP o Resend.",
+          "No se pudo enviar la prueba. Revisá los logs de Render y la configuración de Gmail API.",
       });
     }
 
