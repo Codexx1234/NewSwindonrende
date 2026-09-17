@@ -1,12 +1,6 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import {
   ArrowRight,
   Award,
   BookOpen,
@@ -18,10 +12,7 @@ import {
   HeartHandshake,
   Mail,
   MapPin,
-  MonitorPlay,
   Phone,
-  Plane,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -151,91 +142,6 @@ const teachingPillars = [
       "Exámenes, carreras o inglés laboral con el mismo criterio académico.",
   },
 ];
-
-const whyChooseUsCards = [
-  {
-    icon: Plane,
-    title: "Viajes de estudio",
-    description:
-      "Experiencias que conectan el idioma con situaciones reales y memorables.",
-    cardClass: "bg-[#fff6ec] text-slate-900",
-    iconClass: "bg-[#f6d9b8] text-[#8d4d23]",
-    angle: "md:-rotate-[1.4deg]",
-  },
-  {
-    icon: GraduationCap,
-    title: "Aulas modernas",
-    description:
-      "Espacios preparados para trabajar con foco, ritmo y participación real.",
-    cardClass: "bg-[#eef6fb] text-slate-900",
-    iconClass: "bg-[#cfe4f2] text-[#184669]",
-    angle: "md:rotate-[1.1deg]",
-  },
-  {
-    icon: MonitorPlay,
-    title: "Campus virtual",
-    description:
-      "Recursos digitales para seguir practicando entre clases sin perder continuidad.",
-    cardClass: "bg-[#f5efe6] text-slate-900",
-    iconClass: "bg-[#e6d3bb] text-[#684021]",
-    angle: "md:-rotate-[0.9deg]",
-  },
-  {
-    icon: CheckCircle2,
-    title: "Seguimiento real",
-    description:
-      "Devoluciones claras para saber cómo avanzar y qué reforzar en cada etapa.",
-    cardClass: "bg-[#edf8f2] text-slate-900",
-    iconClass: "bg-[#cfead9] text-[#246247]",
-    angle: "md:rotate-[1.6deg]",
-  },
-  {
-    icon: Users,
-    title: "Grupos reducidos",
-    description:
-      "Cada alumno tiene espacio para participar, consultar y sostener el proceso.",
-    cardClass: "bg-[#f2f4ea] text-slate-900",
-    iconClass: "bg-[#dbe4cc] text-[#4f663f]",
-    angle: "md:-rotate-[1deg]",
-  },
-  {
-    icon: Sparkles,
-    title: "Enfoque comunicativo",
-    description:
-      "El idioma se trabaja para usarlo con soltura, contexto y objetivos concretos.",
-    cardClass: "bg-[#fff9e8] text-slate-900",
-    iconClass: "bg-[#f6ebad] text-[#7a6210]",
-    angle: "md:rotate-[0.8deg]",
-  },
-] as const;
-
-const frequentlyAskedQuestions = [
-  {
-    question: "¿Desde qué edad pueden empezar?",
-    answer:
-      "Desde los 3 años, con propuestas por etapa y grupos reducidos para que el primer contacto con el idioma sea natural.",
-  },
-  {
-    question: "¿Cómo sé qué nivel me corresponde?",
-    answer:
-      "Hacemos una orientación inicial para ubicarte mejor y recomendarte el programa según edad, experiencia previa y objetivo.",
-  },
-  {
-    question: "¿Preparan para exámenes Cambridge?",
-    answer:
-      "Sí. Trabajamos con simulacros, práctica específica y devoluciones para llegar al examen con una estrategia clara.",
-  },
-  {
-    question: "¿Hay opciones para empresas?",
-    answer:
-      "Sí. Diseñamos capacitaciones online, in-company o mixtas para reuniones, atención al cliente, mails y presentaciones.",
-  },
-  {
-    question: "¿Los grupos son numerosos?",
-    answer:
-      "No. Priorizamos grupos reducidos para que cada estudiante pueda participar, preguntar y recibir seguimiento.",
-  },
-] as const;
 
 function HeroSection() {
   return (
@@ -465,6 +371,17 @@ function LearningPathways() {
             </article>
           ))}
         </div>
+        <div className="mt-10 flex justify-center">
+          <Button
+            asChild
+            size="lg"
+            className="btn-shine rounded-full bg-[#102a5c] px-7 font-bold text-white hover:bg-[#173b68]"
+          >
+            <Link href="/cursos">
+              Ver todos los cursos <ArrowRight className="ml-2 h-5 w-5" />
+            </Link>
+          </Button>
+        </div>
       </div>
     </section>
   );
@@ -639,108 +556,6 @@ function BenefitsSection() {
             </div>
           ))}
         </div>
-      </div>
-    </section>
-  );
-}
-
-function WhyChooseUsSection() {
-  const { ref, isVisible } = useScrollAnimation<HTMLDivElement>({
-    threshold: 0.14,
-  });
-
-  return (
-    <section className="landing-soft-light relative overflow-hidden py-16 md:py-20">
-      <div className="container">
-        <div
-          ref={ref}
-          className={cn("mb-7 max-w-3xl fade-in-up", isVisible && "visible")}
-        >
-          <span className="section-kicker !bg-[#102a5c] !text-white">
-            <Sparkles className="h-4 w-4 text-[#f6c85f]" />
-            ¿Por qué elegirnos?
-          </span>
-          <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">
-            Razones concretas para elegir una cursada bien acompañada
-          </h2>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-            Combinamos experiencia docente, seguimiento real y recursos útiles
-            para que el aprendizaje tenga continuidad.
-          </p>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-2">
-          {whyChooseUsCards.map((item, index) => (
-            <article
-              key={item.title}
-              style={{ animationDelay: `${index * 50}ms` }}
-              className={cn(
-                "organic-card creative-note-card reveal-on-scroll",
-                item.cardClass,
-                item.angle
-              )}
-            >
-              <div
-                className={cn(
-                  "flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-[18px]",
-                  item.iconClass
-                )}
-              >
-                <item.icon className="h-7 w-7" />
-              </div>
-              <div>
-                <h3 className="text-2xl font-bold text-[#102a5c]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-slate-700 md:text-base">
-                  {item.description}
-                </p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FAQSection() {
-  return (
-    <section className="relative overflow-hidden bg-white py-16 md:py-20">
-      <div className="container grid gap-10 lg:grid-cols-[0.86fr_1.14fr] lg:items-start">
-        <div>
-          <span className="section-kicker !bg-[#e7f0ff] !text-[#102a5c]">
-            Preguntas frecuentes
-          </span>
-          <h2 className="mt-5 max-w-xl text-3xl font-bold tracking-[-0.03em] text-[#102a5c] md:text-5xl">
-            Respuestas rápidas antes de escribirnos
-          </h2>
-          <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
-            Si después querés una recomendación más puntual, el formulario y
-            WhatsApp quedan disponibles para orientarte según tu caso.
-          </p>
-        </div>
-
-        <Accordion
-          type="single"
-          collapsible
-          className="rounded-[28px] border border-[#102a5c]/10 bg-[#fff9f2] px-4 shadow-lg shadow-[#102a5c]/5 md:px-6"
-        >
-          {frequentlyAskedQuestions.map((item, index) => (
-            <AccordionItem
-              key={item.question}
-              value={`faq-${index}`}
-              className="border-[#102a5c]/10"
-            >
-              <AccordionTrigger className="py-5 text-base font-bold text-[#102a5c] hover:no-underline md:text-lg">
-                {item.question}
-              </AccordionTrigger>
-              <AccordionContent className="pb-5 text-base leading-7 text-slate-600">
-                {item.answer}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
       </div>
     </section>
   );
@@ -987,9 +802,7 @@ export default function Home() {
       <LearningPathways />
       <AcademicStorySection />
       <BenefitsSection />
-      <WhyChooseUsSection />
       <GallerySection />
-      <FAQSection />
       <TestimonialsCarousel />
       <EmpresasCTA />
       <ContactSection />
