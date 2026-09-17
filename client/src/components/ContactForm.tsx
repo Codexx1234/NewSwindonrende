@@ -55,9 +55,13 @@ type ContactFormData = z.infer<typeof contactSchema>;
 
 interface ContactFormProps {
   contactType?: "individual" | "empresa";
+  defaultCourseInterest?: string;
 }
 
-export function ContactForm({ contactType = "individual" }: ContactFormProps) {
+export function ContactForm({
+  contactType = "individual",
+  defaultCourseInterest,
+}: ContactFormProps) {
   const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
   const displayPhone = phone || "15 3070-7350";
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -97,6 +101,9 @@ export function ContactForm({ contactType = "individual" }: ContactFormProps) {
   } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
     mode: "onBlur",
+    defaultValues: {
+      courseInterest: defaultCourseInterest,
+    },
   });
 
   const onSubmit = (data: ContactFormData) => {

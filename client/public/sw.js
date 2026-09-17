@@ -6,6 +6,10 @@ const PUBLIC_FALLBACK_URLS = [
   "/empresas",
   "/cursos",
   "/cambridge",
+  "/ingles-para-ninos",
+  "/ingles-adolescentes-adultos",
+  "/conversacion",
+  "/profesorados-traductorado",
   "/manifest.json",
   "/favicon.svg",
 ];
@@ -17,6 +21,14 @@ const PUBLIC_NAVIGATION_FALLBACKS = new Map([
   ["/cursos/", "/cursos"],
   ["/cambridge", "/cambridge"],
   ["/cambridge/", "/cambridge"],
+  ["/ingles-para-ninos", "/ingles-para-ninos"],
+  ["/ingles-para-ninos/", "/ingles-para-ninos"],
+  ["/ingles-adolescentes-adultos", "/ingles-adolescentes-adultos"],
+  ["/ingles-adolescentes-adultos/", "/ingles-adolescentes-adultos"],
+  ["/conversacion", "/conversacion"],
+  ["/conversacion/", "/conversacion"],
+  ["/profesorados-traductorado", "/profesorados-traductorado"],
+  ["/profesorados-traductorado/", "/profesorados-traductorado"],
 ]);
 
 self.addEventListener("install", event => {

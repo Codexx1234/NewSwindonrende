@@ -12,6 +12,10 @@ const Home = lazy(() => import("./pages/Home"));
 const Empresas = lazy(() => import("./pages/Empresas"));
 const Cursos = lazy(() => import("./pages/Cursos"));
 const Cambridge = lazy(() => import("./pages/Cambridge"));
+const InglesNinos = lazy(() => import("./pages/InglesNinos"));
+const InglesAdultos = lazy(() => import("./pages/InglesAdultos"));
+const Conversacion = lazy(() => import("./pages/Conversacion"));
+const Profesorados = lazy(() => import("./pages/Profesorados"));
 const Admin = lazy(() => import("./pages/Admin"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -51,6 +55,10 @@ const PUBLIC_ANALYTICS_ROUTES = new Set([
   "/empresas",
   "/cursos",
   "/cambridge",
+  "/ingles-para-ninos",
+  "/ingles-adolescentes-adultos",
+  "/conversacion",
+  "/profesorados-traductorado",
 ]);
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -147,6 +155,34 @@ function Router() {
           <PageTransition key="cambridge">
             <PublicLayout>
               <Cambridge />
+            </PublicLayout>
+          </PageTransition>
+        </Route>
+        <Route path="/ingles-para-ninos">
+          <PageTransition key="ingles-para-ninos">
+            <PublicLayout>
+              <InglesNinos />
+            </PublicLayout>
+          </PageTransition>
+        </Route>
+        <Route path="/ingles-adolescentes-adultos">
+          <PageTransition key="ingles-adolescentes-adultos">
+            <PublicLayout>
+              <InglesAdultos />
+            </PublicLayout>
+          </PageTransition>
+        </Route>
+        <Route path="/conversacion">
+          <PageTransition key="conversacion">
+            <PublicLayout>
+              <Conversacion />
+            </PublicLayout>
+          </PageTransition>
+        </Route>
+        <Route path="/profesorados-traductorado">
+          <PageTransition key="profesorados-traductorado">
+            <PublicLayout>
+              <Profesorados />
             </PublicLayout>
           </PageTransition>
         </Route>
