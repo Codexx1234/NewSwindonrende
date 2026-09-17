@@ -527,7 +527,11 @@ export const appRouter = router({
               input.email,
               input.fullName,
               toEmail || undefined,
-              `contact-confirmation-${contact.id}`
+              `contact-confirmation-${contact.id}`,
+              {
+                contactType: input.contactType,
+                courseInterest: input.courseInterest,
+              }
             ),
             toEmail
               ? sendAdminNotification(toEmail, {
@@ -594,6 +598,33 @@ export const appRouter = router({
           .optional()
       )
       .query(async ({ input }) => db.getAllContacts(input)),
+
+    exportAll: adminProcedure
+      .input(
+        z
+          .object({
+            status: z
+              .enum([
+                "nuevo",
+                "contactado",
+                "en_proceso",
+                "cerrado",
+                "no_interesado",
+              ])
+              .optional(),
+            contactType: z.enum(["individual", "empresa"]).optional(),
+            search: z.string().trim().max(100).optional(),
+          })
+          .optional()
+      )
+      .mutation(async ({ input, ctx }) => {
+        const exported = await db.exportContacts(input);
+        await writeAdminAudit(ctx, "contact.export", "contact", undefined, {
+          count: exported.length,
+          filters: input || {},
+        });
+        return exported;
+      }),
 
     listPage: adminProcedure
       .input(contactListQuerySchema)
@@ -913,6 +944,9 @@ export const appRouter = router({
     getPerformanceTrend: adminProcedure
       .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
       .query(async ({ input }) => db.getPerformanceVitalTrend(input.days)),
+    getLeadInsights: adminProcedure
+      .input(z.object({ days: z.number().int().min(1).max(90).default(30) }))
+      .query(async ({ input }) => db.getContactInsights(input.days)),
     trackPageView: publicProcedure.mutation(async () => {
       await db.trackMetric("pageViews");
       return { success: true };
@@ -1008,7 +1042,22 @@ export const appRouter = router({
 
         const faqMatch = findFaqMatch(input.message);
         void db.trackMetric("chatbotInteractions").catch(() => undefined);
-        if (faqMatch) return { response: faqMatch };
+        const normalizedMessage = input.message
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "");
+        const hasLeadIntent =
+          /(precio|arancel|inscrib|anotar|contact|whatsapp|llamar|empresa|curso|cambridge|horario|clase|consulta|info|informacion|vacante)/i.test(
+            normalizedMessage
+          );
+
+        if (faqMatch) {
+          return {
+            response: hasLeadIntent
+              ? `${faqMatch}\n\nSi querés, dejá tus datos en el chat y te contactamos.`
+              : faqMatch,
+          };
+        }
 
         if (!ENV.geminiApiKey) {
           return {
@@ -1035,11 +1084,12 @@ ${faqContext}
 
 INSTRUCCIONES:
 - Respondé siempre en español de Argentina usando voseo.
-- Sé amable, profesional y conciso.
+- Sé amable, profesional y muy conciso.
 - Priorizá la información de las preguntas frecuentes.
-- Si no conocés la respuesta exacta, sugerí contactar por WhatsApp (15 3070-7350) o usar el formulario de contacto.
+- Si detectás interés real en inscribirse, precio, horarios, empresas, Cambridge o contacto, invitá a dejar nombre, email y teléfono en el chat.
+- Si no conocés la respuesta exacta, sugerí contactar por WhatsApp (15 3070-7350) o dejar una consulta desde el chat.
 - No inventes precios, horarios, promociones ni políticas.
-- Máximo 3 oraciones por respuesta.`;
+- Máximo 2 oraciones cortas por respuesta.`;
 
         try {
           const response = await invokeLLM({

@@ -15,6 +15,8 @@ const ARGENTINA_TIME_ZONE = "America/Argentina/Buenos_Aires";
 const GMAIL_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GMAIL_SEND_URL =
   "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
+const DEFAULT_SITE_URL = "https://newswindon-web.onrender.com";
+const DEFAULT_WHATSAPP_NUMBER = "5491130707350";
 
 function maskEmail(value: string) {
   const [localPart, domain] = value.split("@");
@@ -147,6 +149,18 @@ function encodeHeader(value: string) {
   return /^[\x20-\x7E]*$/.test(value)
     ? value
     : `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+}
+
+function siteUrl(pathname = "") {
+  const baseUrl = (ENV.publicSiteUrl || DEFAULT_SITE_URL).replace(/\/+$/, "");
+  return `${baseUrl}${pathname}`;
+}
+
+function whatsappUrl(phone?: string, text?: string) {
+  const digits = phone?.replace(/\D/g, "") || DEFAULT_WHATSAPP_NUMBER;
+  const normalized = digits.startsWith("54") ? digits : `54${digits}`;
+  const message = text ? `?text=${encodeURIComponent(text)}` : "";
+  return `https://wa.me/${normalized}${message}`;
 }
 
 function buildMimeMessage(options: {
@@ -422,13 +436,33 @@ export const sendContactConfirmation = async (
   to: string,
   fullName: string,
   replyTo?: string,
-  idempotencyKey?: string
+  idempotencyKey?: string,
+  details?: {
+    contactType?: string;
+    courseInterest?: string;
+  }
 ) => {
+  const isEmpresa = details?.contactType?.toLowerCase() === "empresa";
   return sendEmail({
     to,
     subject: "Recibimos tu consulta | NewSwindon",
     template: "student-confirmation",
-    context: { fullName },
+    context: {
+      fullName,
+      courseInterest: details?.courseInterest,
+      isEmpresa,
+      nextStepTitle: isEmpresa
+        ? "Preparamos una propuesta para tu equipo"
+        : "Vamos a orientarte con el curso indicado",
+      nextStepText: isEmpresa
+        ? "Revisamos cantidad de personas, objetivos y nivel para proponerte una capacitación clara y posible de sostener."
+        : "Te vamos a responder con una recomendación según edad, nivel, objetivo y disponibilidad.",
+      programsUrl: siteUrl("/#cursos"),
+      whatsappUrl: whatsappUrl(
+        undefined,
+        `Hola NewSwindon, soy ${fullName}. Quería sumar información a mi consulta.`
+      ),
+    },
     replyTo,
     idempotencyKey,
   });
@@ -455,6 +489,21 @@ export const sendAdminNotification = async (
     idempotencyKey?: string;
   }
 ) => {
+  const adminContactUrl = contactData.id
+    ? siteUrl(`/admin/contacts?id=${contactData.id}`)
+    : siteUrl("/admin/contacts");
+  const mailSubject = `Re: Tu consulta en NewSwindon`;
+  const mailBody = `Hola ${contactData.fullName}, gracias por escribirnos a NewSwindon.`;
+  const replyByEmailUrl = `mailto:${contactData.email}?subject=${encodeURIComponent(
+    mailSubject
+  )}&body=${encodeURIComponent(mailBody)}`;
+  const replyByWhatsAppUrl = contactData.phone
+    ? whatsappUrl(
+        contactData.phone,
+        `Hola ${contactData.fullName}, te escribimos de NewSwindon por tu consulta.`
+      )
+    : "";
+
   return sendEmail({
     to: adminEmail,
     subject: `Nueva consulta de ${contactData.fullName} | NewSwindon`,
@@ -468,6 +517,9 @@ export const sendAdminNotification = async (
           ? "Consulta empresarial"
           : "Consulta individual"),
       phoneRaw: contactData.phone ? contactData.phone.replace(/\D/g, "") : "",
+      adminContactUrl,
+      replyByEmailUrl,
+      replyByWhatsAppUrl,
       date:
         contactData.date ||
         new Date().toLocaleString("es-AR", {
