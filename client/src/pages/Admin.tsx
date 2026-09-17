@@ -2809,11 +2809,13 @@ function SettingsManagement({
             </p>
             <ul className="mt-2 space-y-1 text-xs leading-5 text-muted-foreground">
               <li>
-                {operationalStatus?.integrations?.resend.hasSmtp
-                  ? "SMTP/Gmail cargado"
-                  : operationalStatus?.integrations?.resend.hasApiKey
-                    ? "Resend cargado"
-                    : "Falta SMTP o RESEND_API_KEY"}
+                {operationalStatus?.integrations?.resend.hasGmailApi
+                  ? "Gmail API cargada"
+                  : operationalStatus?.integrations?.resend.hasSmtp
+                    ? "SMTP/Gmail cargado"
+                    : operationalStatus?.integrations?.resend.hasApiKey
+                      ? "Resend cargado"
+                      : "Falta Gmail API, SMTP o RESEND_API_KEY"}
               </li>
               <li>
                 {operationalStatus?.integrations?.resend.hasFrom
@@ -3099,7 +3101,7 @@ function SettingsManagement({
             <span>
               {resendReady
                 ? "El servicio de email está configurado. Las notificaciones pueden enviarse automáticamente."
-                : "El servicio de email todavía está incompleto. Para Gmail revisá SMTP_HOST, SMTP_USER, SMTP_PASS y EMAIL_FROM en Render."}
+                : "El servicio de email todavía está incompleto. Para Gmail API revisá GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN, GMAIL_USER y EMAIL_FROM en Render."}
             </span>
           </div>
           <p className="text-xs text-muted-foreground mt-2">

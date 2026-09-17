@@ -10,6 +10,7 @@ import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
 import {
   isEmailConfigured,
+  isGmailApiConfigured,
   isResendConfigured,
   isSmtpConfigured,
   sendAdminNotification,
@@ -257,8 +258,10 @@ export const appRouter = router({
       resend: {
         configured: isEmailConfigured(),
         hasApiKey: redactConfigured(ENV.resendApiKey),
+        hasGmailApi: isGmailApiConfigured(),
         hasSmtp: isSmtpConfigured(),
-        hasProvider: isResendConfigured() || isSmtpConfigured(),
+        hasProvider:
+          isGmailApiConfigured() || isResendConfigured() || isSmtpConfigured(),
         hasFrom: redactConfigured(ENV.emailFrom),
       },
       uploads: {
