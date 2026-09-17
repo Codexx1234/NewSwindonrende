@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 
-const publicPaths = ["/", "/empresas"];
+const publicPaths = ["/", "/empresas", "/cursos", "/cambridge"];
 
 export const GET: APIRoute = ({ site }) => {
   const base = site ?? new URL("https://newswindon.com");

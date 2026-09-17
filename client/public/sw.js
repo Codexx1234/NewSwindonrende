@@ -4,6 +4,8 @@ const CACHE_NAME = "newswindon-static-v2";
 const PUBLIC_FALLBACK_URLS = [
   "/",
   "/empresas",
+  "/cursos",
+  "/cambridge",
   "/manifest.json",
   "/favicon.svg",
 ];
@@ -11,6 +13,10 @@ const PUBLIC_NAVIGATION_FALLBACKS = new Map([
   ["/", "/"],
   ["/empresas", "/empresas"],
   ["/empresas/", "/empresas"],
+  ["/cursos", "/cursos"],
+  ["/cursos/", "/cursos"],
+  ["/cambridge", "/cambridge"],
+  ["/cambridge/", "/cambridge"],
 ]);
 
 self.addEventListener("install", event => {

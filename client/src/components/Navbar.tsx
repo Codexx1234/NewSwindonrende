@@ -14,10 +14,10 @@ import { trpc } from "@/lib/trpc";
 
 const navLinks = [
   { href: "/", label: "Inicio" },
-  { href: "/#cursos", label: "Programas" },
+  { href: "/cursos", label: "Cursos" },
+  { href: "/cambridge", label: "Cambridge" },
   { href: "/#nosotros", label: "Método" },
   { href: "/empresas", label: "Empresas" },
-  { href: "/#testimonios", label: "Testimonios" },
   { href: "/#contacto", label: "Contacto" },
 ];
 

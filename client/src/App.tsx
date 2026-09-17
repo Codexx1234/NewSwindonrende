@@ -10,6 +10,8 @@ import { trpc } from "./lib/trpc";
 
 const Home = lazy(() => import("./pages/Home"));
 const Empresas = lazy(() => import("./pages/Empresas"));
+const Cursos = lazy(() => import("./pages/Cursos"));
+const Cambridge = lazy(() => import("./pages/Cambridge"));
 const Admin = lazy(() => import("./pages/Admin"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
@@ -44,7 +46,12 @@ const Chatbot = lazy(() =>
   }))
 );
 
-const PUBLIC_ANALYTICS_ROUTES = new Set(["/", "/empresas"]);
+const PUBLIC_ANALYTICS_ROUTES = new Set([
+  "/",
+  "/empresas",
+  "/cursos",
+  "/cambridge",
+]);
 
 function PublicLayout({ children }: { children: React.ReactNode }) {
   const { data: featureChatbot } = trpc.settings.get.useQuery({
@@ -126,6 +133,20 @@ function Router() {
           <PageTransition key="empresas">
             <PublicLayout>
               <Empresas />
+            </PublicLayout>
+          </PageTransition>
+        </Route>
+        <Route path="/cursos">
+          <PageTransition key="cursos">
+            <PublicLayout>
+              <Cursos />
+            </PublicLayout>
+          </PageTransition>
+        </Route>
+        <Route path="/cambridge">
+          <PageTransition key="cambridge">
+            <PublicLayout>
+              <Cambridge />
             </PublicLayout>
           </PageTransition>
         </Route>
