@@ -23,6 +23,7 @@ const programs = [
     title: "Inglés para niños",
     text: "Primer contacto con el idioma con juegos, canciones, hábitos de aula y grupos reducidos.",
     points: ["Propuesta por edad", "Acompañamiento cercano", "Participación activa"],
+    href: "/ingles-para-ninos",
   },
   {
     icon: Users,
@@ -30,6 +31,7 @@ const programs = [
     title: "Adolescentes y adultos",
     text: "Cursos de inglés general para construir base, avanzar de nivel y ganar seguridad al comunicarse.",
     points: ["Speaking y listening", "Lectura y escritura", "Seguimiento por etapa"],
+    href: "/ingles-adolescentes-adultos",
   },
   {
     icon: MessageCircle,
@@ -37,6 +39,7 @@ const programs = [
     title: "Conversación",
     text: "Práctica guiada para ampliar vocabulario, ordenar ideas y perder miedo a hablar.",
     points: ["Situaciones cotidianas", "Corrección útil", "Grupos pequeños"],
+    href: "/conversacion",
   },
   {
     icon: GraduationCap,
@@ -44,6 +47,7 @@ const programs = [
     title: "Exámenes internacionales",
     text: "Preparación con simulacros, estrategia y devoluciones para rendir con más claridad.",
     points: ["FCE y CPE", "Práctica específica", "Objetivos medibles"],
+    href: "/cambridge",
   },
   {
     icon: BookOpen,
@@ -51,6 +55,7 @@ const programs = [
     title: "Profesorado y traductorado",
     text: "Refuerzo de base para ingresos, comprensión, escritura y oralidad académica.",
     points: ["Base gramatical", "Lectura intensiva", "Expresión oral"],
+    href: "/profesorados-traductorado",
   },
   {
     icon: BriefcaseBusiness,
@@ -58,6 +63,7 @@ const programs = [
     title: "Inglés laboral",
     text: "Programas para reuniones, mails, clientes, presentaciones y necesidades profesionales.",
     points: ["Objetivos por rol", "Formato flexible", "Casos reales"],
+    href: "/empresas",
   },
 ] as const;
 
@@ -151,7 +157,7 @@ export default function Cursos() {
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {programs.map(({ icon: Icon, eyebrow, title, text, points }, index) => (
+            {programs.map(({ icon: Icon, eyebrow, title, text, points, href }, index) => (
               <article
                 key={title}
                 className={cn(
@@ -175,6 +181,12 @@ export default function Cursos() {
                     </li>
                   ))}
                 </ul>
+                <Link
+                  href={href}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#e7f0ff] px-4 py-2 text-sm font-bold text-[#102a5c] transition-colors hover:bg-[#d9e8ff]"
+                >
+                  Ver detalle <ArrowRight className="h-4 w-4" />
+                </Link>
               </article>
             ))}
           </div>

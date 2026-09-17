@@ -7,6 +7,10 @@ const publicRoutes = [
   '/empresas',
   '/cursos',
   '/cambridge',
+  '/ingles-para-ninos',
+  '/ingles-adolescentes-adultos',
+  '/conversacion',
+  '/profesorados-traductorado',
 ];
 
 const sitemapContent = `<?xml version="1.0" encoding="UTF-8"?>

@@ -1,6 +1,15 @@
 import type { APIRoute } from "astro";
 
-const publicPaths = ["/", "/empresas", "/cursos", "/cambridge"];
+const publicPaths = [
+  "/",
+  "/empresas",
+  "/cursos",
+  "/cambridge",
+  "/ingles-para-ninos",
+  "/ingles-adolescentes-adultos",
+  "/conversacion",
+  "/profesorados-traductorado",
+];
 
 export const GET: APIRoute = ({ site }) => {
   const base = site ?? new URL("https://newswindon.com");
