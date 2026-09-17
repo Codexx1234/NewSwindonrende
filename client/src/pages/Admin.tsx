@@ -59,6 +59,8 @@ import {
   Image as ImageIcon,
   Settings as SettingsIcon,
   Phone,
+  Clock,
+  BarChart3,
   Mail,
   Copy,
   X,
@@ -340,6 +342,19 @@ function DashboardOverview() {
     { days: 7 },
     { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 }
   );
+  const { data: leadInsights } = trpc.metrics.getLeadInsights.useQuery(
+    { days: 30 },
+    { staleTime: 60 * 1000, gcTime: 5 * 60 * 1000 }
+  );
+  const exportContactsMutation = trpc.contacts.exportAll.useMutation({
+    onSuccess: exportedContacts => {
+      downloadContactsCsv(exportedContacts);
+      toast.success(`Exportados ${exportedContacts.length} contactos`);
+    },
+    onError: () => {
+      toast.error("No se pudo exportar el CSV completo.");
+    },
+  });
 
   const stats = {
     total: contacts?.length || 0,
@@ -635,6 +650,61 @@ function DashboardOverview() {
 
       <PerformanceOverview />
 
+      <Card className="border shadow-sm">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base font-semibold">
+            <BarChart3 className="h-4 w-4 text-primary" />
+            Consultas reales
+          </CardTitle>
+          <CardDescription>
+            Origen, cursos pedidos y horarios con más actividad · últimos 30 días
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-4 md:grid-cols-3">
+          {[
+            {
+              title: "Origen",
+              icon: MessageCircle,
+              rows: leadInsights?.bySource || [],
+              empty: "Sin origen todavía",
+            },
+            {
+              title: "Curso más pedido",
+              icon: Star,
+              rows: leadInsights?.byCourse || [],
+              empty: "Sin cursos todavía",
+            },
+            {
+              title: "Horarios",
+              icon: Clock,
+              rows: leadInsights?.byHour || [],
+              empty: "Sin horarios todavía",
+            },
+          ].map(({ title, icon: Icon, rows, empty }) => (
+            <div key={title} className="rounded-2xl border bg-muted/20 p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <Icon className="h-4 w-4 text-muted-foreground" />
+                <p className="m-0 text-sm font-semibold">{title}</p>
+              </div>
+              {rows.length ? (
+                <div className="space-y-2">
+                  {rows.slice(0, 5).map(row => (
+                    <div key={row.label} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="truncate text-muted-foreground">{row.label}</span>
+                      <span className="rounded-full bg-background px-2 py-0.5 font-semibold">
+                        {row.count}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="m-0 text-sm text-muted-foreground">{empty}</p>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       {/* Quick actions + info */}
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="border shadow-sm">
@@ -702,16 +772,21 @@ function DashboardOverview() {
             <Button
               variant="outline"
               className="w-full justify-start"
-              disabled={!contacts?.length}
+              disabled={exportContactsMutation.isPending}
               onClick={() => {
-                if (!contacts?.length) return;
-                downloadContactsCsv(contacts);
-                toast.success(`Exportados ${contacts.length} contactos`);
+                exportContactsMutation.mutate(undefined);
               }}
             >
-              <Download className="mr-2 h-4 w-4 text-blue-500" /> Exportar
-              contactos CSV
+              {exportContactsMutation.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-500" />
+              ) : (
+                <Download className="mr-2 h-4 w-4 text-blue-500" />
+              )}
+              Exportar todos los contactos CSV
             </Button>
+            <p className="m-0 text-xs leading-5 text-muted-foreground">
+              Incluye estado, origen, curso, notas y datos de seguimiento.
+            </p>
           </CardContent>
         </Card>
       </div>

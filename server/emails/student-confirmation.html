@@ -1,19 +1,27 @@
 <div>
   <div style="display:inline-block;padding:7px 11px;border-radius:999px;background:#eef6f8;color:#0e5b78;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">Consulta recibida</div>
   <h1 class="headline" style="margin:20px 0 12px;color:#102536;font-size:32px;line-height:1.12;letter-spacing:-0.8px;">Gracias por escribirnos, {{fullName}}.</h1>
-  <p style="margin:0 0 18px;color:#435967;font-size:16px;line-height:1.7;">Recibimos tu consulta correctamente. Nuestro equipo va a revisarla y te responderá a la brevedad para orientarte sobre el programa que mejor se adapta a tu objetivo.</p>
+  <p style="margin:0 0 18px;color:#435967;font-size:16px;line-height:1.7;">Recibimos tu consulta correctamente. Nuestro equipo va a revisarla y te responderá a la brevedad.</p>
+
+  {{#if courseInterest}}
+  <div style="margin:0 0 18px;padding:16px 18px;border-radius:16px;background:#fff8ec;border:1px solid #f3dfbd;">
+    <p style="margin:0 0 5px;color:#7a521e;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;">Programa de interés</p>
+    <p style="margin:0;color:#102536;font-size:18px;font-weight:800;line-height:1.35;">{{courseInterest}}</p>
+  </div>
+  {{/if}}
 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;border:1px solid #e3eaee;border-radius:12px;background:#f8fafb;">
     <tr>
       <td style="padding:18px 20px;">
-        <p style="margin:0 0 8px;color:#102536;font-size:14px;font-weight:700;">¿Qué pasa ahora?</p>
-        <p style="margin:0;color:#5d707b;font-size:14px;line-height:1.65;">Te contactaremos por email o WhatsApp con una recomendación y los próximos pasos. Si querés sumar información, podés responder directamente a este mensaje.</p>
+        <p style="margin:0 0 8px;color:#102536;font-size:14px;font-weight:800;">{{nextStepTitle}}</p>
+        <p style="margin:0;color:#5d707b;font-size:14px;line-height:1.65;">{{nextStepText}} Si querés sumar información, podés responder este email o escribirnos por WhatsApp.</p>
       </td>
     </tr>
   </table>
 
   <p style="margin:0 0 22px;color:#435967;font-size:15px;line-height:1.65;">Mientras tanto, podés conocer nuestros programas para niños, jóvenes, adultos, exámenes internacionales y empresas.</p>
-  <a href="https://newswindon.com/#cursos" style="display:inline-block;padding:13px 21px;border-radius:10px;background:#d9943d;color:#102536;text-decoration:none;font-size:14px;font-weight:700;">Ver programas</a>
+  <a href="{{programsUrl}}" style="display:inline-block;margin:0 8px 8px 0;padding:13px 21px;border-radius:10px;background:#d9943d;color:#102536;text-decoration:none;font-size:14px;font-weight:800;">Ver programas</a>
+  <a href="{{whatsappUrl}}" style="display:inline-block;margin:0 0 8px 0;padding:13px 21px;border-radius:10px;background:#0e5b78;color:#ffffff;text-decoration:none;font-size:14px;font-weight:800;">Escribir por WhatsApp</a>
 
   <p style="margin:28px 0 0;color:#71818a;font-size:12px;line-height:1.6;">Si no realizaste esta consulta, podés ignorar este email o avisarnos respondiendo a este mensaje.</p>
 </div>

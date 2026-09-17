@@ -24,10 +24,19 @@ interface Message {
 const INITIAL_MESSAGE: Message = {
   id: "welcome",
   content:
-    "¡Hola! Soy el asistente virtual de NewSwindon. Puedo ayudarte con edades de inicio, exámenes Cambridge, propuestas para empresas y formas de contacto.",
+    "¡Hola! Te ayudo con cursos, Cambridge, empresas y contacto. Si querés avanzar, también podés dejar tus datos acá.",
   role: "assistant",
   timestamp: new Date(),
 };
+
+const LEAD_INTENT_PATTERN =
+  /(precio|arancel|inscrib|anotar|contact|whatsapp|llamar|empresa|curso|cambridge|horario|clase|consulta|info|informaci[oó]n|vacante)/i;
+
+const SUGGESTED_PROMPTS = [
+  "Quiero dejar mis datos",
+  "Busco inglés para empresa",
+  "Necesito preparar Cambridge",
+];
 
 export function Chatbot() {
   const [isOpen, setIsOpen] = useState(false);
@@ -38,6 +47,7 @@ export function Chatbot() {
   const [leadName, setLeadName] = useState("");
   const [leadEmail, setLeadEmail] = useState("");
   const [leadPhone, setLeadPhone] = useState("");
+  const [leadSuggestionVisible, setLeadSuggestionVisible] = useState(false);
   const messagesViewportRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -59,6 +69,7 @@ export function Chatbot() {
       setLeadEmail("");
       setLeadPhone("");
       setLeadOpen(false);
+      setLeadSuggestionVisible(false);
     },
   });
 
@@ -109,6 +120,12 @@ export function Chatbot() {
     const text = messageText?.trim() || input.trim();
     if (!text || isTyping) return;
 
+    if (text.toLowerCase().includes("dejar mis datos")) {
+      setLeadOpen(true);
+      setInput("");
+      return;
+    }
+
     const userMessage: Message = {
       id: Date.now().toString(),
       content: text,
@@ -131,6 +148,9 @@ export function Chatbot() {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, assistantMessage]);
+      if (LEAD_INTENT_PATTERN.test(text)) {
+        setLeadSuggestionVisible(true);
+      }
     } catch {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -140,6 +160,9 @@ export function Chatbot() {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, errorMessage]);
+      if (LEAD_INTENT_PATTERN.test(text)) {
+        setLeadSuggestionVisible(true);
+      }
     } finally {
       setIsTyping(false);
     }
@@ -377,10 +400,43 @@ export function Chatbot() {
                     </div>
                   </div>
                 )}
+                {leadSuggestionVisible && !isTyping && (
+                  <div className="ml-10 rounded-2xl border border-[rgba(14,91,120,0.14)] bg-white px-4 py-3 shadow-sm">
+                    <p className="m-0 text-sm font-semibold leading-5 text-[var(--foreground)]">
+                      ¿Querés que te contacten?
+                    </p>
+                    <p className="mb-3 mt-1 text-xs leading-5 text-[var(--muted-foreground)]">
+                      Dejá nombre, email y teléfono y seguimos la consulta directo.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => setLeadOpen(true)}
+                      className="h-9 rounded-full"
+                    >
+                      Dejar consulta
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="chatbot-composer shrink-0 border-t border-[rgba(23,50,77,0.08)] bg-white p-3">
+              {messages.length <= 1 && (
+                <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
+                  {SUGGESTED_PROMPTS.map(prompt => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      disabled={isTyping}
+                      onClick={() => void handleSend(prompt)}
+                      className="shrink-0 rounded-full border border-[rgba(23,50,77,0.1)] bg-[#fbf7ef] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] transition-colors hover:border-[rgba(14,91,120,0.28)] hover:bg-white disabled:opacity-60"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="mb-2 flex items-center justify-between gap-2 text-[11px] leading-4 text-[var(--muted-foreground)]">
                 <span>
                   Sugerencia: contá edad, nivel u objetivo para orientarte mejor.

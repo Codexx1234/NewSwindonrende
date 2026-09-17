@@ -668,13 +668,26 @@ export async function getAllContacts(
     query = query.orderBy(orderExpression) as typeof query;
 
     if (pagination) {
-      const limit = Math.min(Math.max(Math.trunc(pagination.limit), 1), 100);
+      const limit = Math.min(Math.max(Math.trunc(pagination.limit), 1), 5_000);
       const offset = Math.max((Math.trunc(pagination.page) - 1) * limit, 0);
       query = query.limit(limit).offset(offset) as typeof query;
     }
 
     const results = await query;
     return hydrateContacts(results);
+  });
+}
+
+export async function exportContacts(filters?: {
+  status?: Contact["status"];
+  contactType?: Contact["contactType"];
+  search?: string;
+}) {
+  return getAllContacts(filters, {
+    page: 1,
+    limit: 5_000,
+    sortBy: "createdAt",
+    sortDirection: "desc",
   });
 }
 
@@ -1132,6 +1145,61 @@ export async function getMetrics(days = 30) {
 
 export async function getRecentMetrics(days = 30) {
   return getMetrics(days);
+}
+
+export async function getContactInsights(days = 30) {
+  const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
+  return runQuery(async db => {
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - safeDays);
+    startDate.setHours(0, 0, 0, 0);
+
+    const rows = hydrateContacts(
+      await db
+        .select()
+        .from(contacts)
+        .where(gte(contacts.createdAt, startDate))
+        .orderBy(desc(contacts.createdAt))
+    );
+
+    const sourceCounts = new Map<string, number>();
+    const courseCounts = new Map<string, number>();
+    const hourCounts = new Map<number, number>();
+
+    for (const contact of rows) {
+      const source = String(contact.source || "Sitio web").trim() || "Sitio web";
+      const course =
+        String(contact.courseInterest || "Sin especificar").trim() ||
+        "Sin especificar";
+      const createdAt = contact.createdAt ? new Date(contact.createdAt) : null;
+      const hour =
+        createdAt && Number.isFinite(createdAt.getTime())
+          ? createdAt.getHours()
+          : 0;
+
+      sourceCounts.set(source, (sourceCounts.get(source) || 0) + 1);
+      courseCounts.set(course, (courseCounts.get(course) || 0) + 1);
+      hourCounts.set(hour, (hourCounts.get(hour) || 0) + 1);
+    }
+
+    const sortCounts = <T extends string | number>(entries: [T, number][]) =>
+      entries
+        .sort((a, b) => b[1] - a[1])
+        .map(([label, count]) => ({ label: String(label), count }));
+
+    return {
+      total: rows.length,
+      bySource: sortCounts([...sourceCounts.entries()]).slice(0, 6),
+      byCourse: sortCounts([...courseCounts.entries()]).slice(0, 6),
+      byHour: [...hourCounts.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([hour, count]) => ({
+          hour,
+          label: `${String(hour).padStart(2, "0")}:00`,
+          count,
+        })),
+    };
+  });
 }
 
 // ==================== PERFORMANCE VITALS ====================
