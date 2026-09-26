@@ -48,6 +48,9 @@ const contactSchema = z.object({
     .optional(),
   companyName: z.string().trim().max(255).optional(),
   employeeCount: z.string().trim().max(50).optional(),
+  privacyConsent: z
+    .boolean()
+    .refine(Boolean, "Aceptá la política de privacidad para continuar"),
   honeypot: z.string().max(0).optional(),
 });
 
@@ -103,6 +106,7 @@ export function ContactForm({
     mode: "onBlur",
     defaultValues: {
       courseInterest: defaultCourseInterest,
+      privacyConsent: false,
     },
   });
 
@@ -119,8 +123,10 @@ export function ContactForm({
     }
     clearErrors("companyName");
 
+    const { privacyConsent: _privacyConsent, ...contactData } = data;
+
     submitMutation.mutate({
-      ...data,
+      ...contactData,
       contactType,
       ...tracking,
     });
@@ -470,6 +476,46 @@ export function ContactForm({
         />
       </div>
 
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/80 p-4">
+        <label
+          htmlFor="privacyConsent"
+          className="flex items-start gap-3 text-sm leading-6 text-slate-700"
+        >
+          <input
+            id="privacyConsent"
+            type="checkbox"
+            aria-invalid={errors.privacyConsent ? "true" : "false"}
+            aria-describedby={
+              errors.privacyConsent ? "privacyConsent-error" : undefined
+            }
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-[var(--primary)] focus:ring-[var(--primary)]"
+            {...register("privacyConsent")}
+          />
+          <span>
+            Acepto que NewSwindon use mis datos para responder esta consulta,
+            según la{" "}
+            <a
+              href="/privacidad"
+              className="font-semibold text-[var(--primary)] underline"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              política de privacidad
+            </a>
+            .
+          </span>
+        </label>
+        {errors.privacyConsent && (
+          <p
+            id="privacyConsent-error"
+            className="text-sm text-destructive"
+            role="alert"
+          >
+            {errors.privacyConsent.message}
+          </p>
+        )}
+      </div>
+
       {submissionError && (
         <div
           id="contact-form-error"
@@ -517,8 +563,8 @@ export function ContactForm({
         className="text-center text-xs text-muted-foreground"
         aria-live="polite"
       >
-        Usaremos tus datos únicamente para responder esta consulta y orientarte
-        sobre nuestros cursos.
+        Usaremos tus datos únicamente para responder esta consulta, orientarte
+        sobre nuestros cursos y registrar el origen de la solicitud.
       </p>
     </form>
   );
