@@ -41,6 +41,10 @@ const socialLinks = [
   { href: "https://linkedin.com/company/newswindon", icon: Linkedin, label: "LinkedIn" },
 ];
 
+const hasAnalyticsConsent = () =>
+  typeof window !== "undefined" &&
+  window.localStorage.getItem("newswindon_cookie_consent") === "accepted";
+
 export function Footer() {
   const { data: phone } = trpc.settings.get.useQuery({ key: "site_phone" });
   const { data: email } = trpc.settings.get.useQuery({ key: "site_email" });
@@ -171,7 +175,9 @@ export function Footer() {
                 <Phone className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
                 <a
                   href={`tel:${displayPhone.replace(/\s/g, "")}`}
-                  onClick={() => trackPhoneClick.mutate()}
+                  onClick={() => {
+                    if (hasAnalyticsConsent()) trackPhoneClick.mutate();
+                  }}
                   className="transition-colors hover:text-white"
                 >
                   {displayPhone}
@@ -181,7 +187,9 @@ export function Footer() {
                 <Mail className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-200" />
                 <a
                   href={`mailto:${displayEmail}`}
-                  onClick={() => trackEmailClick.mutate()}
+                  onClick={() => {
+                    if (hasAnalyticsConsent()) trackEmailClick.mutate();
+                  }}
                   className="break-words transition-colors hover:text-white"
                 >
                   {displayEmail}
