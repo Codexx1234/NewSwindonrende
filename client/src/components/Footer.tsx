@@ -28,6 +28,13 @@ const offerings = [
   "Capacitación empresarial",
 ];
 
+const legalLinks = [
+  { href: "/privacidad", label: "Privacidad" },
+  { href: "/cookies", label: "Cookies" },
+  { href: "/terminos", label: "Términos" },
+  { href: "/reembolsos", label: "Pagos y reembolsos" },
+];
+
 const socialLinks = [
   { href: "https://facebook.com/newswindon", icon: Facebook, label: "Facebook" },
   { href: "https://instagram.com/newswindon", icon: Instagram, label: "Instagram" },
@@ -77,7 +84,7 @@ export function Footer() {
       <div className="absolute inset-x-0 top-0 h-px bg-white/10" />
 
       <div className="container relative py-10 md:py-14">
-        <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr_0.95fr_1.1fr] lg:items-start">
+        <div className="grid gap-8 lg:grid-cols-[1.15fr_0.75fr_0.9fr_0.8fr_1.05fr] lg:items-start">
           <div>
             <div className="flex items-center gap-3">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/12 bg-white/10 text-amber-200 shadow-[0_16px_28px_-20px_rgba(0,0,0,0.9)]">
@@ -142,6 +149,22 @@ export function Footer() {
           </div>
 
           <div>
+            <h4 className="text-lg text-white">Legal</h4>
+            <ul className="mt-4 space-y-3 text-sm text-white/85">
+              {legalLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
             <h4 className="text-lg text-white">Contacto</h4>
             <ul className="mt-4 space-y-4 text-sm leading-6 text-white/85">
               <li className="flex items-start gap-3">
@@ -182,8 +205,15 @@ export function Footer() {
         <div className="container flex flex-col gap-3 py-5 text-sm text-white/80 md:flex-row md:items-center md:justify-between">
           <p>© {currentYear} NewSwindon. Todos los derechos reservados.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <span>Sin matrícula</span>
-            <span>Sin derecho de examen</span>
+            <Link href="/privacidad" className="hover:text-white">
+              Privacidad
+            </Link>
+            <Link href="/cookies" className="hover:text-white">
+              Cookies
+            </Link>
+            <Link href="/terminos" className="hover:text-white">
+              Términos
+            </Link>
           </div>
         </div>
       </div>
