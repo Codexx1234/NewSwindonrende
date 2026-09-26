@@ -9,6 +9,10 @@ const publicPaths = [
   "/ingles-adolescentes-adultos",
   "/conversacion",
   "/profesorados-traductorado",
+  "/privacidad",
+  "/cookies",
+  "/terminos",
+  "/reembolsos",
 ];
 
 export const GET: APIRoute = ({ site }) => {
