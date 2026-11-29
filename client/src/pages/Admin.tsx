@@ -804,11 +804,7 @@ function DashboardOverview() {
 function ContactsManagement() {
   const [filters, setFilters] = useState<{
     status?:
-      | "nuevo"
-      | "contactado"
-      | "en_proceso"
-      | "cerrado"
-      | "no_interesado";
+      "nuevo" | "contactado" | "en_proceso" | "cerrado" | "no_interesado";
     contactType?: "individual" | "empresa";
     search?: string;
   }>({});
