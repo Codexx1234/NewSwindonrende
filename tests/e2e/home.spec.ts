@@ -212,9 +212,19 @@ test.describe("NewSwindon - Home Page", () => {
     await page.waitForTimeout(500);
     await launcher.click();
     await expect(launcher).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      page.getByRole("button", { name: "Necesito preparar Cambridge" })
-    ).toBeVisible();
+    const suggestedPrompt = page.getByRole("button", {
+      name: "Necesito preparar Cambridge",
+    });
+    await expect(suggestedPrompt).toBeVisible();
+    await suggestedPrompt.click();
+
+    const chatLog = page.getByRole("log");
+    const chatMessages = chatLog.locator("p");
+    await expect(chatMessages).toHaveCount(3);
+    await expect(chatMessages.nth(1)).toHaveText("Necesito preparar Cambridge");
+    await expect(chatMessages.nth(2)).not.toContainText(
+      "Disculpá, hubo un error al procesar tu consulta."
+    );
 
     const closeButton = page.getByTestId("chatbot-header-close");
     const closeIcon = closeButton.locator("svg");
