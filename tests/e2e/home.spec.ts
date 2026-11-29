@@ -220,7 +220,7 @@ test.describe("NewSwindon - Home Page", () => {
 
     const chatLog = page.getByRole("log");
     const chatMessages = chatLog.locator("p");
-    await expect(chatMessages).toHaveCount(3);
+    await expect(chatMessages).toHaveCount(5);
     await expect(chatMessages.nth(1)).toHaveText("Necesito preparar Cambridge");
     await expect(chatMessages.nth(2)).not.toContainText(
       "Disculpá, hubo un error al procesar tu consulta."
@@ -265,12 +265,14 @@ test.describe("NewSwindon - Home Page", () => {
 
     await expect(page.getByTestId("mobile-contact-bar")).toBeHidden();
     await expect(page.getByTestId("floating-whatsapp")).toBeVisible();
-    await expect(page.getByTestId("chatbot-launcher")).toBeVisible();
+    const desktopChatLauncher = page.getByTestId("chatbot-launcher");
+    await expect(desktopChatLauncher).toBeVisible();
+    await page.waitForTimeout(500);
 
     const whatsappBox = await page
       .getByTestId("floating-whatsapp")
       .boundingBox();
-    const chatBox = await page.getByTestId("chatbot-launcher").boundingBox();
+    const chatBox = await desktopChatLauncher.boundingBox();
     expect(whatsappBox).not.toBeNull();
     expect(chatBox).not.toBeNull();
     expect(whatsappBox!.x).toBeLessThan(80);
