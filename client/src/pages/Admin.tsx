@@ -216,7 +216,7 @@ function PerformanceOverview() {
     isError,
   } = trpc.metrics.getPerformanceSummary.useQuery(
     { days: 30 },
-    { staleTime: 60 * 1000, gcTime: 10 * 60 * 1000 },
+    { staleTime: 60 * 1000, gcTime: 10 * 60 * 1000 }
   );
   const preferredMetrics = ["LCP", "INP", "CLS", "FCP", "TTFB"];
   const orderedSummary = [...(summary ?? [])].sort((a, b) => {
@@ -298,7 +298,7 @@ function PerformanceOverview() {
                     <span
                       className={cn(
                         "rounded-full px-2 py-1 text-[11px] font-semibold",
-                        vitalRatingClass(rating),
+                        vitalRatingClass(rating)
                       )}
                     >
                       {ratingLabel}
@@ -340,11 +340,11 @@ function DashboardOverview() {
   });
   const { data: metrics } = trpc.metrics.getRecent.useQuery(
     { days: 7 },
-    { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 },
+    { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 }
   );
   const { data: leadInsights } = trpc.metrics.getLeadInsights.useQuery(
     { days: 30 },
-    { staleTime: 60 * 1000, gcTime: 5 * 60 * 1000 },
+    { staleTime: 60 * 1000, gcTime: 5 * 60 * 1000 }
   );
   const exportContactsMutation = trpc.contacts.exportAll.useMutation({
     onSuccess: exportedContacts => {
@@ -488,7 +488,7 @@ function DashboardOverview() {
             <div
               className={cn(
                 "mt-3 h-1 rounded-full bg-gradient-to-r opacity-60 group-hover:opacity-100 transition-opacity",
-                s.gradient,
+                s.gradient
               )}
             />
           </div>
@@ -828,7 +828,7 @@ function ContactsManagement() {
       sortBy: "createdAt",
       sortDirection: "desc",
     },
-    { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 },
+    { staleTime: 30 * 1000, gcTime: 5 * 60 * 1000 }
   );
   const contacts = contactsPage?.items ?? [];
   const totalItems = contactsPage?.totalItems ?? 0;
@@ -986,7 +986,7 @@ function ContactsManagement() {
                   if (!contacts.length) return;
                   downloadContactsCsv(contacts);
                   toast.success(
-                    `Exportada la página actual (${contacts.length} contactos)`,
+                    `Exportada la página actual (${contacts.length} contactos)`
                   );
                 }}
               >
@@ -1047,7 +1047,7 @@ function ContactsManagement() {
                           "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider",
                           contact.contactType === "empresa"
                             ? "bg-purple-100 text-purple-700"
-                            : "bg-blue-100 text-blue-700",
+                            : "bg-blue-100 text-blue-700"
                         )}
                       >
                         {contact.contactType === "empresa"
@@ -1087,7 +1087,7 @@ function ContactsManagement() {
                             contact.status === "cerrado" &&
                               "border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100",
                             contact.status === "en_proceso" &&
-                              "border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100",
+                              "border-purple-200 text-purple-700 bg-purple-50 hover:bg-purple-100"
                           )}
                         >
                           <SelectValue />
@@ -1113,7 +1113,7 @@ function ContactsManagement() {
                               "bg-slate-100 text-slate-600",
                             (!contact.priority ||
                               contact.priority === "normal") &&
-                              "bg-blue-100 text-blue-700",
+                              "bg-blue-100 text-blue-700"
                           )}
                         >
                           {contact.priority === "urgent"
@@ -1128,7 +1128,7 @@ function ContactsManagement() {
                           <span className="text-muted-foreground">
                             Próx:{" "}
                             {new Date(
-                              contact.nextFollowUpAt,
+                              contact.nextFollowUpAt
                             ).toLocaleDateString("es-AR")}
                           </span>
                         )}
@@ -1471,7 +1471,7 @@ function TestimonialsManagement() {
     isActive: true,
   });
   const [testimonialToDelete, setTestimonialToDelete] = useState<number | null>(
-    null,
+    null
   );
 
   const utils = trpc.useUtils();
@@ -1481,7 +1481,7 @@ function TestimonialsManagement() {
       staleTime: 60 * 1000,
       gcTime: 10 * 60 * 1000,
       refetchOnWindowFocus: true,
-    },
+    }
   );
   const createMutation = trpc.testimonials.create.useMutation({
     onSuccess: () => {
@@ -1725,7 +1725,7 @@ function TestimonialsManagement() {
               key={testimonial.id}
               className={cn(
                 "group border-none shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden",
-                !testimonial.isActive && "opacity-60 grayscale-[0.5]",
+                !testimonial.isActive && "opacity-60 grayscale-[0.5]"
               )}
             >
               <CardHeader className="pb-3">
@@ -1739,7 +1739,7 @@ function TestimonialsManagement() {
                             "h-3.5 w-3.5",
                             i < (testimonial.rating || 0)
                               ? "text-amber-400 fill-amber-400"
-                              : "text-muted/30",
+                              : "text-muted/30"
                           )}
                         />
                       ))}
@@ -1783,7 +1783,7 @@ function TestimonialsManagement() {
                       "text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full",
                       testimonial.isActive
                         ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-600",
+                        : "bg-slate-100 text-slate-600"
                     )}
                   >
                     {testimonial.isActive ? "Visible" : "Oculto"}
@@ -2047,7 +2047,7 @@ function ChatbotManagement() {
                           "px-2 py-1 rounded-full text-xs",
                           faq.isActive
                             ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-800",
+                            : "bg-gray-100 text-gray-800"
                         )}
                       >
                         {faq.isActive ? "Activa" : "Inactiva"}
@@ -2105,7 +2105,7 @@ function AdminTopNav({
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const visibleItems = navItems.filter(
-    item => !item.admin || user?.role === item.admin,
+    item => !item.admin || user?.role === item.admin
   );
 
   return (
@@ -2152,7 +2152,7 @@ function AdminTopNav({
                   "inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]",
                   isActive
                     ? "border-[#246bce]/15 bg-[#246bce]/10 text-[#246bce]"
-                    : "border-transparent text-slate-500 hover:border-[#d9e2ec] hover:bg-slate-50 hover:text-[#102a5c]",
+                    : "border-transparent text-slate-500 hover:border-[#d9e2ec] hover:bg-slate-50 hover:text-[#102a5c]"
                 )}
               >
                 <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -2252,7 +2252,7 @@ function AdminTopNav({
                     "flex min-h-11 items-center gap-3 rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce]",
                     isActive
                       ? "border-[#246bce]/15 bg-[#246bce]/10 text-[#246bce]"
-                      : "border-transparent text-slate-600 hover:border-[#d9e2ec] hover:bg-white hover:text-[#102a5c]",
+                      : "border-transparent text-slate-600 hover:border-[#d9e2ec] hover:bg-white hover:text-[#102a5c]"
                   )}
                 >
                   <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -2503,7 +2503,7 @@ function GalleryManagement() {
               key={image.id}
               className={cn(
                 "group border-none shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden",
-                !image.isActive && "opacity-60 grayscale-[0.5]",
+                !image.isActive && "opacity-60 grayscale-[0.5]"
               )}
             >
               <div className="aspect-video relative overflow-hidden">
@@ -2736,7 +2736,7 @@ function SettingsManagement({
 
     if (hasLatitude !== hasLongitude) {
       toast.error(
-        "Ingresá latitud y longitud juntas, o dejá ambas vacías para usar la dirección.",
+        "Ingresá latitud y longitud juntas, o dejá ambas vacías para usar la dirección."
       );
       return;
     }
@@ -2841,7 +2841,7 @@ function SettingsManagement({
                   "h-2.5 w-2.5 rounded-full",
                   operationalStatus?.database === "ok"
                     ? "bg-emerald-500"
-                    : "bg-rose-500",
+                    : "bg-rose-500"
                 )}
               />
               {isLoadingOperationalStatus
@@ -2861,7 +2861,7 @@ function SettingsManagement({
                   "h-2.5 w-2.5 rounded-full",
                   operationalStatus?.cache.ready
                     ? "bg-emerald-500"
-                    : "bg-slate-400",
+                    : "bg-slate-400"
                 )}
               />
               {operationalStatus?.cache.ready
@@ -2881,7 +2881,7 @@ function SettingsManagement({
                   "h-2.5 w-2.5 rounded-full",
                   operationalStatus?.integrations?.resend.configured
                     ? "bg-emerald-500"
-                    : "bg-amber-500",
+                    : "bg-amber-500"
                 )}
               />
               {operationalStatus?.integrations?.resend.configured
@@ -2916,7 +2916,7 @@ function SettingsManagement({
                   "h-2.5 w-2.5 rounded-full",
                   operationalStatus?.integrations?.uploads.cloudinaryConfigured
                     ? "bg-emerald-500"
-                    : "bg-slate-400",
+                    : "bg-slate-400"
                 )}
               />
               {operationalStatus?.integrations?.uploads.cloudinaryConfigured
@@ -2931,7 +2931,7 @@ function SettingsManagement({
             <p className="mt-1 text-sm font-semibold">
               {operationalStatus?.checkedAt
                 ? new Date(operationalStatus.checkedAt).toLocaleTimeString(
-                    "es-AR",
+                    "es-AR"
                   )
                 : "Pendiente"}
             </p>
@@ -3113,7 +3113,7 @@ function SettingsManagement({
               onCheckedChange={() =>
                 toggleFeature(
                   "feature_inscriptions",
-                  featureInscriptions || "false",
+                  featureInscriptions || "false"
                 )
               }
               disabled={setSettingMutation.isPending}
@@ -3174,7 +3174,7 @@ function SettingsManagement({
             <div
               className={cn(
                 "mt-1.5 h-2 w-2 rounded-full",
-                resendReady ? "bg-green-500" : "bg-amber-500",
+                resendReady ? "bg-green-500" : "bg-amber-500"
               )}
             />
             <span>
@@ -3294,12 +3294,12 @@ function AuditLogsManagement() {
                         <div className="flex flex-col">
                           <span>
                             {new Date(log.createdAt).toLocaleDateString(
-                              "es-AR",
+                              "es-AR"
                             )}
                           </span>
                           <span className="text-muted-foreground">
                             {new Date(log.createdAt).toLocaleTimeString(
-                              "es-AR",
+                              "es-AR"
                             )}
                           </span>
                         </div>
@@ -3318,7 +3318,7 @@ function AuditLogsManagement() {
                         <span
                           className={cn(
                             "px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border tracking-wider",
-                            getActionColor(log.action),
+                            getActionColor(log.action)
                           )}
                         >
                           {log.action.replace("_", " ")}
@@ -3354,7 +3354,7 @@ function AIDoctorManagement() {
   const runMutation = trpc.settings.runMaintenance.useMutation({
     onSuccess: data => {
       setOutput(
-        data.output + (data.errors ? "\n\nERRORES:\n" + data.errors : ""),
+        data.output + (data.errors ? "\n\nERRORES:\n" + data.errors : "")
       );
       toast.success("Diagnóstico finalizado");
       setIsExecuting(false);
@@ -3369,7 +3369,7 @@ function AIDoctorManagement() {
   const handleRun = (mode: "rules" | "ai") => {
     setIsExecuting(true);
     setOutput(
-      `Iniciando ${mode === "ai" ? "IA Doctor" : "Escaneo de Reglas"}...\nPor favor espera, esto puede tardar unos segundos...`,
+      `Iniciando ${mode === "ai" ? "IA Doctor" : "Escaneo de Reglas"}...\nPor favor espera, esto puede tardar unos segundos...`
     );
     runMutation.mutate({ mode });
   };
@@ -3481,7 +3481,7 @@ export default function Admin() {
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [editorDirty, setEditorDirty] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(
-    null,
+    null
   );
 
   const requestNavigation = useCallback(
@@ -3496,7 +3496,7 @@ export default function Admin() {
       window.location.assign(href);
       return true;
     },
-    [path, settingsDirty, editorDirty],
+    [path, settingsDirty, editorDirty]
   );
 
   if (loading) {
