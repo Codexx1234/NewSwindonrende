@@ -23,7 +23,6 @@ jobs:
     permissions:
       contents: read
       actions: read
-      security-events: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -39,7 +38,7 @@ jobs:
         with:
           category: /language:javascript-typescript
           output: ./codeql-results
-          upload: true
+          upload: false
 
       - name: Preserve CodeQL SARIF results
         if: always()
