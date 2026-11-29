@@ -16,6 +16,7 @@ export default tseslint.config(
       "test-results/**",
       "client/public/uploads/**",
       "drizzle/meta/**",
+      "presupuesto-local/**",
     ],
   },
   js.configs.recommended,
