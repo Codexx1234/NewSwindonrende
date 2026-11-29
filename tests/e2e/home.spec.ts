@@ -80,6 +80,7 @@ test.describe("NewSwindon - Home Page", () => {
       name: "Solicitar asesoramiento",
     });
     await expect(submitButton).toBeVisible();
+    await page.waitForTimeout(500);
     await submitButton.click();
     await expect(page.locator("#fullName-error")).toHaveText(
       "El nombre debe tener al menos 2 caracteres"
@@ -211,9 +212,19 @@ test.describe("NewSwindon - Home Page", () => {
     await page.waitForTimeout(500);
     await launcher.click();
     await expect(launcher).toHaveAttribute("aria-expanded", "true");
-    await expect(
-      page.getByRole("button", { name: "¿Qué cursos ofrecen?" })
-    ).toBeVisible();
+    const suggestedPrompt = page.getByRole("button", {
+      name: "Necesito preparar Cambridge",
+    });
+    await expect(suggestedPrompt).toBeVisible();
+    await suggestedPrompt.click();
+
+    const chatLog = page.getByRole("log");
+    const chatMessages = chatLog.locator("p");
+    await expect(chatMessages).toHaveCount(5);
+    await expect(chatMessages.nth(1)).toHaveText("Necesito preparar Cambridge");
+    await expect(chatMessages.nth(2)).not.toContainText(
+      "Disculpá, hubo un error al procesar tu consulta."
+    );
 
     const closeButton = page.getByTestId("chatbot-header-close");
     const closeIcon = closeButton.locator("svg");
@@ -254,12 +265,14 @@ test.describe("NewSwindon - Home Page", () => {
 
     await expect(page.getByTestId("mobile-contact-bar")).toBeHidden();
     await expect(page.getByTestId("floating-whatsapp")).toBeVisible();
-    await expect(page.getByTestId("chatbot-launcher")).toBeVisible();
+    const desktopChatLauncher = page.getByTestId("chatbot-launcher");
+    await expect(desktopChatLauncher).toBeVisible();
+    await page.waitForTimeout(500);
 
     const whatsappBox = await page
       .getByTestId("floating-whatsapp")
       .boundingBox();
-    const chatBox = await page.getByTestId("chatbot-launcher").boundingBox();
+    const chatBox = await desktopChatLauncher.boundingBox();
     expect(whatsappBox).not.toBeNull();
     expect(chatBox).not.toBeNull();
     expect(whatsappBox!.x).toBeLessThan(80);

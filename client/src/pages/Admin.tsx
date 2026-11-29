@@ -657,7 +657,8 @@ function DashboardOverview() {
             Consultas reales
           </CardTitle>
           <CardDescription>
-            Origen, cursos pedidos y horarios con más actividad · últimos 30 días
+            Origen, cursos pedidos y horarios con más actividad · últimos 30
+            días
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-3">
@@ -689,8 +690,13 @@ function DashboardOverview() {
               {rows.length ? (
                 <div className="space-y-2">
                   {rows.slice(0, 5).map(row => (
-                    <div key={row.label} className="flex items-center justify-between gap-3 text-sm">
-                      <span className="truncate text-muted-foreground">{row.label}</span>
+                    <div
+                      key={row.label}
+                      className="flex items-center justify-between gap-3 text-sm"
+                    >
+                      <span className="truncate text-muted-foreground">
+                        {row.label}
+                      </span>
                       <span className="rounded-full bg-background px-2 py-0.5 font-semibold">
                         {row.count}
                       </span>
@@ -2897,9 +2903,7 @@ function SettingsManagement({
                   ? "EMAIL_FROM cargado"
                   : "Falta EMAIL_FROM"}
               </li>
-              <li>
-                {email ? "Email destino cargado" : "Falta email destino"}
-              </li>
+              <li>{email ? "Email destino cargado" : "Falta email destino"}</li>
             </ul>
           </div>
           <div className="rounded-xl border bg-background p-3">

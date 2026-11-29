@@ -1167,7 +1167,8 @@ export async function getContactInsights(days = 30) {
     const hourCounts = new Map<number, number>();
 
     for (const contact of rows) {
-      const source = String(contact.source || "Sitio web").trim() || "Sitio web";
+      const source =
+        String(contact.source || "Sitio web").trim() || "Sitio web";
       const course =
         String(contact.courseInterest || "Sin especificar").trim() ||
         "Sin especificar";
