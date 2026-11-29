@@ -512,7 +512,7 @@ export async function runMigrations(): Promise<void> {
 // ==================== USERS ====================
 
 export async function getUserByOpenId(openId: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .select()
       .from(users)
@@ -524,7 +524,7 @@ export async function getUserByOpenId(openId: string) {
 
 export async function getUserByEmail(email: string) {
   const normalizedEmail = normalizeUserEmail(email);
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .select()
       .from(users)
@@ -538,7 +538,7 @@ export async function createUser(user: InsertUser) {
   const values = user.email
     ? { ...user, email: normalizeUserEmail(user.email) }
     : user;
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(users).values(values).returning();
     return results[0];
   });
@@ -549,7 +549,7 @@ export async function updateUser(id: number, user: Partial<InsertUser>) {
     typeof user.email === "string"
       ? { ...user, email: normalizeUserEmail(user.email) }
       : user;
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .update(users)
       .set({ ...values, updatedAt: new Date() })
@@ -560,14 +560,14 @@ export async function updateUser(id: number, user: Partial<InsertUser>) {
 }
 
 export async function getAllUsers() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db.select().from(users).orderBy(desc(users.createdAt));
   });
 }
 
 export async function deleteUser(id: number) {
-  return runQuery(async (db) => {
-    await db.transaction(async (tx) => {
+  return runQuery(async db => {
+    await db.transaction(async tx => {
       // Keep this explicit for installations that have not yet run the FK
       // migration. It also makes user deletion safe during rolling deploys.
       await tx
@@ -608,7 +608,7 @@ function hydrateContact(
 }
 
 function hydrateContacts(rows: Contact[]) {
-  return rows.map((contact) => hydrateContact(contact) as Contact);
+  return rows.map(contact => hydrateContact(contact) as Contact);
 }
 
 export async function createContact(contact: InsertContact) {
@@ -618,7 +618,7 @@ export async function createContact(contact: InsertContact) {
     encryptedData ? { ...clear, encryptedData } : { ...clear, ...sensitive }
   ) as InsertContact;
 
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(contacts).values(values).returning();
     return hydrateContact(results[0]);
   });
@@ -637,7 +637,7 @@ export async function getAllContacts(
     sortDirection?: ContactListSortDirection;
   },
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const conditions: SQL[] = [];
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
     if (filters?.contactType) {
@@ -696,7 +696,7 @@ export async function getContactsCount(filters?: {
   contactType?: Contact["contactType"];
   search?: string;
 }) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const conditions: SQL[] = [];
 
     if (filters?.status) conditions.push(eq(contacts.status, filters.status));
@@ -719,7 +719,7 @@ export async function getContactsCount(filters?: {
 }
 
 export async function getContactStats() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .select({
         status: contacts.status,
@@ -754,7 +754,7 @@ export async function updateContactStatus(
   status: Contact["status"],
   notes?: string,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const contactedAt =
       status === "contactado" || status === "en_proceso"
         ? new Date()
@@ -774,7 +774,7 @@ export async function updateContactStatus(
 }
 
 export async function markContactEmailSent(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db
       .update(contacts)
       .set({
@@ -787,7 +787,7 @@ export async function markContactEmailSent(id: number) {
 }
 
 export async function getContactById(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .select()
       .from(contacts)
@@ -800,10 +800,10 @@ export async function getContactById(id: number) {
 export async function updateContact(id: number, data: Partial<InsertContact>) {
   const { clear, sensitive } = splitContactSensitiveData(data);
   const hasSensitiveUpdates = CONTACT_SENSITIVE_FIELDS.some(
-    (field) => field in sensitive,
+    field => field in sensitive,
   );
 
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     let encryptedData: string | null | undefined;
     if (hasSensitiveUpdates) {
       const existing = await db
@@ -831,7 +831,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
 
       const legacySensitive = current
         ? Object.fromEntries(
-            CONTACT_SENSITIVE_FIELDS.flatMap((field) => {
+            CONTACT_SENSITIVE_FIELDS.flatMap(field => {
               const value = current[field];
               return value == null ? [] : [[field, value]];
             }),
@@ -851,7 +851,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
             ...clear,
             encryptedData,
             ...Object.fromEntries(
-              CONTACT_SENSITIVE_FIELDS.map((field) => [field, null]),
+              CONTACT_SENSITIVE_FIELDS.map(field => [field, null]),
             ),
           }
         : {
@@ -874,7 +874,7 @@ export async function getContact(id: number) {
 }
 
 export async function deleteContact(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(contacts).where(eq(contacts.id, id));
   });
 }
@@ -882,7 +882,7 @@ export async function deleteContact(id: number) {
 // ==================== TESTIMONIALS ====================
 
 export async function getAllTestimonials(onlyActive = true) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const query = db.select().from(testimonials);
     if (onlyActive) {
       return query
@@ -894,7 +894,7 @@ export async function getAllTestimonials(onlyActive = true) {
 }
 
 export async function createTestimonial(testimonial: InsertTestimonial) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .insert(testimonials)
       .values(testimonial)
@@ -907,7 +907,7 @@ export async function updateTestimonial(
   id: number,
   testimonial: Partial<InsertTestimonial>,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .update(testimonials)
       .set({ ...testimonial, updatedAt: new Date() })
@@ -918,7 +918,7 @@ export async function updateTestimonial(
 }
 
 export async function deleteTestimonial(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(testimonials).where(eq(testimonials.id, id));
   });
 }
@@ -930,7 +930,7 @@ export async function getActiveTestimonials() {
 // ==================== CHATBOT FAQS ====================
 
 export async function getAllChatbotFaqs(onlyActive = true) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const query = db.select().from(chatbotFaqs);
     if (onlyActive) {
       return query
@@ -942,7 +942,7 @@ export async function getAllChatbotFaqs(onlyActive = true) {
 }
 
 export async function createChatbotFaq(faq: InsertChatbotFaq) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(chatbotFaqs).values(faq).returning();
     return results[0];
   });
@@ -952,7 +952,7 @@ export async function updateChatbotFaq(
   id: number,
   faq: Partial<InsertChatbotFaq>,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .update(chatbotFaqs)
       .set({ ...faq, updatedAt: new Date() })
@@ -963,7 +963,7 @@ export async function updateChatbotFaq(
 }
 
 export async function deleteChatbotFaq(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(chatbotFaqs).where(eq(chatbotFaqs.id, id));
   });
 }
@@ -991,7 +991,7 @@ export async function deleteFaq(id: number) {
 // ==================== APPOINTMENTS ====================
 
 export async function createAppointment(appointment: InsertAppointment) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .insert(appointments)
       .values(appointment)
@@ -1001,7 +1001,7 @@ export async function createAppointment(appointment: InsertAppointment) {
 }
 
 export async function getAllAppointments() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db
       .select()
       .from(appointments)
@@ -1013,7 +1013,7 @@ export async function updateAppointmentStatus(
   id: number,
   status: Appointment["status"],
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .update(appointments)
       .set({ status, updatedAt: new Date() })
@@ -1024,7 +1024,7 @@ export async function updateAppointmentStatus(
 }
 
 export async function getPendingReminders() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const now = new Date();
     const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
@@ -1043,7 +1043,7 @@ export async function getPendingReminders() {
 }
 
 export async function markReminderSent(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db
       .update(appointments)
       .set({ reminderSent: true, updatedAt: new Date() })
@@ -1052,7 +1052,7 @@ export async function markReminderSent(id: number) {
 }
 
 export async function getAppointmentById(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .select()
       .from(appointments)
@@ -1066,7 +1066,7 @@ export async function updateAppointment(
   id: number,
   data: Partial<InsertAppointment>,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .update(appointments)
       .set({ ...data, updatedAt: new Date() })
@@ -1077,13 +1077,13 @@ export async function updateAppointment(
 }
 
 export async function deleteAppointment(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(appointments).where(eq(appointments.id, id));
   });
 }
 
 export async function checkAppointmentAvailability(date: Date) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const start = new Date(date);
     start.setUTCMinutes(0, 0, 0);
     const end = new Date(start.getTime() + 60 * 60 * 1000);
@@ -1108,7 +1108,7 @@ export async function checkAppointmentAvailability(date: Date) {
 export async function trackMetric(
   type: keyof Omit<DailyMetric, "id" | "date" | "updatedAt">,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const metricColumn = dailyMetrics[type];
@@ -1130,7 +1130,7 @@ export async function trackMetric(
 }
 
 export async function getMetrics(days = 30) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);
@@ -1149,7 +1149,7 @@ export async function getRecentMetrics(days = 30) {
 
 export async function getContactInsights(days = 30) {
   const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - safeDays);
     startDate.setHours(0, 0, 0, 0);
@@ -1226,7 +1226,7 @@ export type PerformanceVitalTrend = {
 };
 
 export async function recordPerformanceVital(vital: InsertPerformanceVital) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.insert(performanceVitals).values(vital);
   });
 }
@@ -1235,7 +1235,7 @@ export async function getPerformanceVitalSummary(
   days = 30,
 ): Promise<PerformanceVitalSummary[]> {
   const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const result = await db.execute(sql`
       SELECT
         "metricName",
@@ -1260,7 +1260,7 @@ export async function getPerformanceVitalTrend(
   days = 30,
 ): Promise<PerformanceVitalTrend[]> {
   const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const result = await db.execute(sql`
       SELECT
         TO_CHAR(DATE_TRUNC('day', "createdAt"), 'YYYY-MM-DD') AS day,
@@ -1280,13 +1280,13 @@ export async function getPerformanceVitalTrend(
 // ==================== AUDIT LOGS ====================
 
 export async function createAuditLog(log: InsertAuditLog) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.insert(auditLogs).values(log);
   });
 }
 
 export async function getAuditLogs(limit = 100) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db
       .select()
       .from(auditLogs)
@@ -1298,7 +1298,7 @@ export async function getAuditLogs(limit = 100) {
 // ==================== GALLERY ====================
 
 export async function getAllGalleryImages(onlyActive = true) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const query = db.select().from(gallery);
     if (onlyActive) {
       return query
@@ -1310,7 +1310,7 @@ export async function getAllGalleryImages(onlyActive = true) {
 }
 
 export async function createGalleryImage(image: InsertGalleryImage) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db.insert(gallery).values(image).returning();
     return results[0];
   });
@@ -1320,7 +1320,7 @@ export async function updateGalleryImage(
   id: number,
   image: Partial<InsertGalleryImage>,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .update(gallery)
       .set({ ...image, updatedAt: new Date() })
@@ -1331,7 +1331,7 @@ export async function updateGalleryImage(
 }
 
 export async function deleteGalleryImage(id: number) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     await db.delete(gallery).where(eq(gallery.id, id));
   });
 }
@@ -1369,7 +1369,7 @@ export async function getSetting(key: string) {
   }
 
   try {
-    const value = await runQuery(async (db) => {
+    const value = await runQuery(async db => {
       const results = await db
         .select()
         .from(settings)
@@ -1390,10 +1390,10 @@ export async function getSetting(key: string) {
 
 export async function getAllSettings() {
   try {
-    return await runQuery(async (db) => {
+    return await runQuery(async db => {
       const persisted = await db.select().from(settings);
       const persistedByKey = new Map(
-        persisted.map((setting) => [setting.key, setting]),
+        persisted.map(setting => [setting.key, setting]),
       );
       const result = Object.entries(DEFAULT_SETTINGS).map(([key, value]) => {
         const existing = persistedByKey.get(key);
@@ -1412,7 +1412,7 @@ export async function getAllSettings() {
       }
 
       await Promise.all(
-        result.map((setting) =>
+        result.map(setting =>
           redisSet(redisKey("setting", setting.key), setting.value, 60),
         ),
       );
@@ -1430,7 +1430,7 @@ export async function getAllSettings() {
 }
 
 export async function updateSetting(key: string, value: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const now = new Date();
     await db
       .insert(settings)
@@ -1451,8 +1451,8 @@ export async function setSetting(key: string, value: string) {
 export async function setSettingsBulk(
   updates: { key: string; value: string }[],
 ) {
-  return runQuery(async (db) => {
-    await db.transaction(async (tx) => {
+  return runQuery(async db => {
+    await db.transaction(async tx => {
       for (const update of updates) {
         const now = new Date();
         await tx
@@ -1466,7 +1466,7 @@ export async function setSettingsBulk(
     });
 
     await Promise.all(
-      updates.flatMap((update) => [
+      updates.flatMap(update => [
         redisDelete(redisKey("setting", update.key)),
         redisSet(redisKey("setting", update.key), update.value, 60),
       ]),
@@ -1477,13 +1477,13 @@ export async function setSettingsBulk(
 // ==================== CONTENT BLOCKS ====================
 
 export async function getContentBlocksByPage(page: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db.select().from(contentBlocks).where(eq(contentBlocks.page, page));
   });
 }
 
 export async function getAllContentBlocks() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db
       .select()
       .from(contentBlocks)
@@ -1492,7 +1492,7 @@ export async function getAllContentBlocks() {
 }
 
 export async function updateContentBlock(key: string, value: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const now = new Date();
     await db
       .insert(contentBlocks)
@@ -1515,8 +1515,8 @@ export async function updateContentBlock(key: string, value: string) {
 export async function bulkUpdateContentBlocks(
   updates: { key: string; value: string }[],
 ) {
-  return runQuery(async (db) => {
-    await db.transaction(async (tx) => {
+  return runQuery(async db => {
+    await db.transaction(async tx => {
       for (const update of updates) {
         const now = new Date();
         await tx
@@ -1540,7 +1540,7 @@ export async function bulkUpdateContentBlocks(
 }
 
 export async function getContentBlockByKey(key: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const results = await db
       .select()
       .from(contentBlocks)
@@ -1551,7 +1551,7 @@ export async function getContentBlockByKey(key: string) {
 }
 
 export async function resetContentBlock(key: string) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const rows = await db
       .select({ defaultValue: contentBlocks.defaultValue })
       .from(contentBlocks)
@@ -1606,7 +1606,7 @@ async function prunePageVersions(
 }
 
 export async function seedDefaultPageContent() {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     for (const seed of PAGE_COMPONENT_SEEDS) {
       const properties = sanitizePageComponentProperties(
         seed.componentType,
@@ -1634,7 +1634,7 @@ export async function seedDefaultPageContent() {
 }
 
 export async function getPageContent(pageSlug: PageSlug) {
-  return runQuery(async (db) =>
+  return runQuery(async db =>
     db
       .select()
       .from(pagesContent)
@@ -1658,7 +1658,7 @@ export async function getPublishedPageContent(pageSlug: PageSlug) {
     }
   }
 
-  const content = await runQuery(async (db) =>
+  const content = await runQuery(async db =>
     db
       .select({
         componentId: pagesContent.componentId,
@@ -1687,7 +1687,7 @@ export async function getPageContentById(
   pageSlug: PageSlug,
   componentId: string,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     const rows = await db
       .select()
       .from(pagesContent)
@@ -1710,8 +1710,8 @@ export async function updatePageComponent(
   changeReason = "Edición desde el Live Editor",
   isVisible?: boolean,
 ) {
-  return runQuery(async (db) =>
-    db.transaction(async (tx) => {
+  return runQuery(async db =>
+    db.transaction(async tx => {
       const rows = await tx
         .select()
         .from(pagesContent)
@@ -1776,10 +1776,10 @@ export async function reorderPageComponents(
   orders: Array<{ componentId: string; newOrder: number }>,
   changedBy: number,
 ) {
-  return runQuery(async (db) =>
-    db.transaction(async (tx) => {
+  return runQuery(async db =>
+    db.transaction(async tx => {
       const requestedOrders = new Map(
-        orders.map((order) => [order.componentId, order.newOrder]),
+        orders.map(order => [order.componentId, order.newOrder]),
       );
       const rows = await tx
         .select()
@@ -1826,8 +1826,8 @@ export async function duplicatePageComponent(
   componentId: string,
   changedBy: number,
 ) {
-  return runQuery(async (db) =>
-    db.transaction(async (tx) => {
+  return runQuery(async db =>
+    db.transaction(async tx => {
       const existingRows = await tx
         .select()
         .from(pagesContent)
@@ -1872,8 +1872,8 @@ export async function deletePageComponent(
   componentId: string,
   changedBy: number,
 ) {
-  return runQuery(async (db) =>
-    db.transaction(async (tx) => {
+  return runQuery(async db =>
+    db.transaction(async tx => {
       const rows = await tx
         .select()
         .from(pagesContent)
@@ -1919,7 +1919,7 @@ export async function getPageVersionHistory(
   pageSlug: PageSlug,
   componentId?: string,
 ) {
-  return runQuery(async (db) => {
+  return runQuery(async db => {
     return db
       .select()
       .from(pagesContentVersions)
@@ -1945,8 +1945,8 @@ export async function restorePageVersion(
   versionId: number,
   changedBy: number,
 ) {
-  return runQuery(async (db) =>
-    db.transaction(async (tx) => {
+  return runQuery(async db =>
+    db.transaction(async tx => {
       const versionRows = await tx
         .select()
         .from(pagesContentVersions)
@@ -2011,8 +2011,8 @@ export async function publishPageContent(
   publishedBy: number,
 ) {
   const publishedAt = new Date();
-  const result = await runQuery(async (db) =>
-    db.transaction(async (tx) => {
+  const result = await runQuery(async db =>
+    db.transaction(async tx => {
       const rows = await tx
         .select()
         .from(pagesContent)
