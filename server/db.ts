@@ -122,7 +122,7 @@ export async function closeDatabase(): Promise<void> {
 }
 
 async function runQuery<T>(
-  fn: (db: ReturnType<typeof drizzle>) => Promise<T>,
+  fn: (db: ReturnType<typeof drizzle>) => Promise<T>
 ): Promise<T> {
   const db = getDb();
   try {
@@ -153,7 +153,7 @@ export async function runMigrations(): Promise<void> {
       if (!message.includes("already exists")) {
         logger.warn(
           { err: serializeError(error) },
-          "Migration statement failed in non-production mode",
+          "Migration statement failed in non-production mode"
         );
       }
     }
@@ -162,19 +162,19 @@ export async function runMigrations(): Promise<void> {
   try {
     // Enums
     await run(
-      `DO $$ BEGIN CREATE TYPE role AS ENUM ('user','admin','super_admin'); EXCEPTION WHEN duplicate_object THEN null; END $$`,
+      `DO $$ BEGIN CREATE TYPE role AS ENUM ('user','admin','super_admin'); EXCEPTION WHEN duplicate_object THEN null; END $$`
     );
     await run(
-      `DO $$ BEGIN CREATE TYPE contact_type AS ENUM ('individual','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`,
+      `DO $$ BEGIN CREATE TYPE contact_type AS ENUM ('individual','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
     );
     await run(
-      `DO $$ BEGIN CREATE TYPE contact_status AS ENUM ('nuevo','contactado','en_proceso','cerrado','no_interesado'); EXCEPTION WHEN duplicate_object THEN null; END $$`,
+      `DO $$ BEGIN CREATE TYPE contact_status AS ENUM ('nuevo','contactado','en_proceso','cerrado','no_interesado'); EXCEPTION WHEN duplicate_object THEN null; END $$`
     );
     await run(
-      `DO $$ BEGIN CREATE TYPE appointment_type AS ENUM ('entrevista_nivel','consulta_general','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`,
+      `DO $$ BEGIN CREATE TYPE appointment_type AS ENUM ('entrevista_nivel','consulta_general','empresa'); EXCEPTION WHEN duplicate_object THEN null; END $$`
     );
     await run(
-      `DO $$ BEGIN CREATE TYPE appointment_status AS ENUM ('pendiente','confirmada','cancelada','completada'); EXCEPTION WHEN duplicate_object THEN null; END $$`,
+      `DO $$ BEGIN CREATE TYPE appointment_status AS ENUM ('pendiente','confirmada','cancelada','completada'); EXCEPTION WHEN duplicate_object THEN null; END $$`
     );
 
     // Tables
@@ -221,14 +221,14 @@ export async function runMigrations(): Promise<void> {
     )`);
 
     await run(
-      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "encryptedData" TEXT`,
+      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "encryptedData" TEXT`
     );
     await run(
-      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal'`,
+      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal'`
     );
     await run(`ALTER TABLE contacts ADD COLUMN IF NOT EXISTS tags TEXT`);
     await run(
-      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "nextFollowUpAt" TIMESTAMP`,
+      `ALTER TABLE contacts ADD COLUMN IF NOT EXISTS "nextFollowUpAt" TIMESTAMP`
     );
 
     await run(`CREATE TABLE IF NOT EXISTS testimonials (
@@ -290,13 +290,13 @@ export async function runMigrations(): Promise<void> {
     )`);
 
     await run(
-      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "phoneClicks" INTEGER NOT NULL DEFAULT 0`
     );
     await run(
-      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "emailClicks" INTEGER NOT NULL DEFAULT 0`
     );
     await run(
-      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE daily_metrics ADD COLUMN IF NOT EXISTS "mapClicks" INTEGER NOT NULL DEFAULT 0`
     );
 
     await run(`CREATE TABLE IF NOT EXISTS performance_vitals (
@@ -390,116 +390,116 @@ export async function runMigrations(): Promise<void> {
     // Existing databases may predate ON DELETE SET NULL. Recreate these three
     // constraints explicitly so user deletion never destroys historical records.
     await run(
-      `ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS "audit_logs_userId_fkey"`,
+      `ALTER TABLE audit_logs DROP CONSTRAINT IF EXISTS "audit_logs_userId_fkey"`
     );
     await run(
-      `ALTER TABLE audit_logs ADD CONSTRAINT "audit_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES users(id) ON DELETE SET NULL`,
+      `ALTER TABLE audit_logs ADD CONSTRAINT "audit_logs_userId_fkey" FOREIGN KEY ("userId") REFERENCES users(id) ON DELETE SET NULL`
     );
     await run(
-      `ALTER TABLE pages_content DROP CONSTRAINT IF EXISTS "pages_content_updatedBy_fkey"`,
+      `ALTER TABLE pages_content DROP CONSTRAINT IF EXISTS "pages_content_updatedBy_fkey"`
     );
     await run(
-      `ALTER TABLE pages_content ADD CONSTRAINT "pages_content_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES users(id) ON DELETE SET NULL`,
+      `ALTER TABLE pages_content ADD CONSTRAINT "pages_content_updatedBy_fkey" FOREIGN KEY ("updatedBy") REFERENCES users(id) ON DELETE SET NULL`
     );
     await run(
-      `ALTER TABLE pages_content_versions DROP CONSTRAINT IF EXISTS "pages_content_versions_changedBy_fkey"`,
+      `ALTER TABLE pages_content_versions DROP CONSTRAINT IF EXISTS "pages_content_versions_changedBy_fkey"`
     );
     await run(
-      `ALTER TABLE pages_content_versions ADD CONSTRAINT "pages_content_versions_changedBy_fkey" FOREIGN KEY ("changedBy") REFERENCES users(id) ON DELETE SET NULL`,
-    );
-
-    await run(
-      `CREATE UNIQUE INDEX IF NOT EXISTS pages_content_page_component_idx ON pages_content("pageSlug", "componentId")`,
-    );
-    await run(
-      `CREATE INDEX IF NOT EXISTS pages_content_page_order_idx ON pages_content("pageSlug", "sortOrder")`,
-    );
-    await run(
-      `CREATE INDEX IF NOT EXISTS pages_content_published_order_idx ON pages_content("pageSlug", "publishedSortOrder")`,
-    );
-    await run(
-      `CREATE INDEX IF NOT EXISTS pages_content_versions_component_changed_at_idx ON pages_content_versions("pageSlug", "componentId", "changedAt" DESC)`,
-    );
-    await run(
-      `CREATE INDEX IF NOT EXISTS pages_content_versions_page_changed_at_idx ON pages_content_versions("pageSlug", "changedAt" DESC)`,
+      `ALTER TABLE pages_content_versions ADD CONSTRAINT "pages_content_versions_changedBy_fkey" FOREIGN KEY ("changedBy") REFERENCES users(id) ON DELETE SET NULL`
     );
 
     await run(
-      `CREATE INDEX IF NOT EXISTS performance_vitals_metric_page_idx ON performance_vitals ("metricName", "pagePath")`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS pages_content_page_component_idx ON pages_content("pageSlug", "componentId")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS performance_vitals_created_at_idx ON performance_vitals ("createdAt")`,
+      `CREATE INDEX IF NOT EXISTS pages_content_page_order_idx ON pages_content("pageSlug", "sortOrder")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`,
+      `CREATE INDEX IF NOT EXISTS pages_content_published_order_idx ON pages_content("pageSlug", "publishedSortOrder")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS contacts_status_created_at_idx ON contacts(status, "createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS pages_content_versions_component_changed_at_idx ON pages_content_versions("pageSlug", "componentId", "changedAt" DESC)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS pages_content_versions_page_changed_at_idx ON pages_content_versions("pageSlug", "changedAt" DESC)`
+    );
+
+    await run(
+      `CREATE INDEX IF NOT EXISTS performance_vitals_metric_page_idx ON performance_vitals ("metricName", "pagePath")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`,
+      `CREATE INDEX IF NOT EXISTS performance_vitals_created_at_idx ON performance_vitals ("createdAt")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS contacts_next_follow_up_idx ON contacts("nextFollowUpAt") WHERE "nextFollowUpAt" IS NOT NULL`,
+      `CREATE INDEX IF NOT EXISTS idx_contacts_status ON contacts(status)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`,
+      `CREATE INDEX IF NOT EXISTS contacts_status_created_at_idx ON contacts(status, "createdAt" DESC)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS contacts_type_created_at_idx ON contacts("contactType", "createdAt" DESC)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`,
+      `CREATE INDEX IF NOT EXISTS contacts_email_idx ON contacts(email)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`,
+      `CREATE INDEX IF NOT EXISTS contacts_next_follow_up_idx ON contacts("nextFollowUpAt") WHERE "nextFollowUpAt" IS NOT NULL`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`,
+      `CREATE INDEX IF NOT EXISTS idx_contacts_contact_type ON contacts("contactType")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS appointments_status_date_idx ON appointments(status, "appointmentDate")`,
+      `CREATE INDEX IF NOT EXISTS idx_contacts_created_at ON contacts("createdAt" DESC)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS appointments_source_created_at_idx ON appointments(source, "createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_contacts_email_sent ON contacts("emailSent") WHERE "emailSent" IS FALSE`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`,
+      `CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments("appointmentDate")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`,
+      `CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`,
+      `CREATE INDEX IF NOT EXISTS appointments_status_date_idx ON appointments(status, "appointmentDate")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`,
+      `CREATE INDEX IF NOT EXISTS appointments_source_created_at_idx ON appointments(source, "createdAt" DESC)`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`,
+      `CREATE INDEX IF NOT EXISTS idx_testimonials_active ON testimonials("isActive") WHERE "isActive" = true`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_testimonials_order ON testimonials("displayOrder")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS audit_logs_user_created_at_idx ON audit_logs("userId", "createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_gallery_active ON gallery("isActive") WHERE "isActive" = true`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS audit_logs_entity_created_at_idx ON audit_logs("entityType", "entityId", "createdAt" DESC)`,
+      `CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery("displayOrder")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`,
+      `CREATE INDEX IF NOT EXISTS idx_audit_logs_user ON audit_logs("userId")`
     );
     await run(
-      `CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`,
+      `CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs("createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS audit_logs_user_created_at_idx ON audit_logs("userId", "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS audit_logs_entity_created_at_idx ON audit_logs("entityType", "entityId", "createdAt" DESC)`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_chatbot_faqs_active ON chatbot_faqs("isActive") WHERE "isActive" = true`
+    );
+    await run(
+      `CREATE INDEX IF NOT EXISTS idx_daily_metrics_date ON daily_metrics(date)`
     );
     await run(`CREATE INDEX IF NOT EXISTS users_email_idx ON users(email)`);
     await run(`DROP INDEX IF EXISTS users_email_unique_idx`);
     await run(
-      `CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique_idx ON users (LOWER(email)) WHERE email IS NOT NULL`,
+      `CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique_idx ON users (LOWER(email)) WHERE email IS NOT NULL`
     );
 
     await seedDefaultPageContent();
@@ -590,7 +590,7 @@ export async function deleteUser(id: number) {
 // ==================== CONTACTS ====================
 
 function hydrateContact(
-  contact: Contact | undefined | null,
+  contact: Contact | undefined | null
 ): Contact | null | undefined {
   if (!contact) return contact;
   const decrypted = decryptJson(contact.encryptedData);
@@ -635,7 +635,7 @@ export async function getAllContacts(
     limit: number;
     sortBy?: ContactListSortBy;
     sortDirection?: ContactListSortDirection;
-  },
+  }
 ) {
   return runQuery(async db => {
     const conditions: SQL[] = [];
@@ -646,7 +646,7 @@ export async function getAllContacts(
     if (filters?.search?.trim()) {
       const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
       conditions.push(
-        sql`(LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.phone}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.companyName}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.tags}, '')) LIKE ${searchTerm})`,
+        sql`(LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.phone}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.companyName}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.tags}, '')) LIKE ${searchTerm})`
       );
     }
 
@@ -706,7 +706,7 @@ export async function getContactsCount(filters?: {
     if (filters?.search?.trim()) {
       const searchTerm = `%${filters.search.trim().toLowerCase()}%`;
       conditions.push(
-        sql`(LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.phone}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.companyName}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.tags}, '')) LIKE ${searchTerm})`,
+        sql`(LOWER(${contacts.fullName}) LIKE ${searchTerm} OR LOWER(${contacts.email}) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.phone}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.companyName}, '')) LIKE ${searchTerm} OR LOWER(COALESCE(${contacts.tags}, '')) LIKE ${searchTerm})`
       );
     }
 
@@ -752,7 +752,7 @@ export async function getContactStats() {
 export async function updateContactStatus(
   id: number,
   status: Contact["status"],
-  notes?: string,
+  notes?: string
 ) {
   return runQuery(async db => {
     const contactedAt =
@@ -800,7 +800,7 @@ export async function getContactById(id: number) {
 export async function updateContact(id: number, data: Partial<InsertContact>) {
   const { clear, sensitive } = splitContactSensitiveData(data);
   const hasSensitiveUpdates = CONTACT_SENSITIVE_FIELDS.some(
-    field => field in sensitive,
+    field => field in sensitive
   );
 
   return runQuery(async db => {
@@ -815,7 +815,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
 
       if (current?.encryptedData && !isFieldEncryptionConfigured()) {
         throw new Error(
-          "Sensitive contact data cannot be updated while DATA_ENCRYPTION_KEY is unavailable",
+          "Sensitive contact data cannot be updated while DATA_ENCRYPTION_KEY is unavailable"
         );
       }
 
@@ -825,7 +825,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
         Object.keys(decryptedSensitive).length === 0
       ) {
         throw new Error(
-          "Sensitive contact data could not be decrypted; refusing to overwrite it",
+          "Sensitive contact data could not be decrypted; refusing to overwrite it"
         );
       }
 
@@ -834,7 +834,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
             CONTACT_SENSITIVE_FIELDS.flatMap(field => {
               const value = current[field];
               return value == null ? [] : [[field, value]];
-            }),
+            })
           )
         : {};
       const mergedSensitive = {
@@ -851,7 +851,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
             ...clear,
             encryptedData,
             ...Object.fromEntries(
-              CONTACT_SENSITIVE_FIELDS.map(field => [field, null]),
+              CONTACT_SENSITIVE_FIELDS.map(field => [field, null])
             ),
           }
         : {
@@ -905,7 +905,7 @@ export async function createTestimonial(testimonial: InsertTestimonial) {
 
 export async function updateTestimonial(
   id: number,
-  testimonial: Partial<InsertTestimonial>,
+  testimonial: Partial<InsertTestimonial>
 ) {
   return runQuery(async db => {
     const results = await db
@@ -950,7 +950,7 @@ export async function createChatbotFaq(faq: InsertChatbotFaq) {
 
 export async function updateChatbotFaq(
   id: number,
-  faq: Partial<InsertChatbotFaq>,
+  faq: Partial<InsertChatbotFaq>
 ) {
   return runQuery(async db => {
     const results = await db
@@ -1011,7 +1011,7 @@ export async function getAllAppointments() {
 
 export async function updateAppointmentStatus(
   id: number,
-  status: Appointment["status"],
+  status: Appointment["status"]
 ) {
   return runQuery(async db => {
     const results = await db
@@ -1036,8 +1036,8 @@ export async function getPendingReminders() {
           eq(appointments.status, "confirmada"),
           eq(appointments.reminderSent, false),
           gte(appointments.appointmentDate, now),
-          lt(appointments.appointmentDate, tomorrow),
-        ),
+          lt(appointments.appointmentDate, tomorrow)
+        )
       );
   });
 }
@@ -1064,7 +1064,7 @@ export async function getAppointmentById(id: number) {
 
 export async function updateAppointment(
   id: number,
-  data: Partial<InsertAppointment>,
+  data: Partial<InsertAppointment>
 ) {
   return runQuery(async db => {
     const results = await db
@@ -1095,8 +1095,8 @@ export async function checkAppointmentAvailability(date: Date) {
         and(
           gte(appointments.appointmentDate, start),
           lt(appointments.appointmentDate, end),
-          ne(appointments.status, "cancelada"),
-        ),
+          ne(appointments.status, "cancelada")
+        )
       )
       .limit(1);
     return results.length === 0;
@@ -1106,7 +1106,7 @@ export async function checkAppointmentAvailability(date: Date) {
 // ==================== METRICS ====================
 
 export async function trackMetric(
-  type: keyof Omit<DailyMetric, "id" | "date" | "updatedAt">,
+  type: keyof Omit<DailyMetric, "id" | "date" | "updatedAt">
 ) {
   return runQuery(async db => {
     const today = new Date();
@@ -1159,7 +1159,7 @@ export async function getContactInsights(days = 30) {
         .select()
         .from(contacts)
         .where(gte(contacts.createdAt, startDate))
-        .orderBy(desc(contacts.createdAt)),
+        .orderBy(desc(contacts.createdAt))
     );
 
     const sourceCounts = new Map<string, number>();
@@ -1232,7 +1232,7 @@ export async function recordPerformanceVital(vital: InsertPerformanceVital) {
 }
 
 export async function getPerformanceVitalSummary(
-  days = 30,
+  days = 30
 ): Promise<PerformanceVitalSummary[]> {
   const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
   return runQuery(async db => {
@@ -1257,7 +1257,7 @@ export async function getPerformanceVitalSummary(
 }
 
 export async function getPerformanceVitalTrend(
-  days = 30,
+  days = 30
 ): Promise<PerformanceVitalTrend[]> {
   const safeDays = Math.min(Math.max(Math.trunc(days), 1), 90);
   return runQuery(async db => {
@@ -1318,7 +1318,7 @@ export async function createGalleryImage(image: InsertGalleryImage) {
 
 export async function updateGalleryImage(
   id: number,
-  image: Partial<InsertGalleryImage>,
+  image: Partial<InsertGalleryImage>
 ) {
   return runQuery(async db => {
     const results = await db
@@ -1382,7 +1382,7 @@ export async function getSetting(key: string) {
   } catch (error) {
     logger.warn(
       { err: serializeError(error), setting: key },
-      "Using fallback setting value",
+      "Using fallback setting value"
     );
     return DEFAULT_SETTINGS[key] ?? null;
   }
@@ -1393,7 +1393,7 @@ export async function getAllSettings() {
     return await runQuery(async db => {
       const persisted = await db.select().from(settings);
       const persistedByKey = new Map(
-        persisted.map(setting => [setting.key, setting]),
+        persisted.map(setting => [setting.key, setting])
       );
       const result = Object.entries(DEFAULT_SETTINGS).map(([key, value]) => {
         const existing = persistedByKey.get(key);
@@ -1413,8 +1413,8 @@ export async function getAllSettings() {
 
       await Promise.all(
         result.map(setting =>
-          redisSet(redisKey("setting", setting.key), setting.value, 60),
-        ),
+          redisSet(redisKey("setting", setting.key), setting.value, 60)
+        )
       );
       return result;
     });
@@ -1449,7 +1449,7 @@ export async function setSetting(key: string, value: string) {
 }
 
 export async function setSettingsBulk(
-  updates: { key: string; value: string }[],
+  updates: { key: string; value: string }[]
 ) {
   return runQuery(async db => {
     await db.transaction(async tx => {
@@ -1469,7 +1469,7 @@ export async function setSettingsBulk(
       updates.flatMap(update => [
         redisDelete(redisKey("setting", update.key)),
         redisSet(redisKey("setting", update.key), update.value, 60),
-      ]),
+      ])
     );
   });
 }
@@ -1513,7 +1513,7 @@ export async function updateContentBlock(key: string, value: string) {
 }
 
 export async function bulkUpdateContentBlocks(
-  updates: { key: string; value: string }[],
+  updates: { key: string; value: string }[]
 ) {
   return runQuery(async db => {
     await db.transaction(async tx => {
@@ -1580,7 +1580,7 @@ function pageCacheKey(pageSlug: PageSlug) {
 async function prunePageVersions(
   db: any,
   pageSlug: PageSlug,
-  componentId: string,
+  componentId: string
 ) {
   const versions = await db
     .select({ id: pagesContentVersions.id })
@@ -1588,12 +1588,12 @@ async function prunePageVersions(
     .where(
       and(
         eq(pagesContentVersions.pageSlug, pageSlug),
-        eq(pagesContentVersions.componentId, componentId),
-      ),
+        eq(pagesContentVersions.componentId, componentId)
+      )
     )
     .orderBy(
       desc(pagesContentVersions.changedAt),
-      desc(pagesContentVersions.id),
+      desc(pagesContentVersions.id)
     );
   const staleIds = versions
     .slice(50)
@@ -1610,7 +1610,7 @@ export async function seedDefaultPageContent() {
     for (const seed of PAGE_COMPONENT_SEEDS) {
       const properties = sanitizePageComponentProperties(
         seed.componentType,
-        seed.properties,
+        seed.properties
       );
       await db
         .insert(pagesContent)
@@ -1641,10 +1641,10 @@ export async function getPageContent(pageSlug: PageSlug) {
       .where(
         and(
           eq(pagesContent.pageSlug, pageSlug),
-          eq(pagesContent.isDeleted, false),
-        ),
+          eq(pagesContent.isDeleted, false)
+        )
       )
-      .orderBy(asc(pagesContent.sortOrder), asc(pagesContent.id)),
+      .orderBy(asc(pagesContent.sortOrder), asc(pagesContent.id))
   );
 }
 
@@ -1673,10 +1673,10 @@ export async function getPublishedPageContent(pageSlug: PageSlug) {
       .where(
         and(
           eq(pagesContent.pageSlug, pageSlug),
-          eq(pagesContent.isDeleted, false),
-        ),
+          eq(pagesContent.isDeleted, false)
+        )
       )
-      .orderBy(asc(pagesContent.publishedSortOrder), asc(pagesContent.id)),
+      .orderBy(asc(pagesContent.publishedSortOrder), asc(pagesContent.id))
   );
 
   await redisSet(pageCacheKey(pageSlug), JSON.stringify(content), 300);
@@ -1685,7 +1685,7 @@ export async function getPublishedPageContent(pageSlug: PageSlug) {
 
 export async function getPageContentById(
   pageSlug: PageSlug,
-  componentId: string,
+  componentId: string
 ) {
   return runQuery(async db => {
     const rows = await db
@@ -1694,8 +1694,8 @@ export async function getPageContentById(
       .where(
         and(
           eq(pagesContent.pageSlug, pageSlug),
-          eq(pagesContent.componentId, componentId),
-        ),
+          eq(pagesContent.componentId, componentId)
+        )
       )
       .limit(1);
     return rows[0] ?? null;
@@ -1708,7 +1708,7 @@ export async function updatePageComponent(
   properties: unknown,
   changedBy: number,
   changeReason = "Edición desde el Live Editor",
-  isVisible?: boolean,
+  isVisible?: boolean
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1719,8 +1719,8 @@ export async function updatePageComponent(
           and(
             eq(pagesContent.pageSlug, pageSlug),
             eq(pagesContent.componentId, componentId),
-            eq(pagesContent.isDeleted, false),
-          ),
+            eq(pagesContent.isDeleted, false)
+          )
         )
         .limit(1);
       const existing = rows[0];
@@ -1728,7 +1728,7 @@ export async function updatePageComponent(
 
       const nextProperties = sanitizePageComponentProperties(
         existing.componentType as PageComponentType,
-        properties,
+        properties
       );
       const nextVisible = isVisible ?? existing.isVisible;
       const changed =
@@ -1767,19 +1767,19 @@ export async function updatePageComponent(
         updatedAt: new Date(),
         updatedBy: changedBy,
       };
-    }),
+    })
   );
 }
 
 export async function reorderPageComponents(
   pageSlug: PageSlug,
   orders: Array<{ componentId: string; newOrder: number }>,
-  changedBy: number,
+  changedBy: number
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
       const requestedOrders = new Map(
-        orders.map(order => [order.componentId, order.newOrder]),
+        orders.map(order => [order.componentId, order.newOrder])
       );
       const rows = await tx
         .select()
@@ -1787,8 +1787,8 @@ export async function reorderPageComponents(
         .where(
           and(
             eq(pagesContent.pageSlug, pageSlug),
-            eq(pagesContent.isDeleted, false),
-          ),
+            eq(pagesContent.isDeleted, false)
+          )
         );
       for (const row of rows) {
         const newOrder = requestedOrders.get(row.componentId);
@@ -1817,14 +1817,14 @@ export async function reorderPageComponents(
         await prunePageVersions(tx, pageSlug, row.componentId);
       }
       return true;
-    }),
+    })
   );
 }
 
 export async function duplicatePageComponent(
   pageSlug: PageSlug,
   componentId: string,
-  changedBy: number,
+  changedBy: number
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1834,8 +1834,8 @@ export async function duplicatePageComponent(
         .where(
           and(
             eq(pagesContent.pageSlug, pageSlug),
-            eq(pagesContent.componentId, componentId),
-          ),
+            eq(pagesContent.componentId, componentId)
+          )
         )
         .limit(1);
       const existing = existingRows[0];
@@ -1852,7 +1852,7 @@ export async function duplicatePageComponent(
           parentComponentId: existing.parentComponentId,
           properties: clonePageProperties(existing.properties),
           publishedProperties: clonePageProperties(
-            existing.publishedProperties,
+            existing.publishedProperties
           ),
           elementHierarchy: [...existing.elementHierarchy],
           sortOrder: existing.sortOrder + 1,
@@ -1863,14 +1863,14 @@ export async function duplicatePageComponent(
         })
         .returning();
       return created ?? null;
-    }),
+    })
   );
 }
 
 export async function deletePageComponent(
   pageSlug: PageSlug,
   componentId: string,
-  changedBy: number,
+  changedBy: number
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1880,8 +1880,8 @@ export async function deletePageComponent(
         .where(
           and(
             eq(pagesContent.pageSlug, pageSlug),
-            eq(pagesContent.componentId, componentId),
-          ),
+            eq(pagesContent.componentId, componentId)
+          )
         )
         .limit(1);
       const existing = rows[0];
@@ -1911,13 +1911,13 @@ export async function deletePageComponent(
         .returning();
       await prunePageVersions(tx, pageSlug, componentId);
       return deleted ?? null;
-    }),
+    })
   );
 }
 
 export async function getPageVersionHistory(
   pageSlug: PageSlug,
-  componentId?: string,
+  componentId?: string
 ) {
   return runQuery(async db => {
     return db
@@ -1928,12 +1928,12 @@ export async function getPageVersionHistory(
           eq(pagesContentVersions.pageSlug, pageSlug),
           componentId
             ? eq(pagesContentVersions.componentId, componentId)
-            : undefined,
-        ),
+            : undefined
+        )
       )
       .orderBy(
         desc(pagesContentVersions.changedAt),
-        desc(pagesContentVersions.id),
+        desc(pagesContentVersions.id)
       )
       .limit(50);
   });
@@ -1943,7 +1943,7 @@ export async function restorePageVersion(
   pageSlug: PageSlug,
   componentId: string,
   versionId: number,
-  changedBy: number,
+  changedBy: number
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1954,8 +1954,8 @@ export async function restorePageVersion(
           and(
             eq(pagesContentVersions.id, versionId),
             eq(pagesContentVersions.pageSlug, pageSlug),
-            eq(pagesContentVersions.componentId, componentId),
-          ),
+            eq(pagesContentVersions.componentId, componentId)
+          )
         )
         .limit(1);
       const version = versionRows[0];
@@ -1966,8 +1966,8 @@ export async function restorePageVersion(
         .where(
           and(
             eq(pagesContent.pageSlug, pageSlug),
-            eq(pagesContent.componentId, componentId),
-          ),
+            eq(pagesContent.componentId, componentId)
+          )
         )
         .limit(1);
       const existing = rows[0];
@@ -2002,13 +2002,13 @@ export async function restorePageVersion(
         .returning();
       await prunePageVersions(tx, pageSlug, componentId);
       return restored ?? null;
-    }),
+    })
   );
 }
 
 export async function publishPageContent(
   pageSlug: PageSlug,
-  publishedBy: number,
+  publishedBy: number
 ) {
   const publishedAt = new Date();
   const result = await runQuery(async db =>
@@ -2031,7 +2031,7 @@ export async function publishPageContent(
           .where(eq(pagesContent.id, row.id));
       }
       return { publishedAt, componentCount: rows.length };
-    }),
+    })
   );
   await redisDelete(pageCacheKey(pageSlug));
   return result;
