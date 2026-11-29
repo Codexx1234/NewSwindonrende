@@ -80,6 +80,7 @@ test.describe("NewSwindon - Home Page", () => {
       name: "Solicitar asesoramiento",
     });
     await expect(submitButton).toBeVisible();
+    await page.waitForTimeout(500);
     await submitButton.click();
     await expect(page.locator("#fullName-error")).toHaveText(
       "El nombre debe tener al menos 2 caracteres"
@@ -212,7 +213,7 @@ test.describe("NewSwindon - Home Page", () => {
     await launcher.click();
     await expect(launcher).toHaveAttribute("aria-expanded", "true");
     await expect(
-      page.getByRole("button", { name: "¿Qué cursos ofrecen?" })
+      page.getByRole("button", { name: "Necesito preparar Cambridge" })
     ).toBeVisible();
 
     const closeButton = page.getByTestId("chatbot-header-close");
