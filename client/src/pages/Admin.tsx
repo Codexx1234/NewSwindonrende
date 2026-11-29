@@ -120,7 +120,7 @@ function downloadContactsCsv(contacts: Array<Record<string, any>>): void {
     "Email enviado",
     "Fecha",
   ];
-  const rows = contacts.map((contact) => [
+  const rows = contacts.map(contact => [
     contact.id,
     contact.fullName,
     contact.email,
@@ -150,7 +150,7 @@ function downloadContactsCsv(contacts: Array<Record<string, any>>): void {
       : "",
   ]);
   const csv = [headers, ...rows]
-    .map((row) => row.map(csvCell).join(","))
+    .map(row => row.map(csvCell).join(","))
     .join("\\r\\n");
   const blob = new Blob([`\\uFEFF${csv}\\r\\n`], {
     type: "text/csv;charset=utf-8",
@@ -260,7 +260,7 @@ function PerformanceOverview() {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {orderedSummary.slice(0, 9).map((item) => {
+            {orderedSummary.slice(0, 9).map(item => {
               const goodShare = item.samples
                 ? Math.round((item.goodSamples / item.samples) * 100)
                 : 0;
@@ -347,7 +347,7 @@ function DashboardOverview() {
     { staleTime: 60 * 1000, gcTime: 5 * 60 * 1000 },
   );
   const exportContactsMutation = trpc.contacts.exportAll.useMutation({
-    onSuccess: (exportedContacts) => {
+    onSuccess: exportedContacts => {
       downloadContactsCsv(exportedContacts);
       toast.success(`Exportados ${exportedContacts.length} contactos`);
     },
@@ -358,7 +358,7 @@ function DashboardOverview() {
 
   const stats = {
     total: contacts?.length || 0,
-    nuevos: contacts?.filter((c) => c.status === "nuevo").length || 0,
+    nuevos: contacts?.filter(c => c.status === "nuevo").length || 0,
     forms:
       metrics?.reduce((acc, m) => acc + (m.contactSubmissions || 0), 0) || 0,
     whatsapp:
@@ -523,7 +523,7 @@ function DashboardOverview() {
                 />
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(d) =>
+                  tickFormatter={d =>
                     new Date(d).toLocaleDateString("es-AR", {
                       day: "numeric",
                       month: "short",
@@ -542,7 +542,7 @@ function DashboardOverview() {
                     boxShadow: "0 8px 30px rgba(0,0,0,0.12)",
                     fontSize: "13px",
                   }}
-                  labelFormatter={(d) =>
+                  labelFormatter={d =>
                     new Date(d).toLocaleDateString("es-AR", {
                       weekday: "long",
                       day: "numeric",
@@ -586,7 +586,7 @@ function DashboardOverview() {
                 />
                 <XAxis
                   dataKey="date"
-                  tickFormatter={(d) =>
+                  tickFormatter={d =>
                     new Date(d).toLocaleDateString("es-AR", {
                       day: "numeric",
                       month: "short",
@@ -689,7 +689,7 @@ function DashboardOverview() {
               </div>
               {rows.length ? (
                 <div className="space-y-2">
-                  {rows.slice(0, 5).map((row) => (
+                  {rows.slice(0, 5).map(row => (
                     <div
                       key={row.label}
                       className="flex items-center justify-between gap-3 text-sm"
@@ -929,7 +929,7 @@ function ContactsManagement() {
             <div className="flex flex-wrap gap-2">
               <Select
                 value={filters.status || "all"}
-                onValueChange={(v) =>
+                onValueChange={v =>
                   updateFilters({
                     ...filters,
                     status: v === "all" ? undefined : (v as any),
@@ -949,7 +949,7 @@ function ContactsManagement() {
               </Select>
               <Select
                 value={filters.contactType || "all"}
-                onValueChange={(v) =>
+                onValueChange={v =>
                   updateFilters({
                     ...filters,
                     contactType: v === "all" ? undefined : (v as any),
@@ -971,7 +971,7 @@ function ContactsManagement() {
                 <Input
                   placeholder="Buscar por nombre o email..."
                   value={filters.search || ""}
-                  onChange={(e) =>
+                  onChange={e =>
                     updateFilters({ ...filters, search: e.target.value })
                   }
                   className="bg-background pl-9"
@@ -1021,7 +1021,7 @@ function ContactsManagement() {
                   </TableCell>
                 </TableRow>
               ) : (
-                contacts?.map((contact) => (
+                contacts?.map(contact => (
                   <TableRow
                     key={contact.id}
                     className="hover:bg-muted/5 transition-colors"
@@ -1070,7 +1070,7 @@ function ContactsManagement() {
                     <TableCell>
                       <Select
                         value={contact.status}
-                        onValueChange={(value) =>
+                        onValueChange={value =>
                           updateStatusMutation.mutate({
                             id: contact.id,
                             status: value as any,
@@ -1226,9 +1226,7 @@ function ContactsManagement() {
             size="sm"
             aria-label="Página anterior"
             disabled={page <= 1 || isFetching}
-            onClick={() =>
-              setPage((currentPage) => Math.max(1, currentPage - 1))
-            }
+            onClick={() => setPage(currentPage => Math.max(1, currentPage - 1))}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -1241,7 +1239,7 @@ function ContactsManagement() {
             aria-label="Página siguiente"
             disabled={page >= totalPages || isFetching}
             onClick={() =>
-              setPage((currentPage) => Math.min(totalPages, currentPage + 1))
+              setPage(currentPage => Math.min(totalPages, currentPage + 1))
             }
           >
             <ChevronRight className="h-4 w-4" />
@@ -1263,7 +1261,7 @@ function ContactsManagement() {
               <Label>Nombre</Label>
               <Input
                 value={editFormData.fullName || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, fullName: e.target.value })
                 }
               />
@@ -1273,7 +1271,7 @@ function ContactsManagement() {
               <Input
                 type="email"
                 value={editFormData.email || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, email: e.target.value })
                 }
               />
@@ -1282,7 +1280,7 @@ function ContactsManagement() {
               <Label>Teléfono</Label>
               <Input
                 value={editFormData.phone || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, phone: e.target.value })
                 }
               />
@@ -1291,7 +1289,7 @@ function ContactsManagement() {
               <Label>Edad</Label>
               <Input
                 value={editFormData.age || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, age: e.target.value })
                 }
               />
@@ -1300,7 +1298,7 @@ function ContactsManagement() {
               <Label>Nivel Actual</Label>
               <Input
                 value={editFormData.currentLevel || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({
                     ...editFormData,
                     currentLevel: e.target.value,
@@ -1312,7 +1310,7 @@ function ContactsManagement() {
               <Label>Interés de Curso</Label>
               <Input
                 value={editFormData.courseInterest || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({
                     ...editFormData,
                     courseInterest: e.target.value,
@@ -1324,7 +1322,7 @@ function ContactsManagement() {
               <Label>Mensaje</Label>
               <Textarea
                 value={editFormData.message || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, message: e.target.value })
                 }
               />
@@ -1333,7 +1331,7 @@ function ContactsManagement() {
               <Label>Empresa</Label>
               <Input
                 value={editFormData.companyName || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({
                     ...editFormData,
                     companyName: e.target.value,
@@ -1345,7 +1343,7 @@ function ContactsManagement() {
               <Label>Cantidad de Empleados</Label>
               <Input
                 value={editFormData.employeeCount || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({
                     ...editFormData,
                     employeeCount: e.target.value,
@@ -1357,7 +1355,7 @@ function ContactsManagement() {
               <Label>Estado</Label>
               <Select
                 value={editFormData.status}
-                onValueChange={(v) =>
+                onValueChange={v =>
                   setEditFormData({ ...editFormData, status: v })
                 }
               >
@@ -1376,7 +1374,7 @@ function ContactsManagement() {
               <Label>Prioridad</Label>
               <Select
                 value={editFormData.priority || "normal"}
-                onValueChange={(v) =>
+                onValueChange={v =>
                   setEditFormData({ ...editFormData, priority: v })
                 }
               >
@@ -1396,7 +1394,7 @@ function ContactsManagement() {
               <Input
                 type="date"
                 value={editFormData.nextFollowUpAt || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({
                     ...editFormData,
                     nextFollowUpAt: e.target.value,
@@ -1409,7 +1407,7 @@ function ContactsManagement() {
               <Input
                 placeholder="empresa, instagram, urgente"
                 value={editFormData.tags || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, tags: e.target.value })
                 }
               />
@@ -1418,7 +1416,7 @@ function ContactsManagement() {
               <Label>Notas</Label>
               <Input
                 value={editFormData.notes || ""}
-                onChange={(e) =>
+                onChange={e =>
                   setEditFormData({ ...editFormData, notes: e.target.value })
                 }
               />
@@ -1445,7 +1443,7 @@ function ContactsManagement() {
       </Dialog>
       <ConfirmActionDialog
         open={contactToDelete !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) setContactToDelete(null);
         }}
         title="Eliminar contacto"
@@ -1492,7 +1490,7 @@ function TestimonialsManagement() {
       resetForm();
       utils.testimonials.listAll.invalidate();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al crear el testimonio");
     },
   });
@@ -1503,7 +1501,7 @@ function TestimonialsManagement() {
       resetForm();
       utils.testimonials.listAll.invalidate();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al actualizar el testimonio");
     },
   });
@@ -1512,7 +1510,7 @@ function TestimonialsManagement() {
       toast.success("Testimonio eliminado");
       utils.testimonials.listAll.invalidate();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al eliminar el testimonio");
     },
   });
@@ -1575,7 +1573,7 @@ function TestimonialsManagement() {
         </div>
         <Dialog
           open={isDialogOpen}
-          onOpenChange={(open) => {
+          onOpenChange={open => {
             setIsDialogOpen(open);
             if (!open) resetForm();
           }}
@@ -1605,7 +1603,7 @@ function TestimonialsManagement() {
                 <Input
                   id="authorName"
                   value={formData.authorName}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, authorName: e.target.value })
                   }
                   placeholder="Ej: María González"
@@ -1619,7 +1617,7 @@ function TestimonialsManagement() {
                 <Input
                   id="authorRole"
                   value={formData.authorRole}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, authorRole: e.target.value })
                   }
                   placeholder="Ej: Alumna de Nivel B2"
@@ -1633,7 +1631,7 @@ function TestimonialsManagement() {
                 <Textarea
                   id="content"
                   value={formData.content}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, content: e.target.value })
                   }
                   placeholder="Escribe aquí lo que el alumno dijo sobre la academia..."
@@ -1648,7 +1646,7 @@ function TestimonialsManagement() {
                   </Label>
                   <Select
                     value={formData.rating.toString()}
-                    onValueChange={(value) =>
+                    onValueChange={value =>
                       setFormData({ ...formData, rating: parseInt(value) })
                     }
                   >
@@ -1656,7 +1654,7 @@ function TestimonialsManagement() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {[5, 4, 3, 2, 1].map((n) => (
+                      {[5, 4, 3, 2, 1].map(n => (
                         <SelectItem key={n} value={n.toString()}>
                           {n} estrellas
                         </SelectItem>
@@ -1668,7 +1666,7 @@ function TestimonialsManagement() {
                   <Switch
                     id="is-active"
                     checked={formData.isActive}
-                    onCheckedChange={(checked) =>
+                    onCheckedChange={checked =>
                       setFormData({ ...formData, isActive: checked })
                     }
                   />
@@ -1722,7 +1720,7 @@ function TestimonialsManagement() {
             </CardContent>
           </Card>
         ) : (
-          testimonials?.map((testimonial) => (
+          testimonials?.map(testimonial => (
             <Card
               key={testimonial.id}
               className={cn(
@@ -1798,7 +1796,7 @@ function TestimonialsManagement() {
       </div>
       <ConfirmActionDialog
         open={testimonialToDelete !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) setTestimonialToDelete(null);
         }}
         title="Eliminar testimonio"
@@ -1909,7 +1907,7 @@ function ChatbotManagement() {
         </div>
         <Dialog
           open={isDialogOpen}
-          onOpenChange={(open) => {
+          onOpenChange={open => {
             setIsDialogOpen(open);
             if (!open) resetForm();
           }}
@@ -1935,7 +1933,7 @@ function ChatbotManagement() {
                 <Input
                   id="question"
                   value={formData.question}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, question: e.target.value })
                   }
                   placeholder="Ej: ¿Cuáles son los horarios de clase?"
@@ -1946,7 +1944,7 @@ function ChatbotManagement() {
                 <Textarea
                   id="answer"
                   value={formData.answer}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, answer: e.target.value })
                   }
                   placeholder="Escribe la respuesta..."
@@ -1957,7 +1955,7 @@ function ChatbotManagement() {
                 <Label htmlFor="category">Categoría (opcional)</Label>
                 <Select
                   value={formData.category}
-                  onValueChange={(value) =>
+                  onValueChange={value =>
                     setFormData({ ...formData, category: value })
                   }
                 >
@@ -1977,7 +1975,7 @@ function ChatbotManagement() {
               <div className="flex items-center gap-2">
                 <Switch
                   checked={formData.isActive}
-                  onCheckedChange={(checked) =>
+                  onCheckedChange={checked =>
                     setFormData({ ...formData, isActive: checked })
                   }
                 />
@@ -2025,7 +2023,7 @@ function ChatbotManagement() {
                   </TableCell>
                 </TableRow>
               ) : (
-                faqs?.map((faq) => (
+                faqs?.map(faq => (
                   <TableRow
                     key={faq.id}
                     className={cn(!faq.isActive && "opacity-60")}
@@ -2080,7 +2078,7 @@ function ChatbotManagement() {
       </Card>
       <ConfirmActionDialog
         open={faqToDelete !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) setFaqToDelete(null);
         }}
         title="Eliminar FAQ"
@@ -2107,7 +2105,7 @@ function AdminTopNav({
   const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const visibleItems = navItems.filter(
-    (item) => !item.admin || user?.role === item.admin,
+    item => !item.admin || user?.role === item.admin,
   );
 
   return (
@@ -2115,7 +2113,7 @@ function AdminTopNav({
       <div className="mx-auto flex min-h-16 w-full max-w-[1600px] items-center gap-3 px-4 md:px-6">
         <a
           href="/admin"
-          onClick={(event) => {
+          onClick={event => {
             event.preventDefault();
             onNavigate("/admin");
           }}
@@ -2139,14 +2137,14 @@ function AdminTopNav({
           aria-label="Navegación principal del panel"
           className="hidden min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto xl:flex"
         >
-          {visibleItems.map((item) => {
+          {visibleItems.map(item => {
             const isActive = currentPath === item.href;
             return (
               <a
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                onClick={(event) => {
+                onClick={event => {
                   event.preventDefault();
                   onNavigate(item.href);
                 }}
@@ -2167,7 +2165,7 @@ function AdminTopNav({
         <div className="ml-auto flex items-center gap-2">
           <a
             href="/"
-            onClick={(event) => {
+            onClick={event => {
               event.preventDefault();
               onNavigate("/");
             }}
@@ -2191,7 +2189,7 @@ function AdminTopNav({
           </div>
           <button
             type="button"
-            onClick={() => setMobileMenuOpen((open) => !open)}
+            onClick={() => setMobileMenuOpen(open => !open)}
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#d9e2ec] bg-white text-[#0f3460] shadow-sm transition-colors hover:bg-[#f6c85f]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#246bce] xl:hidden"
             aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={mobileMenuOpen}
@@ -2239,14 +2237,14 @@ function AdminTopNav({
             aria-label="Navegación móvil del panel"
             className="grid gap-1 sm:grid-cols-2"
           >
-            {visibleItems.map((item) => {
+            {visibleItems.map(item => {
               const isActive = currentPath === item.href;
               return (
                 <a
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  onClick={(event) => {
+                  onClick={event => {
                     event.preventDefault();
                     if (onNavigate(item.href)) setMobileMenuOpen(false);
                   }}
@@ -2265,7 +2263,7 @@ function AdminTopNav({
           </nav>
           <a
             href="/"
-            onClick={(event) => {
+            onClick={event => {
               event.preventDefault();
               if (onNavigate("/")) setMobileMenuOpen(false);
             }}
@@ -2303,7 +2301,7 @@ function GalleryManagement() {
       resetForm();
       utils.gallery.listAll.invalidate();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al añadir la imagen");
     },
   });
@@ -2314,7 +2312,7 @@ function GalleryManagement() {
       resetForm();
       utils.gallery.listAll.invalidate();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al actualizar la imagen");
     },
   });
@@ -2323,7 +2321,7 @@ function GalleryManagement() {
       toast.success("Imagen eliminada");
       utils.gallery.listAll.invalidate();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al eliminar la imagen");
     },
   });
@@ -2375,7 +2373,7 @@ function GalleryManagement() {
         </div>
         <Dialog
           open={isDialogOpen}
-          onOpenChange={(open) => {
+          onOpenChange={open => {
             setIsDialogOpen(open);
             if (!open) resetForm();
           }}
@@ -2400,7 +2398,7 @@ function GalleryManagement() {
                 <Label className="text-sm font-semibold">Imagen</Label>
                 <ImageUpload
                   currentUrl={formData.url}
-                  onUploadSuccess={(url) => setFormData({ ...formData, url })}
+                  onUploadSuccess={url => setFormData({ ...formData, url })}
                 />
                 <div className="mt-2">
                   <Label
@@ -2412,7 +2410,7 @@ function GalleryManagement() {
                   <Input
                     id="url"
                     value={formData.url}
-                    onChange={(e) =>
+                    onChange={e =>
                       setFormData({ ...formData, url: e.target.value })
                     }
                     placeholder="https://ejemplo.com/foto.jpg"
@@ -2427,7 +2425,7 @@ function GalleryManagement() {
                 <Input
                   id="caption"
                   value={formData.caption}
-                  onChange={(e) =>
+                  onChange={e =>
                     setFormData({ ...formData, caption: e.target.value })
                   }
                   placeholder="Ej: Entrega de certificados 2023"
@@ -2443,7 +2441,7 @@ function GalleryManagement() {
                     id="order"
                     type="number"
                     value={formData.displayOrder}
-                    onChange={(e) =>
+                    onChange={e =>
                       setFormData({
                         ...formData,
                         displayOrder: parseInt(e.target.value),
@@ -2456,7 +2454,7 @@ function GalleryManagement() {
                   <Switch
                     id="img-active"
                     checked={formData.isActive}
-                    onCheckedChange={(checked) =>
+                    onCheckedChange={checked =>
                       setFormData({ ...formData, isActive: checked })
                     }
                   />
@@ -2500,7 +2498,7 @@ function GalleryManagement() {
             </CardContent>
           </Card>
         ) : (
-          images?.map((image) => (
+          images?.map(image => (
             <Card
               key={image.id}
               className={cn(
@@ -2558,7 +2556,7 @@ function GalleryManagement() {
       </div>
       <ConfirmActionDialog
         open={imageToDelete !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) setImageToDelete(null);
         }}
         title="Eliminar imagen"
@@ -2680,7 +2678,7 @@ function SettingsManagement({
       utils.settings.getAllAdmin.invalidate();
       toast.success("Configuración guardada correctamente");
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al guardar la configuración");
     },
   });
@@ -2690,7 +2688,7 @@ function SettingsManagement({
       utils.settings.getAllAdmin.invalidate();
       toast.success("Configuración guardada correctamente");
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "Error al guardar la configuración");
     },
   });
@@ -2700,7 +2698,7 @@ function SettingsManagement({
       toast.success("Email de prueba enviado");
       void refetchOperationalStatus();
     },
-    onError: (err) => {
+    onError: err => {
       toast.error(err.message || "No se pudo enviar el email de prueba");
     },
   });
@@ -2969,7 +2967,7 @@ function SettingsManagement({
               type="tel"
               autoComplete="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={e => setPhone(e.target.value)}
               placeholder="15 3070-7350"
             />
           </div>
@@ -2980,7 +2978,7 @@ function SettingsManagement({
               type="email"
               autoComplete="email"
               value={sEmail}
-              onChange={(e) => setSEmail(e.target.value)}
+              onChange={e => setSEmail(e.target.value)}
               placeholder="swindoncollege2@gmail.com"
             />
           </div>
@@ -2992,7 +2990,7 @@ function SettingsManagement({
               id="site-address"
               autoComplete="street-address"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={e => setAddress(e.target.value)}
               placeholder="Ej: Av. Santa Fe 1234, CABA"
               aria-describedby="site-address-help"
             />
@@ -3007,7 +3005,7 @@ function SettingsManagement({
               id="site-hours"
               autoComplete="off"
               value={hours}
-              onChange={(e) => setHours(e.target.value)}
+              onChange={e => setHours(e.target.value)}
               placeholder="Ej: Lunes a Viernes 9:00 - 20:00"
             />
           </div>
@@ -3036,7 +3034,7 @@ function SettingsManagement({
                   min="-90"
                   max="90"
                   value={latitude}
-                  onChange={(e) => setLatitude(e.target.value)}
+                  onChange={e => setLatitude(e.target.value)}
                   placeholder="-34.5247"
                   aria-describedby="site-coordinates-help"
                 />
@@ -3051,7 +3049,7 @@ function SettingsManagement({
                   min="-180"
                   max="180"
                   value={longitude}
-                  onChange={(e) => setLongitude(e.target.value)}
+                  onChange={e => setLongitude(e.target.value)}
                   placeholder="-58.5256"
                   aria-describedby="site-coordinates-help"
                 />
@@ -3145,7 +3143,7 @@ function SettingsManagement({
               type="email"
               autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={e => setEmail(e.target.value)}
               placeholder="ejemplo@gmail.com"
             />
             <p className="text-xs text-muted-foreground">
@@ -3354,14 +3352,14 @@ function AIDoctorManagement() {
   const [isExecuting, setIsExecuting] = useState(false);
 
   const runMutation = trpc.settings.runMaintenance.useMutation({
-    onSuccess: (data) => {
+    onSuccess: data => {
       setOutput(
         data.output + (data.errors ? "\n\nERRORES:\n" + data.errors : ""),
       );
       toast.success("Diagnóstico finalizado");
       setIsExecuting(false);
     },
-    onError: (error) => {
+    onError: error => {
       setOutput("Error fatal: " + error.message);
       toast.error("Error al ejecutar el mantenimiento");
       setIsExecuting(false);
@@ -3599,7 +3597,7 @@ export default function Admin() {
       </main>
       <ConfirmActionDialog
         open={pendingNavigation !== null}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) setPendingNavigation(null);
         }}
         title="Cambios sin guardar"
