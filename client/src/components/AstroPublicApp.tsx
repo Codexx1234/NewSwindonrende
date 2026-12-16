@@ -1,3 +1,4 @@
+import { CookieConsent } from "@/components/CookieConsent";
 import { Footer } from "@/components/Footer";
 import { MobileContactBar } from "@/components/MobileContactBar";
 import { Navbar } from "@/components/Navbar";
@@ -153,6 +154,7 @@ export function PublicFloatingIsland({
       <WhatsAppButton />
       {showChatbot ? <ChatbotBoundary enabled /> : null}
       <ScrollToTop />
+      <CookieConsent />
     </PublicRuntime>
   );
 }
@@ -270,10 +272,22 @@ function PublicPageViewTracker() {
 
   useEffect(() => {
     if (tracked.current) return;
-    tracked.current = true;
-    trackPageView.mutate();
-    // A page view belongs to this island mount. Mutation state changes must not
-    // retrigger analytics.
+
+    const trackIfAccepted = () => {
+      if (tracked.current) return;
+      if (window.localStorage.getItem("newswindon_cookie_consent") !== "accepted") {
+        return;
+      }
+      tracked.current = true;
+      trackPageView.mutate();
+    };
+
+    trackIfAccepted();
+    window.addEventListener("newswindon-cookie-consent", trackIfAccepted);
+    return () =>
+      window.removeEventListener("newswindon-cookie-consent", trackIfAccepted);
+    // A page view belongs to explicit analytics consent. Mutation state changes
+    // must not retrigger analytics.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
