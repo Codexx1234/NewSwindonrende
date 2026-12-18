@@ -49,6 +49,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import ConfirmActionDialog from "@/components/ConfirmActionDialog";
+import { ImageUpload } from "@/components/ImageUpload";
 import LivePagePreview from "@/components/LivePagePreview";
 import type {
   PageComponentProperties,
@@ -379,6 +380,13 @@ function PropertyEditor({
             Solo HTTPS, HTTP o rutas locales. Los scripts y protocolos inseguros
             se rechazan.
           </p>
+        </div>
+        <div className="space-y-2">
+          <Label>Subir imagen a Cloudflare R2</Label>
+          <ImageUpload
+            currentUrl={asText(properties.imageUrl)}
+            onUploadSuccess={url => set("imageUrl", url)}
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="editor-image-alt">Texto alternativo</Label>
