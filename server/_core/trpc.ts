@@ -6,7 +6,9 @@ import type { TrpcContext } from "./context";
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
-    if (process.env.NODE_ENV !== "production") return shape;
+    const isProduction =
+      typeof process !== "undefined" && process.env?.NODE_ENV === "production";
+    if (!isProduction) return shape;
 
     return {
       ...shape,

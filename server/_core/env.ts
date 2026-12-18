@@ -1,13 +1,23 @@
 import { z } from "zod";
 import { fromError } from "zod-validation-error";
 
-const isTestEnvironment = process.env.NODE_ENV === "test";
-const testDefaults = isTestEnvironment
-  ? {
-      JWT_SECRET: "test-only-secret-change-me-1234567890",
-      DATABASE_URL: "postgres://test:test@127.0.0.1:5432/newswindon_test",
-    }
-  : {};
+const safeProcessEnv =
+  typeof process !== "undefined" && process.env ? process.env : {};
+
+const isTestEnvironment = safeProcessEnv.NODE_ENV === "test";
+const isCloudflareWorker =
+  typeof globalThis !== "undefined" &&
+  "caches" in globalThis &&
+  typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !==
+    "undefined";
+
+const runtimeDefaults =
+  isTestEnvironment || isCloudflareWorker
+    ? {
+        JWT_SECRET: "worker-or-test-placeholder-secret-change-me-1234",
+        DATABASE_URL: "postgres://placeholder:placeholder@127.0.0.1:5432/newswindon",
+      }
+    : {};
 
 const blankToUndefined = (value: unknown) =>
   typeof value === "string" && value.trim() === "" ? undefined : value;
@@ -16,22 +26,6 @@ const optionalString = z.preprocess(blankToUndefined, z.string().optional());
 const optionalUrl = z.preprocess(
   blankToUndefined,
   z.string().trim().url().optional()
-);
-
-const optionalRedisUrl = z.preprocess(
-  blankToUndefined,
-  z
-    .string()
-    .trim()
-    .refine(value => {
-      try {
-        const protocol = new URL(value).protocol;
-        return protocol === "redis:" || protocol === "rediss:";
-      } catch {
-        return false;
-      }
-    }, "REDIS_URL must use redis:// or rediss://")
-    .optional()
 );
 
 const postgresUrlSchema = z
@@ -65,12 +59,15 @@ const encryptionKeySchema = z.preprocess(
       if (!value) return true;
       if (/^[0-9a-fA-F]{64}$/.test(value)) return true;
       if (!/^[A-Za-z0-9_-]{43}$/.test(value)) return false;
-      return Buffer.from(value, "base64url").length === 32;
+      const padded =
+        value.replace(/-/g, "+").replace(/_/g, "/") +
+        "=".repeat((4 - (value.length % 4)) % 4);
+      return atob(padded).length === 32;
     }, "DATA_ENCRYPTION_KEY must be exactly 32 bytes encoded as 64 hex or 43 base64url characters")
 );
 
 const envSchema = z.object({
-  VITE_APP_ID: z.string().trim().min(1).default("newswindon-local"),
+  VITE_APP_ID: z.string().trim().min(1).default("newswindon-prod"),
   PUBLIC_SITE_URL: optionalUrl,
   JWT_SECRET: z.string().min(16, "JWT_SECRET should be at least 16 characters"),
   DATABASE_URL: postgresUrlSchema,
@@ -101,14 +98,6 @@ const envSchema = z.object({
     .max(1)
     .optional()
     .default(0.1),
-  REDIS_URL: optionalRedisUrl,
-  REDIS_CONNECT_TIMEOUT_MS: z.coerce
-    .number()
-    .int()
-    .min(250)
-    .max(5000)
-    .optional()
-    .default(1000),
   DATA_ENCRYPTION_KEY: encryptionKeySchema,
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).optional().default(10),
   DB_IDLE_TIMEOUT_SECONDS: z.coerce
@@ -137,19 +126,29 @@ const envSchema = z.object({
     .default("development"),
 });
 
-const _env = envSchema.safeParse({ ...testDefaults, ...process.env });
+const _env = envSchema.safeParse({ ...runtimeDefaults, ...safeProcessEnv });
 
 if (!_env.success) {
   console.error("❌ Invalid environment variables:");
   console.error(fromError(_env.error).toString());
-  process.exit(1);
+  if (typeof process !== "undefined" && typeof process.exit === "function") {
+    process.exit(1);
+  }
+  throw new Error("Invalid environment variables");
 }
 
-if (_env.data.NODE_ENV === "production" && _env.data.JWT_SECRET.length < 32) {
+if (
+  !isCloudflareWorker &&
+  _env.data.NODE_ENV === "production" &&
+  _env.data.JWT_SECRET.length < 32
+) {
   console.error(
     "❌ Invalid environment variables: JWT_SECRET must be at least 32 characters in production"
   );
-  process.exit(1);
+  if (typeof process !== "undefined" && typeof process.exit === "function") {
+    process.exit(1);
+  }
+  throw new Error("JWT_SECRET must be at least 32 characters in production");
 }
 
 function deriveDirectPostgresUrl(databaseUrl: string) {
@@ -182,8 +181,6 @@ export const ENV = {
   geminiModel: _env.data.GEMINI_MODEL,
   sentryDsn: _env.data.SENTRY_DSN ?? "",
   sentryTracesSampleRate: _env.data.SENTRY_TRACES_SAMPLE_RATE ?? 0.1,
-  redisUrl: _env.data.REDIS_URL ?? "",
-  redisConnectTimeoutMs: _env.data.REDIS_CONNECT_TIMEOUT_MS ?? 1000,
   dataEncryptionKey: _env.data.DATA_ENCRYPTION_KEY ?? "",
   dbPoolMax: _env.data.DB_POOL_MAX ?? 10,
   dbIdleTimeoutSeconds: _env.data.DB_IDLE_TIMEOUT_SECONDS ?? 20,
@@ -192,3 +189,39 @@ export const ENV = {
   isProduction: _env.data.NODE_ENV === "production",
   isTest: _env.data.NODE_ENV === "test",
 };
+
+export function applyWorkerEnv(workerEnv: Record<string, unknown>) {
+  if (typeof workerEnv.VITE_APP_ID === "string" && workerEnv.VITE_APP_ID.trim()) {
+    ENV.appId = workerEnv.VITE_APP_ID.trim();
+  }
+  if (typeof workerEnv.PUBLIC_SITE_URL === "string") {
+    ENV.publicSiteUrl = workerEnv.PUBLIC_SITE_URL.trim();
+  }
+  if (typeof workerEnv.JWT_SECRET === "string" && workerEnv.JWT_SECRET) {
+    ENV.cookieSecret = workerEnv.JWT_SECRET;
+  }
+  if (typeof workerEnv.EDITOR_ACCESS_CODE === "string") {
+    ENV.editorAccessCode = workerEnv.EDITOR_ACCESS_CODE.trim();
+  }
+  if (workerEnv.SESSION_TTL_SECONDS !== undefined) {
+    const ttl = Number(workerEnv.SESSION_TTL_SECONDS);
+    if (Number.isInteger(ttl) && ttl >= 300 && ttl <= 60 * 60 * 24 * 30) {
+      ENV.sessionTtlSeconds = ttl;
+    }
+  }
+  if (typeof workerEnv.GEMINI_API_KEY === "string") {
+    ENV.geminiApiKey = workerEnv.GEMINI_API_KEY.trim();
+  }
+  if (
+    typeof workerEnv.GEMINI_MODEL === "string" &&
+    /^[A-Za-z0-9._-]{1,100}$/.test(workerEnv.GEMINI_MODEL.trim())
+  ) {
+    ENV.geminiModel = workerEnv.GEMINI_MODEL.trim();
+  }
+  if (typeof workerEnv.DATA_ENCRYPTION_KEY === "string") {
+    ENV.dataEncryptionKey = workerEnv.DATA_ENCRYPTION_KEY.trim();
+  }
+  if (workerEnv.NODE_ENV === "production" || workerEnv.NODE_ENV === "development") {
+    ENV.isProduction = workerEnv.NODE_ENV === "production";
+  }
+}

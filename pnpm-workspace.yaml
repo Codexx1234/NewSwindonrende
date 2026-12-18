@@ -1,7 +1,6 @@
 packages:
   - "."
 
-
 patchedDependencies:
   wouter@3.7.1: patches/wouter@3.7.1.patch
 
@@ -18,3 +17,11 @@ overrides:
 
 onlyBuiltDependencies:
   - sharp
+
+allowBuilds:
+  '@playwright/browser-chromium': set this to true or false
+  aws-sdk: set this to true or false
+  esbuild: set this to true or false
+  protobufjs: set this to true or false
+  unix-dgram: set this to true or false
+  workerd: set this to true or false

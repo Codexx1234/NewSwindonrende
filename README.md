@@ -7,12 +7,12 @@ Aplicación web para la gestión y presentación del instituto de inglés NewSwi
 | Capa          | Tecnología                            |
 | ------------- | ------------------------------------- |
 | Frontend      | React, TypeScript, Vite, Tailwind CSS |
-| Backend       | Node.js, Express, tRPC                |
+| Backend       | Cloudflare Workers, tRPC              |
 | Persistencia  | PostgreSQL, Drizzle ORM               |
 | Autenticación | Sesión httpOnly y Google OAuth 2.0    |
 | Correo        | Resend opcional                       |
 | Chatbot       | FAQs administrables y fallback de LLM |
-| Despliegue    | Render                                |
+| Despliegue    | Cloudflare Workers + R2 + Hyperdrive  |
 
 ## Desarrollo local
 
@@ -43,7 +43,7 @@ La aplicación queda disponible en `http://localhost:3000`.
 | `ADMIN_EMAIL`            | Correo que recibe las consultas nuevas, por ejemplo `gabinicogomez@gmail.com`                    | Recomendado en producción             |
 | `GEMINI_API_KEY`         | API key para respuestas LLM del chatbot                                                          | Opcional; las FAQs funcionan sin ella |
 
-La configuración de Render deja autorizado por defecto a `gabinicogomez@gmail.com`. Los secretos de Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) y la URL final de callback deben cargarse en los secretos del servicio, no en el código fuente. En Google Cloud, la URI autorizada debe coincidir exactamente con:
+En producción, los secretos se cargan en Cloudflare, nunca en el código fuente. En Google Cloud, la URI autorizada debe coincidir exactamente con:
 
 ```text
 https://newswindon.com/api/oauth/google/callback
@@ -51,7 +51,7 @@ https://newswindon.com/api/oauth/google/callback
 
 El acceso de Google valida el estado anti-CSRF, verifica el correo recibido por Google, comprueba la lista permitida y crea la misma sesión administrativa httpOnly usada por el login local. Un correo no autorizado no puede entrar aunque tenga una cuenta válida de Google.
 
-Si el login local rechaza una contraseña que está cargada en secretos, revisar si el usuario ya existía: `INITIAL_ADMIN_PASSWORD` no actualiza contraseñas existentes. Para recuperar acceso, configurar temporalmente `ADMIN_PASSWORD_RESET` en Render con una contraseña nueva, desplegar/reiniciar, entrar con `INITIAL_ADMIN_EMAIL` y esa contraseña, y luego borrar `ADMIN_PASSWORD_RESET`. `JWT_SECRET` debe mantenerse estable entre deploys; cambiarlo invalida las sesiones existentes.
+`JWT_SECRET` debe mantenerse estable entre deploys; cambiarlo invalida las sesiones existentes.
 
 ## Panel de administración
 
@@ -73,15 +73,15 @@ pnpm build
 
 Cada envío válido crea el contacto en la base y, cuando Resend está configurado, despacha dos emails con plantillas HTML y texto plano: una confirmación cuidada para la persona que completó el formulario y una alerta completa para `ADMIN_EMAIL`. La alerta interna incluye un enlace para responder directamente al interesado; la confirmación usa `reply-to` apuntando a la academia. Las llamadas incorporan claves de idempotencia para evitar duplicados si una solicitud se reintenta.
 
-Para activar la entrega en Render, hay que crear una API key en Resend, verificar el dominio desde el que se enviará y configurar `RESEND_API_KEY` y `EMAIL_FROM`. Resend recomienda verificar un dominio propio y habilitar SPF, DKIM y luego DMARC para mejorar autenticación y reputación de entrega. No se debe usar una dirección de Gmail como `EMAIL_FROM`; Gmail debe utilizarse como destinatario administrativo mediante `ADMIN_EMAIL`.
+El formulario conserva los contactos en PostgreSQL. El envío de emails es opcional y no es requisito para publicar el sitio.
 
 Sin `RESEND_API_KEY`, el formulario sigue guardando la consulta y devuelve un mensaje honesto indicando que la respuesta llegará por email o WhatsApp, pero no afirma que se haya enviado una confirmación. Las pruebas no requieren una clave real de Resend. Si no hay PostgreSQL local disponible, las consultas de configuración utilizan valores de respaldo para que el sitio público y el chatbot no desaparezcan por una caída temporal de la base.
 
-## Despliegue en Render
+## Despliegue en Cloudflare
 
-El archivo `render.yaml` define el servicio Node, ejecuta migraciones antes de publicar una nueva versión y deja los secretos fuera del repositorio. La base se configura mediante `DATABASE_URL` como secreto de Render; para producción gratuita o de bajo costo conviene usar Neon Postgres o una base Render paga. No usar Render Postgres free para datos reales: vence a los 30 días y no incluye backups.
+El proyecto incluye `wrangler.jsonc`, el Worker, la compilación de Astro/Vite y el bucket R2. La base PostgreSQL puede permanecer en Neon: Hyperdrive se conecta usando su URL pooled.
 
-Después de conectar el repositorio, hay que completar en Render los valores marcados como `sync: false`: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET`, `INITIAL_ADMIN_PASSWORD`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `RESEND_API_KEY` y `EMAIL_FROM`. En Neon, usar la URL pooled para `DATABASE_URL` y la URL directa, sin `-pooler`, para `DATABASE_URL_UNPOOLED`. `ADMIN_PASSWORD_RESET` queda reservado para recuperación temporal de acceso. En Resend, el dominio del remitente debe estar verificado y su DNS debe conservar los registros SPF/DKIM indicados por el panel; después conviene comenzar con DMARC `p=none`, revisar los reportes y endurecer gradualmente la política.
+Pasos únicos: crear un Worker, un bucket R2 y una configuración Hyperdrive apuntando a Neon; reemplazar `REPLACE_WITH_HYPERDRIVE_CONFIG_ID`; configurar `EDITOR_ACCESS_CODE`, `JWT_SECRET` y `DATA_ENCRYPTION_KEY` como secretos; y ejecutar `pnpm build:worker`.
 
 ## Observabilidad, rendimiento y seguridad
 
