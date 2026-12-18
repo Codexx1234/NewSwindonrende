@@ -1,8 +1,6 @@
-import { createHash } from "node:crypto";
 import { SignJWT } from "jose";
 import { afterEach, describe, expect, it } from "vitest";
 import { ENV } from "./_core/env";
-import { createPkcePair, timingSafeStringEqual } from "./_core/oauth";
 import {
   decryptJson,
   decryptText,
@@ -12,23 +10,6 @@ import {
 import { sdk } from "./_core/sdk";
 import { isAllowedMutationOrigin } from "./_core/origin";
 
-describe("PKCE helpers", () => {
-  it("creates a verifier and S256 challenge pair", () => {
-    const { verifier, challenge } = createPkcePair();
-    expect(verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(challenge).toBe(
-      createHash("sha256").update(verifier).digest("base64url")
-    );
-    expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
-  });
-
-  it("compares OAuth state without accepting different-length values", () => {
-    expect(timingSafeStringEqual("same-state", "same-state")).toBe(true);
-    expect(timingSafeStringEqual("same-state", "same-stats")).toBe(false);
-    expect(timingSafeStringEqual("same-state", "same")).toBe(false);
-  });
-});
-
 describe("field encryption", () => {
   const originalKey = ENV.dataEncryptionKey;
 
@@ -36,37 +17,37 @@ describe("field encryption", () => {
     ENV.dataEncryptionKey = originalKey;
   });
 
-  it("encrypts and decrypts a versioned AES-256-GCM envelope", () => {
+  it("encrypts and decrypts a versioned AES-256-GCM envelope", async () => {
     ENV.dataEncryptionKey =
       "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    const encrypted = encryptText("dato sensible");
+    const encrypted = await encryptText("dato sensible");
     expect(encrypted).toMatch(/^v1\./);
-    expect(decryptText(encrypted)).toBe("dato sensible");
+    expect(await decryptText(encrypted)).toBe("dato sensible");
   });
 
-  it("round-trips only selected contact fields", () => {
+  it("round-trips only selected contact fields", async () => {
     ENV.dataEncryptionKey =
       "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    const encrypted = encryptJson({
+    const encrypted = await encryptJson({
       phone: "+54 11 5555 5555",
       message: "consulta privada",
     });
-    expect(decryptJson(encrypted)).toEqual({
+    expect(await decryptJson(encrypted)).toEqual({
       phone: "+54 11 5555 5555",
       message: "consulta privada",
     });
   });
 
-  it("returns plaintext legacy values when no envelope is present", () => {
+  it("returns plaintext legacy values when no envelope is present", async () => {
     ENV.dataEncryptionKey = "";
-    expect(decryptText("legacy-value")).toBe("legacy-value");
+    expect(await decryptText("legacy-value")).toBe("legacy-value");
   });
 });
 
 describe("mutation origin validation", () => {
   const request = (
     origin: string | undefined,
-    host = "newswindon-web.onrender.com"
+    host = "newswindon.workers.dev"
   ) => ({
     protocol: "https",
     get(name: string) {
@@ -79,11 +60,11 @@ describe("mutation origin validation", () => {
 
   it("allows same-origin browser mutations", () => {
     expect(
-      isAllowedMutationOrigin(request("https://newswindon-web.onrender.com"))
+      isAllowedMutationOrigin(request("https://newswindon.workers.dev"))
     ).toBe(true);
   });
 
-  it("allows the configured public origin behind Render", () => {
+  it("allows the configured public origin", () => {
     expect(
       isAllowedMutationOrigin(
         request("https://newswindon.com"),

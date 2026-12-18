@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import type { InsertContact } from "../../drizzle/schema";
 import { ENV } from "./env";
 import { logger, serializeError } from "./logger";
@@ -26,66 +25,117 @@ export type ContactSensitiveData = Partial<
   Pick<InsertContact, ContactSensitiveField>
 >;
 
-function getEncryptionKey(): Buffer | null {
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+function base64UrlToBytes(value: string): Uint8Array {
+  const padded =
+    value.replace(/-/g, "+").replace(/_/g, "/") +
+    "=".repeat((4 - (value.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function parseEncryptionKeyBytes(): Uint8Array | null {
   const raw = ENV.dataEncryptionKey;
   if (!raw) return null;
 
   if (/^[0-9a-fA-F]{64}$/.test(raw)) {
-    return Buffer.from(raw, "hex");
+    const bytes = new Uint8Array(32);
+    for (let i = 0; i < 32; i += 1) {
+      bytes[i] = parseInt(raw.slice(i * 2, i * 2 + 2), 16);
+    }
+    return bytes;
   }
 
   if (/^[A-Za-z0-9_-]{43}$/.test(raw)) {
-    const decoded = Buffer.from(raw, "base64url");
+    const decoded = base64UrlToBytes(raw);
     if (decoded.length === 32) return decoded;
   }
 
   return null;
 }
 
-export function isFieldEncryptionConfigured() {
-  return getEncryptionKey() !== null;
+async function importAesGcmKey(
+  usage: KeyUsage[]
+): Promise<CryptoKey | null> {
+  const keyBytes = parseEncryptionKeyBytes();
+  if (!keyBytes) return null;
+  return globalThis.crypto.subtle.importKey(
+    "raw",
+    keyBytes.buffer as ArrayBuffer,
+    { name: "AES-GCM" },
+    false,
+    usage
+  );
 }
 
-export function encryptText(value: string): string | null {
-  const key = getEncryptionKey();
+export function isFieldEncryptionConfigured() {
+  return parseEncryptionKeyBytes() !== null;
+}
+
+export async function encryptText(value: string): Promise<string | null> {
+  const key = await importAesGcmKey(["encrypt"]);
   if (!key) return null;
 
-  const iv = crypto.randomBytes(IV_BYTES);
-  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
-  const encrypted = Buffer.concat([
-    cipher.update(value, "utf8"),
-    cipher.final(),
-  ]);
-  const authTag = cipher.getAuthTag();
+  const iv = globalThis.crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const encoded = new TextEncoder().encode(value);
+  const cipherBuffer = await globalThis.crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, tagLength: 128 },
+    key,
+    encoded
+  );
+  const cipherBytes = new Uint8Array(cipherBuffer);
+  const encrypted = cipherBytes.slice(0, cipherBytes.length - 16);
+  const authTag = cipherBytes.slice(cipherBytes.length - 16);
 
   return [
     ENVELOPE_VERSION,
-    iv.toString("base64url"),
-    authTag.toString("base64url"),
-    encrypted.toString("base64url"),
+    bytesToBase64Url(iv),
+    bytesToBase64Url(authTag),
+    bytesToBase64Url(encrypted),
   ].join(".");
 }
 
-export function decryptText(value: string | null | undefined): string | null {
+export async function decryptText(
+  value: string | null | undefined
+): Promise<string | null> {
   if (value == null) return null;
   if (!value.startsWith(`${ENVELOPE_VERSION}.`)) return value;
 
-  const key = getEncryptionKey();
+  const key = await importAesGcmKey(["decrypt"]);
   if (!key) return null;
 
   try {
     const [, ivEncoded, authTagEncoded, encryptedEncoded] = value.split(".");
     if (!ivEncoded || !authTagEncoded || !encryptedEncoded) return null;
-    const decipher = crypto.createDecipheriv(
-      "aes-256-gcm",
+
+    const iv = base64UrlToBytes(ivEncoded);
+    const authTag = base64UrlToBytes(authTagEncoded);
+    const encrypted = base64UrlToBytes(encryptedEncoded);
+
+    const combined = new Uint8Array(encrypted.length + authTag.length);
+    combined.set(encrypted, 0);
+    combined.set(authTag, encrypted.length);
+
+    const decryptedBuffer = await globalThis.crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: iv as BufferSource, tagLength: 128 },
       key,
-      Buffer.from(ivEncoded, "base64url")
+      combined
     );
-    decipher.setAuthTag(Buffer.from(authTagEncoded, "base64url"));
-    return Buffer.concat([
-      decipher.update(Buffer.from(encryptedEncoded, "base64url")),
-      decipher.final(),
-    ]).toString("utf8");
+    return new TextDecoder().decode(decryptedBuffer);
   } catch (error) {
     logger.warn(
       { err: serializeError(error) },
@@ -95,7 +145,9 @@ export function decryptText(value: string | null | undefined): string | null {
   }
 }
 
-export function encryptJson(data: ContactSensitiveData): string | null {
+export async function encryptJson(
+  data: ContactSensitiveData
+): Promise<string | null> {
   const entries = Object.entries(data).filter(
     ([, value]) => value !== undefined
   );
@@ -103,11 +155,11 @@ export function encryptJson(data: ContactSensitiveData): string | null {
   return encryptText(JSON.stringify(Object.fromEntries(entries)));
 }
 
-export function decryptJson(
+export async function decryptJson(
   value: string | null | undefined
-): ContactSensitiveData {
+): Promise<ContactSensitiveData> {
   if (!value) return {};
-  const plaintext = decryptText(value);
+  const plaintext = await decryptText(value);
   if (!plaintext) return {};
 
   try {

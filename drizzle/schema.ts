@@ -374,3 +374,36 @@ export const pagesContentVersions = pgTable(
 
 export type PageContentVersion = typeof pagesContentVersions.$inferSelect;
 export type InsertPageContentVersion = typeof pagesContentVersions.$inferInsert;
+
+export const editorCredentials = pgTable("editor_credentials", {
+  id: serial("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  codeHash: text("codeHash").notNull(),
+  algorithm: text("algorithm").notNull().default("pbkdf2-sha256"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});
+
+export type EditorCredential = typeof editorCredentials.$inferSelect;
+
+export const editorRevokedSessions = pgTable(
+  "editor_revoked_sessions",
+  {
+    jti: text("jti").primaryKey(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    revokedAt: timestamp("revokedAt").notNull().defaultNow(),
+  },
+  table => ({
+    expiresAtIdx: index("editor_revoked_sessions_expires_at_idx").on(
+      table.expiresAt
+    ),
+  })
+);
+
+export const editorRateLimits = pgTable("editor_rate_limits", {
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull().default(0),
+  firstFailureAt: timestamp("firstFailureAt").notNull().defaultNow(),
+  lockedUntil: timestamp("lockedUntil"),
+  updatedAt: timestamp("updatedAt").notNull().defaultNow(),
+});

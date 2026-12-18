@@ -1,7 +1,7 @@
 /**
  * Database layer - PostgreSQL via Drizzle ORM.
  */
-import { randomUUID } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   and,
   asc,
@@ -26,6 +26,9 @@ import {
   contentBlocks,
   dailyMetrics,
   DailyMetric,
+  editorCredentials,
+  editorRateLimits,
+  editorRevokedSessions,
   gallery,
   InsertAppointment,
   InsertAuditLog,
@@ -66,6 +69,27 @@ import { redisDelete, redisGet, redisKey, redisSet } from "./_core/redis";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 let _client: ReturnType<typeof postgres> | null = null;
+const requestDbStorage = new AsyncLocalStorage<{
+  db: ReturnType<typeof drizzle>;
+}>();
+
+export async function runWithDatabase<T>(
+  connectionString: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  const client = postgres(connectionString, {
+    max: 1,
+    prepare: false,
+    fetch_types: false,
+    connect_timeout: 10,
+  });
+  const db = drizzle(client);
+  try {
+    return await requestDbStorage.run({ db }, fn);
+  } finally {
+    await client.end({ timeout: 2 }).catch(() => undefined);
+  }
+}
 
 function usesLocalPostgres(databaseUrl: string): boolean {
   try {
@@ -89,6 +113,9 @@ function normalizeUserEmail(email: string) {
 }
 
 export function getDb() {
+  const scoped = requestDbStorage.getStore();
+  if (scoped) return scoped.db;
+
   if (!_db) {
     const client = createPostgresClient(ENV.databaseUrl, ENV.dbPoolMax);
     _client = client;
@@ -104,8 +131,7 @@ function createPostgresClient(databaseUrl: string, max: number) {
     idle_timeout: ENV.dbIdleTimeoutSeconds,
     connect_timeout: ENV.dbConnectTimeoutSeconds,
     max_lifetime: ENV.dbMaxLifetimeSeconds,
-    prepare:
-      !usesLocalPostgres(databaseUrl) && !usesPooledPostgres(databaseUrl),
+    prepare: false,
   });
 }
 
@@ -424,6 +450,32 @@ export async function runMigrations(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS pages_content_versions_page_changed_at_idx ON pages_content_versions("pageSlug", "changedAt" DESC)`
     );
 
+    await run(`CREATE TABLE IF NOT EXISTS editor_credentials (
+      id SERIAL PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      "codeHash" TEXT NOT NULL,
+      algorithm TEXT NOT NULL DEFAULT 'pbkdf2-sha256',
+      "createdAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
+
+    await run(`CREATE TABLE IF NOT EXISTS editor_revoked_sessions (
+      jti TEXT PRIMARY KEY,
+      "expiresAt" TIMESTAMP NOT NULL,
+      "revokedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
+    await run(
+      `CREATE INDEX IF NOT EXISTS editor_revoked_sessions_expires_at_idx ON editor_revoked_sessions("expiresAt")`
+    );
+
+    await run(`CREATE TABLE IF NOT EXISTS editor_rate_limits (
+      key TEXT PRIMARY KEY,
+      failures INTEGER NOT NULL DEFAULT 0,
+      "firstFailureAt" TIMESTAMP NOT NULL DEFAULT NOW(),
+      "lockedUntil" TIMESTAMP,
+      "updatedAt" TIMESTAMP NOT NULL DEFAULT NOW()
+    )`);
+
     await run(
       `CREATE INDEX IF NOT EXISTS performance_vitals_metric_page_idx ON performance_vitals ("metricName", "pagePath")`
     );
@@ -589,11 +641,11 @@ export async function deleteUser(id: number) {
 
 // ==================== CONTACTS ====================
 
-function hydrateContact(
+async function hydrateContact(
   contact: Contact | undefined | null
-): Contact | null | undefined {
+): Promise<Contact | null | undefined> {
   if (!contact) return contact;
-  const decrypted = decryptJson(contact.encryptedData);
+  const decrypted = await decryptJson(contact.encryptedData);
   const result = { ...contact } as Contact;
   for (const field of CONTACT_SENSITIVE_FIELDS) {
     const encryptedValue = decrypted[field];
@@ -607,13 +659,13 @@ function hydrateContact(
   return result;
 }
 
-function hydrateContacts(rows: Contact[]) {
-  return rows.map(contact => hydrateContact(contact) as Contact);
+async function hydrateContacts(rows: Contact[]) {
+  return Promise.all(rows.map(contact => hydrateContact(contact) as Promise<Contact>));
 }
 
 export async function createContact(contact: InsertContact) {
   const { clear, sensitive } = splitContactSensitiveData(contact);
-  const encryptedData = encryptJson(sensitive);
+  const encryptedData = await encryptJson(sensitive);
   const values = (
     encryptedData ? { ...clear, encryptedData } : { ...clear, ...sensitive }
   ) as InsertContact;
@@ -819,7 +871,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
         );
       }
 
-      const decryptedSensitive = decryptJson(current?.encryptedData);
+      const decryptedSensitive = await decryptJson(current?.encryptedData);
       if (
         current?.encryptedData &&
         Object.keys(decryptedSensitive).length === 0
@@ -842,7 +894,7 @@ export async function updateContact(id: number, data: Partial<InsertContact>) {
         ...decryptedSensitive,
         ...sensitive,
       };
-      encryptedData = encryptJson(mergedSensitive);
+      encryptedData = await encryptJson(mergedSensitive);
     }
 
     const values = (
@@ -1154,7 +1206,7 @@ export async function getContactInsights(days = 30) {
     startDate.setDate(startDate.getDate() - safeDays);
     startDate.setHours(0, 0, 0, 0);
 
-    const rows = hydrateContacts(
+    const rows = await hydrateContacts(
       await db
         .select()
         .from(contacts)
@@ -1840,7 +1892,7 @@ export async function duplicatePageComponent(
         .limit(1);
       const existing = existingRows[0];
       if (!existing) return null;
-      const id = `${componentId}.copy-${randomUUID().slice(0, 8)}`;
+      const id = `${componentId}.copy-${globalThis.crypto.randomUUID().slice(0, 8)}`;
       const [created] = await tx
         .insert(pagesContent)
         .values({
@@ -2035,4 +2087,134 @@ export async function publishPageContent(
   );
   await redisDelete(pageCacheKey(pageSlug));
   return result;
+}
+
+// ==================== EDITOR AUTH & SECURITY ====================
+
+export async function getEditorCredential(key = "primary") {
+  return runQuery(async db => {
+    const rows = await db
+      .select()
+      .from(editorCredentials)
+      .where(eq(editorCredentials.key, key))
+      .limit(1);
+    return rows[0] ?? null;
+  });
+}
+
+export async function upsertEditorCredential(
+  codeHash: string,
+  algorithm: string,
+  key = "primary"
+) {
+  return runQuery(async db => {
+    const now = new Date();
+    const rows = await db
+      .insert(editorCredentials)
+      .values({ key, codeHash, algorithm, createdAt: now, updatedAt: now })
+      .onConflictDoUpdate({
+        target: editorCredentials.key,
+        set: { codeHash, algorithm, updatedAt: now },
+      })
+      .returning();
+    return rows[0];
+  });
+}
+
+export async function isEditorSessionRevoked(jti: string): Promise<boolean> {
+  return runQuery(async db => {
+    const now = new Date();
+    const rows = await db
+      .select({ jti: editorRevokedSessions.jti })
+      .from(editorRevokedSessions)
+      .where(
+        and(
+          eq(editorRevokedSessions.jti, jti),
+          gte(editorRevokedSessions.expiresAt, now)
+        )
+      )
+      .limit(1);
+    return rows.length > 0;
+  });
+}
+
+export async function revokeEditorSession(jti: string, expiresAt: Date) {
+  return runQuery(async db => {
+    await db
+      .insert(editorRevokedSessions)
+      .values({ jti, expiresAt })
+      .onConflictDoNothing();
+    await db
+      .delete(editorRevokedSessions)
+      .where(lt(editorRevokedSessions.expiresAt, new Date()));
+  });
+}
+
+export async function getEditorRateLimit(key: string) {
+  return runQuery(async db => {
+    const rows = await db
+      .select()
+      .from(editorRateLimits)
+      .where(eq(editorRateLimits.key, key))
+      .limit(1);
+    return rows[0] ?? null;
+  });
+}
+
+export async function recordEditorRateLimitFailure(
+  key: string,
+  windowMs: number,
+  maxFailures: number,
+  lockoutMs: number
+) {
+  return runQuery(async db => {
+    const now = new Date();
+    const existing = await db
+      .select()
+      .from(editorRateLimits)
+      .where(eq(editorRateLimits.key, key))
+      .limit(1);
+    const current = existing[0];
+    const withinWindow =
+      current &&
+      now.getTime() - current.firstFailureAt.getTime() <= windowMs;
+
+    const failures = (withinWindow ? current.failures : 0) + 1;
+    const firstFailureAt = withinWindow ? current.firstFailureAt : now;
+    const lockedUntil =
+      failures >= maxFailures ? new Date(now.getTime() + lockoutMs) : null;
+
+    await db
+      .insert(editorRateLimits)
+      .values({
+        key,
+        failures,
+        firstFailureAt,
+        lockedUntil,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: editorRateLimits.key,
+        set: {
+          failures,
+          firstFailureAt,
+          lockedUntil,
+          updatedAt: now,
+        },
+      });
+
+    return {
+      failures,
+      lockedUntil,
+      remainingMs: lockedUntil
+        ? Math.max(0, lockedUntil.getTime() - now.getTime())
+        : 0,
+    };
+  });
+}
+
+export async function resetEditorRateLimit(key: string) {
+  return runQuery(async db => {
+    await db.delete(editorRateLimits).where(eq(editorRateLimits.key, key));
+  });
 }
