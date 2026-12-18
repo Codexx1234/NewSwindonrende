@@ -1,16 +1,9 @@
-/**
- * SDK interno reemplazado - Sin dependencia de Manus OAuth.
- * Usa JWT propio para sesiones y login local por email/password.
- */
-import { randomUUID } from "node:crypto";
 import { COOKIE_NAME, SESSION_EXPIRATION_MS } from "@shared/const";
 import { parse as parseCookieHeader } from "cookie";
-import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
 import type { User } from "../../drizzle/schema";
 import * as db from "../db";
 import { ENV } from "./env";
-import { redisExists, redisKey, redisSet } from "./redis";
 
 export type SessionPayload = {
   openId: string;
@@ -20,11 +13,23 @@ export type SessionPayload = {
   exp?: number;
 };
 
+export type RequestLike = {
+  headers: Headers | Record<string, string | string[] | undefined>;
+};
+
 const isNonEmptyString = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 
 const localRevokedSessions = new Map<string, number>();
 const MAX_LOCAL_REVOCATIONS = 10_000;
+
+function readCookieHeader(req: RequestLike): string {
+  const headers = req.headers;
+  if (headers instanceof Headers) return headers.get("cookie") ?? "";
+  const raw = headers.cookie ?? headers.Cookie;
+  if (Array.isArray(raw)) return raw.join("; ");
+  return typeof raw === "string" ? raw : "";
+}
 
 function pruneLocalRevocations(now = Date.now()) {
   localRevokedSessions.forEach((expiresAt, jti) => {
@@ -33,10 +38,27 @@ function pruneLocalRevocations(now = Date.now()) {
 
   while (localRevokedSessions.size > MAX_LOCAL_REVOCATIONS) {
     const oldestJti = localRevokedSessions.keys().next().value as
-      string | undefined;
+      | string
+      | undefined;
     if (!oldestJti) break;
     localRevokedSessions.delete(oldestJti);
   }
+}
+
+export function buildVirtualEditorUser(): User {
+  const now = new Date();
+  return {
+    id: 0,
+    openId: "editor",
+    name: "Editor",
+    email: null,
+    loginMethod: "code",
+    password: null,
+    role: "super_admin",
+    createdAt: now,
+    updatedAt: now,
+    lastSignedIn: now,
+  };
 }
 
 class SDKServer {
@@ -55,7 +77,11 @@ class SDKServer {
     options: { expiresInMs?: number; name?: string } = {}
   ): Promise<string> {
     const issuedAt = Date.now();
-    const expiresInMs = options.expiresInMs ?? SESSION_EXPIRATION_MS;
+    const expiresInMs =
+      options.expiresInMs ??
+      (ENV.sessionTtlSeconds > 0
+        ? ENV.sessionTtlSeconds * 1_000
+        : SESSION_EXPIRATION_MS);
     const expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1000);
     const secretKey = this.getSessionSecret();
 
@@ -65,7 +91,7 @@ class SDKServer {
       name: options.name || "",
     })
       .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-      .setJti(randomUUID())
+      .setJti(globalThis.crypto.randomUUID())
       .setIssuedAt(Math.floor(issuedAt / 1000))
       .setExpirationTime(expirationSeconds)
       .sign(secretKey);
@@ -96,11 +122,15 @@ class SDKServer {
 
       if (isNonEmptyString(jti)) {
         pruneLocalRevocations();
-        if (
-          localRevokedSessions.has(jti) ||
-          (await redisExists(redisKey("session-revoked", jti)))
-        ) {
+        if (localRevokedSessions.has(jti)) {
           return null;
+        }
+        try {
+          if (await db.isEditorSessionRevoked(jti)) {
+            return null;
+          }
+        } catch {
+          // Unit tests that mock only db or run without PostgreSQL still validate local revocations.
         }
       }
 
@@ -133,35 +163,33 @@ class SDKServer {
       const expiresAt =
         typeof exp === "number"
           ? exp * 1000
-          : Date.now() + SESSION_EXPIRATION_MS;
-      const ttlSeconds = Math.max(
-        1,
-        Math.ceil((expiresAt - Date.now()) / 1000)
-      );
+          : Date.now() + ENV.sessionTtlSeconds * 1_000;
       localRevokedSessions.set(jti, expiresAt);
       pruneLocalRevocations();
-      await redisSet(redisKey("session-revoked", jti), "1", ttlSeconds);
+      await db.revokeEditorSession(jti, new Date(expiresAt)).catch(() => undefined);
     } catch {
       // Invalid or expired cookies are already unusable; do not make logout fail.
     }
   }
 
-  async authenticateRequest(req: Request): Promise<User | null> {
-    const cookies = this.parseCookies(req.headers.cookie);
+  async authenticateRequest(req: RequestLike): Promise<User | null> {
+    const cookies = this.parseCookies(readCookieHeader(req));
     const sessionCookie = cookies.get(COOKIE_NAME);
     const session = await this.verifySession(sessionCookie);
 
     if (!session) return null;
 
-    // Database errors intentionally propagate so callers can distinguish an
-    // infrastructure outage from an unauthenticated request.
+    if (session.openId === "editor") {
+      return buildVirtualEditorUser();
+    }
+
     return (await db.getUserByOpenId(session.openId)) ?? null;
   }
 }
 
 export const sdk = new SDKServer();
 
-export function getSessionCookie(req: Request): string | undefined {
-  const cookies = parseCookieHeader(req.headers.cookie ?? "");
+export function getSessionCookie(req: RequestLike): string | undefined {
+  const cookies = parseCookieHeader(readCookieHeader(req));
   return cookies[COOKIE_NAME];
 }

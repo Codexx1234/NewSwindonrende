@@ -1758,7 +1758,7 @@ export async function updatePageComponent(
   pageSlug: PageSlug,
   componentId: string,
   properties: unknown,
-  changedBy: number,
+  changedBy: number | null,
   changeReason = "Edición desde el Live Editor",
   isVisible?: boolean
 ) {
@@ -1826,7 +1826,7 @@ export async function updatePageComponent(
 export async function reorderPageComponents(
   pageSlug: PageSlug,
   orders: Array<{ componentId: string; newOrder: number }>,
-  changedBy: number
+  changedBy: number | null
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1876,7 +1876,7 @@ export async function reorderPageComponents(
 export async function duplicatePageComponent(
   pageSlug: PageSlug,
   componentId: string,
-  changedBy: number
+  changedBy: number | null
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1922,7 +1922,7 @@ export async function duplicatePageComponent(
 export async function deletePageComponent(
   pageSlug: PageSlug,
   componentId: string,
-  changedBy: number
+  changedBy: number | null
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -1995,7 +1995,7 @@ export async function restorePageVersion(
   pageSlug: PageSlug,
   componentId: string,
   versionId: number,
-  changedBy: number
+  changedBy: number | null
 ) {
   return runQuery(async db =>
     db.transaction(async tx => {
@@ -2060,7 +2060,7 @@ export async function restorePageVersion(
 
 export async function publishPageContent(
   pageSlug: PageSlug,
-  publishedBy: number
+  publishedBy: number | null
 ) {
   const publishedAt = new Date();
   const result = await runQuery(async db =>

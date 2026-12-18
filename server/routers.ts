@@ -3,12 +3,22 @@ import {
   COOKIE_NAME,
   SPAM_DETECTED_ERR_MSG,
 } from "@shared/const";
-import type { Request } from "express";
 import { z } from "zod";
+import type { TrpcRequest } from "./_core/context";
 import { getSessionCookieOptions } from "./_core/cookies";
+import {
+  hashEditorCode,
+  timingSafeStringEqual,
+  verifyEditorCodeHash,
+} from "./_core/editorCrypto";
 import { ENV } from "./_core/env";
 import { invokeLLM } from "./_core/llm";
 import { logger, serializeError } from "./_core/logger";
+import {
+  getEditorLockoutRemainingMs,
+  recordEditorFailedAttempt,
+  resetEditorFailedAttempts,
+} from "./_core/rateLimit";
 import { getSessionCookie, sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -18,7 +28,7 @@ import { listContactsPage } from "./services/contact.service";
 type AuditEvent = Parameters<typeof db.createAuditLog>[0];
 
 type AuditRequestContext = {
-  req: Request;
+  req: TrpcRequest;
   user: { id: number };
 };
 
@@ -111,19 +121,23 @@ const safeGalleryUrlSchema = z
     "La imagen debe usar una ruta local o una URL HTTPS válida"
   );
 
-function requestIp(req: Request) {
+function requestIp(req: TrpcRequest) {
   return String(req.ip || req.socket?.remoteAddress || "unknown").slice(0, 128);
 }
 
+function dbUserId(userId: number): number | null {
+  return userId > 0 ? userId : null;
+}
+
 async function writeAuditLog(
-  req: Request,
+  req: TrpcRequest,
   event: Omit<AuditEvent, "ipAddress">
 ) {
   await db.createAuditLog({ ...event, ipAddress: requestIp(req) });
 }
 
 async function writeAuditLogSafely(
-  req: Request,
+  req: TrpcRequest,
   event: Omit<AuditEvent, "ipAddress">
 ) {
   try {
@@ -144,7 +158,7 @@ async function writeAdminAudit(
   details?: Record<string, unknown>
 ) {
   await writeAuditLogSafely(ctx.req, {
-    userId: ctx.user.id,
+    userId: dbUserId(ctx.user.id) ?? undefined,
     action,
     entityType,
     entityId,
@@ -230,15 +244,84 @@ export const appRouter = router({
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
 
+    verifyEditorCode: publicProcedure
+      .input(
+        z.object({
+          code: z.string().min(1).max(128),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        const clientIp = requestIp(ctx.req);
+        const lockoutRemainingMs = await getEditorLockoutRemainingMs(clientIp);
+        if (lockoutRemainingMs > 0) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message:
+              "Demasiados intentos fallidos. Intentá nuevamente más tarde.",
+          });
+        }
+
+        const storedCredential = await db.getEditorCredential("primary");
+        let isValid = false;
+
+        if (storedCredential) {
+          isValid = await verifyEditorCodeHash(
+            input.code,
+            storedCredential.codeHash
+          );
+        } else if (
+          ENV.editorAccessCode &&
+          timingSafeStringEqual(ENV.editorAccessCode, input.code)
+        ) {
+          const { codeHash, algorithm } = await hashEditorCode(input.code);
+          await db.upsertEditorCredential(codeHash, algorithm, "primary");
+          isValid = true;
+          logger.info("Editor credential initialized from bootstrap secret");
+        }
+
+        if (!isValid) {
+          await recordEditorFailedAttempt(clientIp);
+          await writeAuditLogSafely(ctx.req, {
+            action: "auth.editor_code_failed",
+            entityType: "auth",
+          });
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: "Código inválido.",
+          });
+        }
+
+        await resetEditorFailedAttempts(clientIp);
+
+        const ttlMs = ENV.sessionTtlSeconds * 1_000;
+        const sessionToken = await sdk.createSessionToken("editor", {
+          expiresInMs: ttlMs,
+          name: "Editor",
+        });
+
+        const cookieOptions = getSessionCookieOptions(ctx.req);
+        ctx.res.cookie?.(COOKIE_NAME, sessionToken, {
+          ...cookieOptions,
+          maxAge: ttlMs,
+        });
+
+        await writeAuditLogSafely(ctx.req, {
+          action: "auth.editor_code_login",
+          entityType: "auth",
+        });
+
+        return { success: true } as const;
+      }),
+
     logout: publicProcedure.mutation(async ({ ctx }) => {
       await sdk.revokeSessionToken(getSessionCookie(ctx.req));
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       void writeAuditLogSafely(ctx.req, {
-        userId: ctx.user?.id,
+        userId: ctx.user ? (dbUserId(ctx.user.id) ?? undefined) : undefined,
         action: "auth.logout",
         entityType: "auth",
-        entityId: ctx.user?.id,
+        entityId: ctx.user ? (dbUserId(ctx.user.id) ?? undefined) : undefined,
       });
       return { success: true } as const;
     }),
@@ -866,7 +949,7 @@ INSTRUCCIONES:
           input.pageSlug,
           input.componentId,
           input.properties,
-          ctx.user.id,
+          dbUserId(ctx.user.id),
           input.changeReason,
           input.isVisible
         );
@@ -911,7 +994,7 @@ INSTRUCCIONES:
         await db.reorderPageComponents(
           input.pageSlug,
           input.orders,
-          ctx.user.id
+          dbUserId(ctx.user.id)
         );
         await writeAdminAudit(
           ctx,
@@ -934,7 +1017,7 @@ INSTRUCCIONES:
         const duplicated = await db.duplicatePageComponent(
           input.pageSlug,
           input.componentId,
-          ctx.user.id
+          dbUserId(ctx.user.id)
         );
         if (!duplicated) {
           throw new TRPCError({
@@ -963,7 +1046,7 @@ INSTRUCCIONES:
         const deleted = await db.deletePageComponent(
           input.pageSlug,
           input.componentId,
-          ctx.user.id
+          dbUserId(ctx.user.id)
         );
         if (!deleted) {
           throw new TRPCError({
@@ -1005,7 +1088,7 @@ INSTRUCCIONES:
           input.pageSlug,
           input.componentId,
           input.versionId,
-          ctx.user.id
+          dbUserId(ctx.user.id)
         );
         if (!restored) {
           throw new TRPCError({
@@ -1030,7 +1113,10 @@ INSTRUCCIONES:
     publishPage: superAdminProcedure
       .input(z.object({ pageSlug: z.enum(["home", "empresas"]) }))
       .mutation(async ({ input, ctx }) => {
-        const result = await db.publishPageContent(input.pageSlug, ctx.user.id);
+        const result = await db.publishPageContent(
+          input.pageSlug,
+          dbUserId(ctx.user.id)
+        );
         await writeAdminAudit(ctx, "pages.publish", "page", undefined, {
           pageSlug: input.pageSlug,
           componentCount: result.componentCount,

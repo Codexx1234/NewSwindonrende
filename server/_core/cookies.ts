@@ -1,21 +1,40 @@
-import type { CookieOptions, Request } from "express";
+export type CookieOptions = {
+  domain?: string;
+  httpOnly: boolean;
+  path: string;
+  sameSite: "lax" | "strict" | "none";
+  secure: boolean;
+  maxAge?: number;
+};
 
-function isSecureRequest(req: Request) {
-  if (req.protocol === "https") return true;
+type CookieRequestLike = {
+  protocol?: string;
+  url?: string;
+  headers: Headers | Record<string, string | string[] | undefined>;
+};
 
-  const forwardedProto = req.headers["x-forwarded-proto"];
-  if (!forwardedProto) return false;
-
-  const protoList = Array.isArray(forwardedProto)
-    ? forwardedProto
-    : forwardedProto.split(",");
-
-  return protoList.some(proto => proto.trim().toLowerCase() === "https");
+function readHeader(req: CookieRequestLike, name: string): string | undefined {
+  if (req.headers instanceof Headers) {
+    return req.headers.get(name) ?? undefined;
+  }
+  const raw = req.headers[name] ?? req.headers[name.toLowerCase()];
+  if (Array.isArray(raw)) return raw.join(",");
+  return raw;
 }
 
-export function getSessionCookieOptions(
-  req: Request
-): Pick<CookieOptions, "domain" | "httpOnly" | "path" | "sameSite" | "secure"> {
+function isSecureRequest(req: CookieRequestLike) {
+  if (req.protocol === "https") return true;
+  if (req.url?.startsWith("https://")) return true;
+
+  const forwardedProto = readHeader(req, "x-forwarded-proto");
+  if (!forwardedProto) return false;
+
+  return forwardedProto
+    .split(",")
+    .some(proto => proto.trim().toLowerCase() === "https");
+}
+
+export function getSessionCookieOptions(req: CookieRequestLike): CookieOptions {
   return {
     httpOnly: true,
     path: "/",
