@@ -70,7 +70,6 @@ export function ContactForm({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [submissionError, setSubmissionError] = useState("");
-  const [emailSent, setEmailSent] = useState(false);
   const { ref, isVisible } = useScrollAnimation<HTMLFormElement>();
   const tracking = useTracking();
 
@@ -78,12 +77,10 @@ export function ContactForm({
     onSuccess: result => {
       setSubmissionError("");
       setIsSubmitted(true);
-      setEmailSent(result.emailSent);
       setSubmissionMessage(result.message);
       toast.success("¡Consulta recibida!", {
-        description: result.emailSent
-          ? "También te enviamos una confirmación por email."
-          : "Te responderemos a la brevedad.",
+        description:
+          "Tu consulta quedó guardada. Te responderemos a la brevedad.",
       });
     },
     onError: () => {
@@ -158,9 +155,8 @@ export function ContactForm({
             "Recibimos tu mensaje correctamente. Nos pondremos en contacto a la brevedad."}
         </p>
         <p className="text-sm text-muted-foreground mb-6">
-          {emailSent
-            ? "Revisá tu bandeja de entrada. Si no lo encontrás, mirá también en spam o promociones."
-            : "Si necesitás una respuesta más rápida, también podés escribirnos por WhatsApp."}
+          Si necesitás una respuesta más rápida, también podés escribirnos por
+          WhatsApp.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Button
@@ -175,7 +171,6 @@ export function ContactForm({
             onClick={() => {
               setIsSubmitted(false);
               setSubmissionMessage("");
-              setEmailSent(false);
               submitMutation.reset();
             }}
             variant="outline"

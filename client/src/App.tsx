@@ -16,8 +16,6 @@ const InglesNinos = lazy(() => import("./pages/InglesNinos"));
 const InglesAdultos = lazy(() => import("./pages/InglesAdultos"));
 const Conversacion = lazy(() => import("./pages/Conversacion"));
 const Profesorados = lazy(() => import("./pages/Profesorados"));
-const Admin = lazy(() => import("./pages/Admin"));
-const LoginPage = lazy(() => import("./pages/LoginPage"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const Navbar = lazy(() =>
   import("./components/Navbar").then(({ Navbar: Component }) => ({
@@ -184,21 +182,6 @@ function Router() {
             <PublicLayout>
               <Profesorados />
             </PublicLayout>
-          </PageTransition>
-        </Route>
-        <Route path="/admin/login">
-          <PageTransition key="login">
-            <LoginPage />
-          </PageTransition>
-        </Route>
-        <Route path="/admin">
-          <PageTransition key="admin">
-            <Admin />
-          </PageTransition>
-        </Route>
-        <Route path="/admin/:rest*">
-          <PageTransition key="admin-rest">
-            <Admin />
           </PageTransition>
         </Route>
         <Route path="/404">

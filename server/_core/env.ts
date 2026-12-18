@@ -17,10 +17,6 @@ const optionalUrl = z.preprocess(
   blankToUndefined,
   z.string().trim().url().optional()
 );
-const optionalEmail = z.preprocess(
-  blankToUndefined,
-  z.string().trim().email().optional()
-);
 
 const optionalRedisUrl = z.preprocess(
   blankToUndefined,
@@ -80,15 +76,14 @@ const envSchema = z.object({
   DATABASE_URL: postgresUrlSchema,
   DATABASE_URL_UNPOOLED: optionalPostgresUrl,
   DATABASE_MIGRATION_URL: optionalPostgresUrl,
-  INITIAL_ADMIN_EMAIL: z.preprocess(
-    blankToUndefined,
-    z.string().trim().email().optional().default("admin@newswindon.com")
-  ),
-  INITIAL_ADMIN_PASSWORD: optionalString,
-  ADMIN_PASSWORD_RESET: z.preprocess(
-    blankToUndefined,
-    z.string().min(8).optional()
-  ),
+  EDITOR_ACCESS_CODE: optionalString,
+  SESSION_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(300)
+    .max(60 * 60 * 24 * 30)
+    .optional()
+    .default(60 * 60 * 24),
   GEMINI_API_KEY: optionalString,
   GEMINI_MODEL: z.preprocess(
     blankToUndefined,
@@ -99,27 +94,6 @@ const envSchema = z.object({
       .optional()
       .default("gemini-3.8-flash")
   ),
-  RESEND_API_KEY: optionalString,
-  EMAIL_FROM: optionalString,
-  GMAIL_CLIENT_ID: optionalString,
-  GMAIL_CLIENT_SECRET: optionalString,
-  GMAIL_REFRESH_TOKEN: optionalString,
-  GMAIL_USER: optionalEmail,
-  SMTP_HOST: optionalString,
-  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
-  SMTP_SECURE: z
-    .enum(["true", "false"])
-    .optional()
-    .transform(value => (value === undefined ? undefined : value === "true")),
-  SMTP_USER: optionalString,
-  SMTP_PASS: optionalString,
-  ADMIN_EMAIL: optionalEmail,
-  CLOUDINARY_CLOUD_NAME: optionalString,
-  CLOUDINARY_UPLOAD_PRESET: optionalString,
-  GOOGLE_CLIENT_ID: optionalString,
-  GOOGLE_CLIENT_SECRET: optionalString,
-  GOOGLE_REDIRECT_URI: optionalUrl,
-  GOOGLE_ALLOWED_EMAILS: optionalString,
   SENTRY_DSN: optionalUrl,
   SENTRY_TRACES_SAMPLE_RATE: z.coerce
     .number()
@@ -178,12 +152,6 @@ if (_env.data.NODE_ENV === "production" && _env.data.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
-const parseEmailList = (value: string | undefined) =>
-  (value ?? "")
-    .split(",")
-    .map(email => email.trim().toLowerCase())
-    .filter(Boolean);
-
 function deriveDirectPostgresUrl(databaseUrl: string) {
   try {
     const parsed = new URL(databaseUrl);
@@ -208,31 +176,10 @@ export const ENV = {
   cookieSecret: _env.data.JWT_SECRET,
   databaseUrl: _env.data.DATABASE_URL,
   databaseMigrationUrl,
-  initialAdminEmail: _env.data.INITIAL_ADMIN_EMAIL,
-  initialAdminPassword: _env.data.INITIAL_ADMIN_PASSWORD,
-  adminPasswordReset: _env.data.ADMIN_PASSWORD_RESET ?? "",
+  editorAccessCode: _env.data.EDITOR_ACCESS_CODE ?? "",
+  sessionTtlSeconds: _env.data.SESSION_TTL_SECONDS,
   geminiApiKey: _env.data.GEMINI_API_KEY ?? "",
   geminiModel: _env.data.GEMINI_MODEL,
-  resendApiKey: _env.data.RESEND_API_KEY ?? "",
-  emailFrom: _env.data.EMAIL_FROM ?? "",
-  gmailClientId: _env.data.GMAIL_CLIENT_ID ?? "",
-  gmailClientSecret: _env.data.GMAIL_CLIENT_SECRET ?? "",
-  gmailRefreshToken: _env.data.GMAIL_REFRESH_TOKEN ?? "",
-  gmailUser: _env.data.GMAIL_USER ?? "",
-  smtpHost: _env.data.SMTP_HOST ?? "",
-  smtpPort: _env.data.SMTP_PORT,
-  smtpSecure: _env.data.SMTP_SECURE,
-  smtpUser: _env.data.SMTP_USER ?? "",
-  smtpPass: _env.data.SMTP_PASS ?? "",
-  adminEmail: _env.data.ADMIN_EMAIL ?? "",
-  cloudinaryCloudName: _env.data.CLOUDINARY_CLOUD_NAME ?? "",
-  cloudinaryUploadPreset: _env.data.CLOUDINARY_UPLOAD_PRESET ?? "",
-  googleClientId: _env.data.GOOGLE_CLIENT_ID ?? "",
-  googleClientSecret: _env.data.GOOGLE_CLIENT_SECRET ?? "",
-  googleRedirectUri: _env.data.GOOGLE_REDIRECT_URI ?? "",
-  googleAllowedEmails: parseEmailList(
-    _env.data.GOOGLE_ALLOWED_EMAILS ?? _env.data.ADMIN_EMAIL ?? ""
-  ),
   sentryDsn: _env.data.SENTRY_DSN ?? "",
   sentryTracesSampleRate: _env.data.SENTRY_TRACES_SAMPLE_RATE ?? 0.1,
   redisUrl: _env.data.REDIS_URL ?? "",

@@ -3,8 +3,6 @@ process.env.NODE_ENV = "production";
 const { closeDatabase, getDb, runMigrations } = await import("../server/db");
 const { seedComplete } = await import("../server/seed-complete");
 const { sql } = await import("drizzle-orm");
-const { migrateLegacyAdminPasswords } =
-  await import("./migrate-legacy-admin-passwords");
 
 async function hardenUserIntegrity() {
   const db = getDb();
@@ -90,7 +88,6 @@ try {
   await runMigrations();
   await hardenUserIntegrity();
   await seedComplete();
-  await migrateLegacyAdminPasswords();
   console.log(
     "PostgreSQL migrations and production seed completed successfully"
   );

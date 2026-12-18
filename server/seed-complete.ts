@@ -1,7 +1,6 @@
 import { getDb } from "./db";
-import { users, chatbotFaqs } from "../drizzle/schema";
+import { chatbotFaqs } from "../drizzle/schema";
 import { sql } from "drizzle-orm";
-import { hashPassword } from "./passwordUtils";
 import { ENV } from "./_core/env";
 import { logger, serializeError } from "./_core/logger";
 
@@ -97,72 +96,7 @@ export async function seedComplete() {
   logger.info("Starting database initialization");
 
   try {
-    // 1. Ensure there is an administrator account. Checking for an admin role,
-    // rather than merely any user row, avoids locking a fresh installation out
-    // if a non-admin account was imported first.
-    const adminEmail = (
-      ENV.initialAdminEmail || "admin@newswindon.com"
-    ).toLowerCase();
-    const existingAdmins = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(sql`${users.role} IN ('admin', 'super_admin')`)
-      .limit(1);
-
-    if (existingAdmins.length === 0) {
-      if (!ENV.initialAdminPassword) {
-        throw new Error(
-          "INITIAL_ADMIN_PASSWORD environment variable must be set to create the initial admin user."
-        );
-      }
-
-      logger.info({ adminEmail }, "Creating initial admin");
-      await db.insert(users).values({
-        openId: `admin_${Date.now()}`,
-        name: "Administrator",
-        email: adminEmail,
-        password: hashPassword(ENV.initialAdminPassword),
-        role: "super_admin",
-        loginMethod: "local",
-      });
-      logger.info("Admin user created successfully");
-    } else {
-      logger.info("Administrator already exists; skipping admin creation");
-    }
-
-    if (ENV.adminPasswordReset) {
-      const adminUser = await db
-        .select()
-        .from(users)
-        .where(sql`LOWER(email) = ${adminEmail}`)
-        .limit(1);
-
-      if (adminUser[0]) {
-        await db
-          .update(users)
-          .set({
-            password: hashPassword(ENV.adminPasswordReset),
-            role:
-              adminUser[0].role === "super_admin"
-                ? adminUser[0].role
-                : "super_admin",
-            loginMethod: "local",
-            updatedAt: new Date(),
-          })
-          .where(sql`id = ${adminUser[0].id}`);
-        logger.warn(
-          { adminEmail },
-          "Admin password reset from ADMIN_PASSWORD_RESET; remove this environment variable after successful login"
-        );
-      } else {
-        logger.warn(
-          { adminEmail },
-          "ADMIN_PASSWORD_RESET was set but the configured admin email was not found"
-        );
-      }
-    }
-
-    // 2. Seed FAQs
+    // 1. Seed FAQs
     const existingFaqs = await db.select().from(chatbotFaqs).limit(1);
     if (existingFaqs.length === 0) {
       logger.info("Inserting initial FAQs");
@@ -191,8 +125,6 @@ export async function seedComplete() {
       },
       { key: "site_latitude", value: "-34.5247" },
       { key: "site_longitude", value: "-58.5256" },
-      { key: "google_admin_email", value: "" },
-      { key: "admin_email", value: "" },
     ];
 
     for (const setting of initialSettings) {

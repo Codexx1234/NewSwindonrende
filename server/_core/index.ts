@@ -28,7 +28,6 @@ import {
   flushObservability,
   initObservability,
 } from "./observability";
-import { registerOAuthRoutes } from "./oauth";
 import { isAllowedMutationOrigin } from "./origin";
 import {
   authRateLimiter,
@@ -415,10 +414,6 @@ async function startServer() {
 
   app.use(globalRateLimiter);
 
-  app.use("/api/oauth", authRateLimiter);
-  registerOAuthRoutes(app);
-
-  app.use("/api/trpc/auth.login", authRateLimiter);
   app.use("/api/trpc/contacts.submit", contactRateLimiter);
   app.use("/api/trpc/chatbot.ask", chatbotRateLimiter);
 

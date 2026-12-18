@@ -18,8 +18,6 @@ vi.mock("./db", () => ({
         site_latitude: "-34.5247",
         site_longitude: "-58.5256",
         feature_chatbot: "true",
-        admin_email: "admin@newswindon.com",
-        google_admin_email: "gabinicogomez@gmail.com",
       })[key] ?? ""
   ),
   getAllSettings: vi.fn().mockResolvedValue([
@@ -30,8 +28,6 @@ vi.mock("./db", () => ({
     { key: "site_latitude", value: "-34.5247" },
     { key: "site_longitude", value: "-58.5256" },
     { key: "feature_chatbot", value: "true" },
-    { key: "admin_email", value: "admin@newswindon.com" },
-    { key: "google_admin_email", value: "gabinicogomez@gmail.com" },
   ]),
   getAllUsers: vi.fn().mockResolvedValue([]),
   trackMetric: vi.fn().mockResolvedValue(undefined),
@@ -114,11 +110,6 @@ vi.mock("./db", () => ({
 
 vi.mock("./_core/notification", () => ({
   notifyOwner: vi.fn().mockResolvedValue(true),
-}));
-
-vi.mock("./_core/email", () => ({
-  sendContactConfirmation: vi.fn().mockResolvedValue({ id: "confirmation" }),
-  sendAdminNotification: vi.fn().mockResolvedValue({ id: "notification" }),
 }));
 
 vi.mock("./_core/llm", () => ({
@@ -218,7 +209,7 @@ describe("contacts.submit", () => {
       contactType: "individual",
     });
 
-    expect(result).toMatchObject({ success: true, emailSent: true });
+    expect(result).toMatchObject({ success: true, emailSent: false });
     expect(result).not.toHaveProperty("contact");
     expect(db.createContact).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -395,11 +386,8 @@ describe("settings access control", () => {
     const caller = appRouter.createCaller(createAdminContext());
     const result = await caller.settings.getAllAdmin();
 
-    expect(result).toHaveProperty("admin_email", "admin@newswindon.com");
-    expect(result).toHaveProperty(
-      "google_admin_email",
-      "gabinicogomez@gmail.com"
-    );
+    expect(result).toHaveProperty("site_phone", "15 3070-7350");
+    expect(result).toHaveProperty("feature_chatbot", "true");
   });
 
   it("rejects full settings access for regular users", async () => {

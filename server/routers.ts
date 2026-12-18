@@ -1,29 +1,14 @@
-import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import {
   COOKIE_NAME,
-  SESSION_EXPIRATION_MS,
   SPAM_DETECTED_ERR_MSG,
 } from "@shared/const";
 import type { Request } from "express";
 import { z } from "zod";
 import { getSessionCookieOptions } from "./_core/cookies";
-import {
-  isEmailConfigured,
-  isGmailApiConfigured,
-  isResendConfigured,
-  isSmtpConfigured,
-  sendAdminNotification,
-  sendContactConfirmation,
-} from "./_core/email";
 import { ENV } from "./_core/env";
 import { invokeLLM } from "./_core/llm";
 import { logger, serializeError } from "./_core/logger";
-import {
-  getLoginLockoutRemainingMs,
-  recordFailedLogin,
-  resetLoginFailures,
-} from "./_core/rateLimit";
 import { getSessionCookie, sdk } from "./_core/sdk";
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
@@ -50,8 +35,6 @@ const PUBLIC_SETTING_KEYS = [
 const ADMIN_SETTING_KEYS = [
   ...PUBLIC_SETTING_KEYS,
   "feature_inscriptions",
-  "google_admin_email",
-  "admin_email",
 ] as const;
 
 const publicSettingKeys = new Set<string>(PUBLIC_SETTING_KEYS);
@@ -189,10 +172,6 @@ const superAdminProcedure = protectedProcedure.use(({ ctx, next }) => {
   return next({ ctx });
 });
 
-function redactConfigured(value: string) {
-  return Boolean(value && value.trim());
-}
-
 function normalizeSettingValue(key: string, value: string) {
   const normalized = value.trim();
 
@@ -206,12 +185,7 @@ function normalizeSettingValue(key: string, value: string) {
     return normalized;
   }
 
-  if (
-    (key === "site_email" ||
-      key === "admin_email" ||
-      key === "google_admin_email") &&
-    normalized !== ""
-  ) {
+  if (key === "site_email" && normalized !== "") {
     const parsed = z.string().email().safeParse(normalized);
     if (!parsed.success) {
       throw new TRPCError({
@@ -253,127 +227,8 @@ function normalizeSettingUpdates(
 export const appRouter = router({
   system: systemRouter,
 
-  ops: router({
-    configStatus: adminProcedure.query(() => ({
-      resend: {
-        configured: isEmailConfigured(),
-        hasApiKey: redactConfigured(ENV.resendApiKey),
-        hasGmailApi: isGmailApiConfigured(),
-        hasSmtp: isSmtpConfigured(),
-        hasProvider:
-          isGmailApiConfigured() || isResendConfigured() || isSmtpConfigured(),
-        hasFrom: redactConfigured(ENV.emailFrom),
-      },
-      uploads: {
-        cloudinaryConfigured:
-          redactConfigured(ENV.cloudinaryCloudName) &&
-          redactConfigured(ENV.cloudinaryUploadPreset),
-        fallback: ENV.isProduction ? "disabled" : "local",
-      },
-    })),
-  }),
-
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
-    googleEnabled: publicProcedure.query(() =>
-      Boolean(
-        ENV.googleClientId &&
-        ENV.googleClientSecret &&
-        (ENV.googleRedirectUri || !ENV.isProduction) &&
-        ENV.googleAllowedEmails.length > 0
-      )
-    ),
-    login: publicProcedure
-      .input(
-        z.object({
-          email: z.string().trim().toLowerCase().email().max(254),
-          password: z.string().min(1).max(128),
-        })
-      )
-      .mutation(async ({ input, ctx }) => {
-        const clientIp =
-          ctx.req.ip || ctx.req.socket.remoteAddress || "unknown";
-        const lockoutRemainingMs = getLoginLockoutRemainingMs(
-          input.email,
-          clientIp
-        );
-        if (lockoutRemainingMs > 0) {
-          throw new TRPCError({
-            code: "TOO_MANY_REQUESTS",
-            message:
-              "Demasiados intentos fallidos. Por favor, intentá de nuevo en 15 minutos.",
-          });
-        }
-
-        const user = await db.getUserByEmail(input.email);
-        if (
-          !user ||
-          !user.password ||
-          (user.role !== "admin" && user.role !== "super_admin")
-        ) {
-          recordFailedLogin(input.email, clientIp);
-          void writeAuditLogSafely(ctx.req, {
-            action: "auth.local_login_failed",
-            entityType: "auth",
-            details: JSON.stringify({ reason: "invalid_credentials" }),
-          });
-          throw new TRPCError({
-            code: "UNAUTHORIZED",
-            message: "Credenciales inválidas",
-          });
-        }
-
-        const { verifyPassword } = await import("./passwordUtils");
-        if (!verifyPassword(input.password, user.password)) {
-          recordFailedLogin(input.email, clientIp);
-          void writeAuditLogSafely(ctx.req, {
-            action: "auth.local_login_failed",
-            entityType: "auth",
-            details: JSON.stringify({ reason: "invalid_password" }),
-          });
-          throw new TRPCError({
-            code: "UNAUTHORIZED",
-            message: "Credenciales inválidas",
-          });
-        }
-
-        resetLoginFailures(input.email, clientIp);
-        const refreshedUser =
-          (await db.updateUser(user.id, {
-            lastSignedIn: new Date(),
-            loginMethod: "local",
-          })) ?? user;
-        const sessionToken = await sdk.createSessionToken(
-          refreshedUser.openId,
-          {
-            expiresInMs: SESSION_EXPIRATION_MS,
-            name: refreshedUser.name || refreshedUser.email || "Admin",
-          }
-        );
-
-        const cookieOptions = getSessionCookieOptions(ctx.req);
-        ctx.res.cookie(COOKIE_NAME, sessionToken, {
-          ...cookieOptions,
-          maxAge: SESSION_EXPIRATION_MS,
-        });
-        await writeAuditLogSafely(ctx.req, {
-          userId: refreshedUser.id,
-          action: "auth.local_login",
-          entityType: "auth",
-          entityId: refreshedUser.id,
-          details: JSON.stringify({ method: "local" }),
-        });
-
-        return {
-          success: true,
-          user: {
-            id: refreshedUser.id,
-            name: refreshedUser.name,
-            email: refreshedUser.email,
-            role: refreshedUser.role,
-          },
-        };
-      }),
 
     logout: publicProcedure.mutation(async ({ ctx }) => {
       await sdk.revokeSessionToken(getSessionCookie(ctx.req));
@@ -387,88 +242,6 @@ export const appRouter = router({
       });
       return { success: true } as const;
     }),
-
-    listUsers: superAdminProcedure.query(async () => {
-      const users = await db.getAllUsers();
-      return users.map(user => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        loginMethod: user.loginMethod,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-        lastSignedIn: user.lastSignedIn,
-      }));
-    }),
-
-    createUser: superAdminProcedure
-      .input(
-        z.object({
-          email: z.string().trim().toLowerCase().email().max(254),
-          name: z.string().trim().min(1).max(120),
-          password: z.string().min(8).max(128),
-          role: z.enum(["admin", "super_admin"]).default("admin"),
-        })
-      )
-      .mutation(async ({ input, ctx }) => {
-        const existing = await db.getUserByEmail(input.email);
-        if (existing) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "El email ya está registrado.",
-          });
-        }
-
-        const { hashPassword } = await import("./passwordUtils");
-        const createdUser = await db.createUser({
-          openId: `local_${randomUUID()}`,
-          email: input.email,
-          name: input.name,
-          password: hashPassword(input.password),
-          role: input.role,
-          loginMethod: "local",
-        });
-        await writeAdminAudit(ctx, "user.create", "user", createdUser.id, {
-          role: input.role,
-          loginMethod: "local",
-        });
-        return { success: true };
-      }),
-
-    deleteUser: superAdminProcedure
-      .input(z.object({ id: z.number().int().positive() }))
-      .mutation(async ({ input, ctx }) => {
-        const users = await db.getAllUsers();
-        const targetUser = users.find(user => user.id === input.id);
-        if (!targetUser) {
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "Usuario no encontrado.",
-          });
-        }
-        if (input.id === ctx.user.id) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "No podés eliminar tu propio usuario.",
-          });
-        }
-        if (
-          targetUser.role === "super_admin" &&
-          users.filter(user => user.role === "super_admin").length <= 1
-        ) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "Debe quedar al menos un superadministrador.",
-          });
-        }
-
-        await db.deleteUser(input.id);
-        await writeAdminAudit(ctx, "user.delete", "user", input.id, {
-          role: targetUser.role,
-        });
-        return { success: true };
-      }),
   }),
 
   contacts: router({
@@ -499,68 +272,7 @@ export const appRouter = router({
           });
         }
 
-        const isEmpresa = input.contactType === "empresa";
-        let adminEmail = await db.getSetting("admin_email");
-        if (!adminEmail) adminEmail = await db.getSetting("google_admin_email");
-        if (!adminEmail) adminEmail = await db.getSetting("site_email");
-        if (!adminEmail) adminEmail = ENV.adminEmail;
-        if (!adminEmail) {
-          try {
-            const users = await db.getAllUsers();
-            adminEmail =
-              users.find(user => user.role === "super_admin")?.email ||
-              users.find(user => user.role === "admin")?.email ||
-              "";
-          } catch (error) {
-            logger.warn(
-              { err: serializeError(error) },
-              "Unable to resolve an administrator email from users"
-            );
-          }
-        }
-
-        const toEmail =
-          adminEmail || ENV.initialAdminEmail || ENV.adminEmail || "";
-        const [confirmationResult, adminNotificationResult] = await Promise.all(
-          [
-            sendContactConfirmation(
-              input.email,
-              input.fullName,
-              toEmail || undefined,
-              `contact-confirmation-${contact.id}`,
-              {
-                contactType: input.contactType,
-                courseInterest: input.courseInterest,
-              }
-            ),
-            toEmail
-              ? sendAdminNotification(toEmail, {
-                  id: contact.id,
-                  fullName: input.fullName,
-                  email: input.email,
-                  phone: input.phone,
-                  contactType: isEmpresa ? "empresa" : "individual",
-                  contactTypeLabel: isEmpresa
-                    ? "Consulta empresarial"
-                    : "Consulta individual",
-                  companyName: input.companyName,
-                  employeeCount: input.employeeCount,
-                  age: input.age,
-                  currentLevel: input.currentLevel,
-                  courseInterest: input.courseInterest,
-                  message: input.message,
-                  source: input.source || "Sitio web",
-                  idempotencyKey: `contact-admin-${contact.id}`,
-                })
-              : Promise.resolve(null),
-          ]
-        );
-
-        const emailSent = Boolean(
-          confirmationResult && adminNotificationResult
-        );
         const postSaveResults = await Promise.allSettled([
-          db.updateContact(contact.id, { emailSent }),
           db.trackMetric("contactSubmissions"),
         ]);
         if (postSaveResults.some(result => result.status === "rejected")) {
@@ -572,10 +284,9 @@ export const appRouter = router({
 
         return {
           success: true,
-          emailSent,
-          message: emailSent
-            ? "Recibimos tu consulta y te enviamos una confirmación por email. Te responderemos a la brevedad."
-            : "Recibimos tu consulta correctamente. Te responderemos a la brevedad por email o WhatsApp.",
+          emailSent: false,
+          message:
+            "Recibimos tu consulta correctamente. Te responderemos a la brevedad por WhatsApp o por el medio de contacto indicado.",
         };
       }),
 
@@ -890,47 +601,6 @@ export const appRouter = router({
           keys: input.map(({ key }) => key),
         });
         return { success: true };
-      }),
-
-    runMaintenance: superAdminProcedure
-      .input(z.object({ mode: z.enum(["rules", "ai"]).default("rules") }))
-      .mutation(async ({ input }) => {
-        if (ENV.isProduction) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message:
-              "El mantenimiento automático está deshabilitado en producción.",
-          });
-        }
-
-        const { execFile } = await import("node:child_process");
-        const { promisify } = await import("node:util");
-        const execFileAsync = promisify(execFile);
-        const scriptPath =
-          input.mode === "ai"
-            ? "scripts/ai-fixer.py"
-            : "scripts/manus-fixer.py";
-
-        try {
-          const { stdout, stderr } = await execFileAsync(
-            "python3",
-            [scriptPath, "."],
-            {
-              timeout: 120_000,
-              maxBuffer: 1_000_000,
-            }
-          );
-          return { success: true, output: stdout, errors: stderr };
-        } catch (error) {
-          logger.error(
-            { err: serializeError(error), mode: input.mode },
-            "Maintenance execution failed"
-          );
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "No se pudo ejecutar el mantenimiento.",
-          });
-        }
       }),
   }),
 

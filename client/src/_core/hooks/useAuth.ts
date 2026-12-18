@@ -8,7 +8,7 @@ type UseAuthOptions = {
 };
 
 export function useAuth(options?: UseAuthOptions) {
-  const { redirectOnUnauthenticated = false, redirectPath = "/admin/login" } =
+  const { redirectOnUnauthenticated = false, redirectPath = "/editar" } =
     options ?? {};
   const utils = trpc.useUtils();
 
@@ -40,7 +40,7 @@ export function useAuth(options?: UseAuthOptions) {
     } finally {
       utils.auth.me.setData(undefined, null);
       await utils.auth.me.invalidate();
-      window.location.href = "/admin/login";
+      window.location.href = "/editar";
     }
   }, [logoutMutation, utils]);
 
